@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="wl-build" content="6">
 <title>WordLink</title>
 <style>
 :root{
-  --bg:#0f2d36; --panel:#17434f; --ink:#2a1d0a; --tile:#ecd49a; --tile2:#c9a965;
+  --bg:#0f2d36; --panel:#17434f; --ink:#12323b; --tile:#e6e2d4; --tile2:#a9b8b6;
   --cell:max(18px,min(calc((100vw - 30px)/15),calc((100dvh - 330px)/15),42px));
   --rt:min(calc((100vw - 28px)/7.4),54px);
 }
@@ -44,21 +45,21 @@ ol{padding-left:20px;line-height:1.5}
 #menuBtn{padding:4px 8px;background:transparent;border:1px solid #2c6573;color:#9fc0c8;font-size:12px;margin-top:2px}
 #board{display:grid;grid-template-columns:repeat(15,var(--cell));grid-template-rows:repeat(15,var(--cell));gap:1px;background:#08181d;padding:2px;width:max-content;margin:0 auto;border-radius:6px}
 .cell{width:var(--cell);height:var(--cell);background:#1f5a66;position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.3);font-weight:800;color:rgba(255,255,255,.85);overflow:hidden}
-.cell.W{background:#b8392b}.cell.w{background:#d98a3d}.cell.L{background:#2b78b0}.cell.l{background:#6cb4c6;color:#0c3a46}.cell.S{background:#7d55a3}
+.cell.W{background:#a8386f}.cell.w{background:#c2822c}.cell.L{background:#2e8b6a}.cell.l{background:#5d93a6}.cell.S{background:#d6b23a;color:#3a2c00}
 .cell .tile{width:100%;height:100%}
-.tile{position:relative;background:linear-gradient(#f3dfab,var(--tile));border:1px solid var(--tile2);border-radius:4px;color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 1px 0 #8d7440;touch-action:none;cursor:grab}
+.tile{position:relative;background:linear-gradient(#fbfaf4,var(--tile));border:1px solid var(--tile2);border-radius:4px;color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 1px 0 #6f8c8f;touch-action:none;cursor:grab}
 .tile .l{font-size:calc(var(--cell)*.62);line-height:1}
 .tile .v{position:absolute;right:8%;bottom:4%;font-size:calc(var(--cell)*.27);font-weight:700;line-height:1}
 .tile.blank .l{color:#7a5aa0}
 .tile.locked{cursor:default;touch-action:auto}
 .tile.ghost .l{font-size:30px}.tile.ghost .v{font-size:12px}
-.tile.last{box-shadow:0 0 0 2px #ffd25a inset,0 1px 0 #8d7440}
-.tile.pending{box-shadow:0 0 0 2px #3fd0ff inset,0 1px 0 #8d7440}
+.tile.last{box-shadow:0 0 0 2px #ffd25a inset,0 1px 0 #6f8c8f}
+.tile.pending{box-shadow:0 0 0 2px #3fd0ff inset,0 1px 0 #6f8c8f}
 .tile.dragging{opacity:.25}
 .tile.ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-60%) scale(1.15);box-shadow:0 8px 18px rgba(0,0,0,.5)}
 #preview{text-align:center;min-height:24px;margin:6px 0 2px;font-size:15px;font-weight:600}
 #preview.good{color:#9be3a8}#preview.bad{color:#ff9d8a}#preview.warn{color:#ffd9a0}#preview.idle{color:#9fc0c8;font-weight:400}
-#rack{display:flex;gap:4px;justify-content:center;background:#5a3b1c;border-radius:10px;padding:8px;min-height:calc(var(--rt) + 16px);width:max-content;max-width:100%;margin:6px auto}
+#rack{display:flex;gap:4px;justify-content:center;background:#0b262d;border:1px solid #2c6573;border-radius:10px;padding:8px;min-height:calc(var(--rt) + 16px);width:max-content;max-width:100%;margin:6px auto}
 #rack .tile{width:var(--rt);height:var(--rt)}
 #rack .tile .l{font-size:calc(var(--rt)*.6)}
 #rack .tile .v{font-size:calc(var(--rt)*.27)}
@@ -75,7 +76,7 @@ ol{padding-left:20px;line-height:1.5}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}
 #modalBox{background:#12373f;border:1px solid #2c6573;border-radius:14px;padding:16px;max-width:420px;width:100%;max-height:92dvh;overflow:auto;text-align:center}
 .letters{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
-.letters button{padding:10px 0;background:#e9cf91;color:var(--ink);font-size:18px}
+.letters button{padding:10px 0;background:#e6e2d4;color:var(--ink);font-size:18px}
 .swapRack{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0}
 .swapRack .tile{width:46px;height:46px}
 .swapRack .tile .l{font-size:28px}.swapRack .tile .v{font-size:12px}
@@ -89,12 +90,13 @@ ol{padding-left:20px;line-height:1.5}
 <!-- LOBBY -->
 <section id="lobby" class="screen">
   <h1>WordLink</h1>
-  <p class="sub">Two-player word game. Same WiFi.</p>
+  <p class="sub">An original two-player word game for two phones.</p>
+  <button id="updateBar" class="hidden" style="width:100%;background:#2f9e57;margin:0 0 8px">New version available. Tap to update.</button>
   <label>Your name
     <input type="text" id="name" maxlength="14" placeholder="Name" autocomplete="off">
   </label>
   <label>Game name (host picks it, friend types the same)
-    <input type="text" id="gameName" maxlength="20" placeholder="e.g. rick-room" autocomplete="off" autocapitalize="none">
+    <input type="text" id="gameName" maxlength="20" placeholder="e.g. blue-otter-42" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
   </label>
   <div class="row">
     <button id="btnHost">Host game</button>
@@ -102,9 +104,9 @@ ol{padding-left:20px;line-height:1.5}
   </div>
   <p class="small" id="dictStatus">Loading dictionary…</p>
   <p class="small err" id="compat"></p>
-  <p class="small">Version v5</p>
-  <p class="small">Online mode needs internet on both phones. Moves go through a free public relay (ntfy.sh).</p>
-  <details class="small"><summary>No internet? Offline mode</summary>
+  <p class="small">Version <b id="verLabel"></b>. Both phones must show the same version.</p>
+  <p class="small">Both phones need internet. Moves travel through free public relay servers, so pick a game name that is hard to guess.</p>
+  <details class="small"><summary>Direct mode (same home WiFi, manual codes)</summary>
     <div class="row"><button class="ghost" id="btnHostManual">Host (manual codes)</button><button class="ghost" id="btnJoinManual">Join (manual codes)</button></div>
   </details>
 </section>
@@ -112,9 +114,10 @@ ol{padding-left:20px;line-height:1.5}
 <section id="waitScreen" class="screen hidden">
   <h2 id="waitTitle"></h2>
   <p id="waitMsg"></p>
-  <label id="resumeRow" class="hidden"><input type="checkbox" id="resume"> Resume saved game</label>
+  <p class="small" id="waitServers"></p>
+  <label id="resumeRow" class="hidden"><input type="checkbox" id="resume"> <span id="resumeLabel">Resume saved game</span></label>
   <div class="row"><button class="ghost" id="waitCancel">Cancel</button></div>
-  <details id="diagWrap" open><summary class="small">Diagnostics (send me a screenshot or the copy)</summary>
+  <details id="diagWrap" open><summary class="small">Diagnostics</summary>
     <pre id="diagBox" style="white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:46vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>
     <div class="row"><button class="ghost" id="diagCopy">Copy diagnostics</button></div>
   </details>
@@ -183,7 +186,7 @@ ol{padding-left:20px;line-height:1.5}
   window.addEventListener('error',function(e){
     box('ERROR: '+(e.message||'?')+' @'+String(e.filename||'').split('/').pop()+':'+(e.lineno||0)+':'+(e.colno||0)+(e.error&&e.error.stack?'\n'+String(e.error.stack).split('\n').slice(0,4).join('\n'):''));
   });
-  window.addEventListener('unhandledrejection',function(e){ var r=e.reason; box('REJECTION: '+(r&&(r.stack||r.message)||r)); });
+  window.addEventListener('unhandledrejection',function(e){ var r=e.reason; var m=String(r&&(r.message||r)); if(/access control checks|Load failed|Failed to fetch|NetworkError|abort/i.test(m)) return; box('REJECTION: '+(r&&(r.stack||r.message)||r)); });
   window.__diag=box;
 })();
 </script>
@@ -208,10 +211,12 @@ async function loadDict(){
 function isWord(w){ return DICT? DICT.has(w.toLowerCase()) : true; }
 
 /* ================= RULES ================= */
-const N=15, RACK=7, BINGO=35, SWAP_MIN_BAG=7, MAX_PASSES=6;
-const TOP=["...W..L.L..W...","..l..w...w..l..",".l..l.....l..l.","W..L...w...L..W","..l...l.l...l..",".w...L...L...w.","L...l.....l...L","...w...*...w..."];
+const N=15, RACK=7, BINGO=40, SWAP_MIN_BAG=7, MAX_PASSES=6;
+// WordLink's own board. W = 3x word, w = 2x word, L = 3x letter, l = 2x letter, * = start square.
+const TOP=["L.l....L....l.L","...W..l.l..W...","l....w...w....l",".W.L...l...L.W.","....w.....w....","..w....L....w..",".l....l.l....l.","L..l.L.*.L.l..L"];
 const PREM=[...TOP,...TOP.slice(0,7).reverse()];
-const DIST={A:[9,1],B:[2,4],C:[2,4],D:[5,2],E:[13,1],F:[2,4],G:[3,3],H:[4,3],I:[8,1],J:[1,10],K:[1,5],L:[4,2],M:[2,4],N:[5,2],O:[8,1],P:[2,4],Q:[1,10],R:[6,1],S:[5,1],T:[7,1],U:[4,2],V:[2,5],W:[2,4],X:[1,8],Y:[2,3],Z:[1,10],'*':[2,0]};
+// WordLink's own tile set: letter -> [how many, points]. 102 letters + 2 blanks.
+const DIST={A:[9,1],B:[2,4],C:[3,3],D:[4,2],E:[12,1],F:[2,4],G:[3,3],H:[3,3],I:[8,1],J:[1,10],K:[1,6],L:[4,2],M:[3,3],N:[6,1],O:[8,1],P:[3,3],Q:[1,12],R:[6,1],S:[5,1],T:[6,1],U:[4,2],V:[2,5],W:[2,4],X:[1,9],Y:[2,4],Z:[1,11],'*':[2,0]};
 const VAL={}; for(const k in DIST) VAL[k]=DIST[k][1];
 
 function rnd(n){ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]%n; }
@@ -281,7 +286,7 @@ function newGame(names){
   const bag=[];
   for(const ch in DIST) for(let i=0;i<DIST[ch][0];i++) bag.push({id:tileSeq++,ch});
   shuffleArr(bag);
-  G={board:emptyBoard(),bag,racks:[[],[]],scores:[0,0],turn:rnd(2),passes:0,over:false,result:null,last:null,log:[],seq:0,names:names.slice()};
+  G={gid:Math.random().toString(36).slice(2,10),gname:curGame,ack:null,board:emptyBoard(),bag,racks:[[],[]],scores:[0,0],turn:rnd(2),passes:0,over:false,result:null,last:null,log:[],seq:0,names:names.slice()};
   draw(0); draw(1);
   G.log.push(`${G.names[G.turn]} goes first.`);
 }
@@ -289,7 +294,7 @@ function draw(p){ while(G.racks[p].length<RACK&&G.bag.length) G.racks[p].push(G.
 function rackValue(r){ return r.reduce((s,t)=>s+VAL[t.ch],0); }
 function makeView(p){
   return {you:p,names:G.names,board:G.board,scores:G.scores,turn:G.turn,bag:G.bag.length,rack:G.racks[p],oppCount:G.racks[1-p].length,
-          passes:G.passes,over:G.over,result:G.result,last:G.last,log:G.log.slice(-60),seq:G.seq};
+          passes:G.passes,over:G.over,result:G.result,last:G.last,log:G.log.slice(-40),seq:G.seq,gid:G.gid};
 }
 function logPush(s){ G.log.push(s); if(G.log.length>200) G.log.splice(0,G.log.length-200); }
 function endGame(out,reason){
@@ -356,8 +361,7 @@ function applyMove(p,m){
 }
 
 /* ================= NETWORK (WebRTC, manual signaling) ================= */
-let pc=null, dc=null, connected=false, peer=null, conn=null, mode='peer';
-const PEER_OPTS=window.__PEER_OPTS||{};
+let pc=null, dc=null, connected=false, mode='relay';
 const RTC_CFG={iceServers:[]};
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
 const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
@@ -391,9 +395,7 @@ function iceDone(p){
   });
 }
 function closeNet(){
-  try{ clearInterval(helloTimer); }catch(e){} helloTimer=null; relayRemote=null; rlStop();
-  if(conn){ try{conn.removeAllListeners();conn.close();}catch(e){} conn=null; }
-  if(peer){ try{peer.destroy();}catch(e){} peer=null; }
+  relayStop(); relayRemote=null; pendingMove=null; lastMid=null; lastErr=null;
   if(dc){ dc.onopen=dc.onclose=dc.onmessage=null; try{dc.close()}catch(e){} }
   if(pc){ pc.onconnectionstatechange=null; try{pc.close()}catch(e){} }
   dc=null;pc=null;connected=false;
@@ -409,7 +411,10 @@ function wireDC(ch){
 function wirePC(p){
   p.onconnectionstatechange=()=>{ if(p.connectionState==='failed') connLost('Connection failed.'); };
 }
-function send(o){ if(conn&&conn.open) conn.send(o); else if(dc&&dc.readyState==='open') dc.send(JSON.stringify(o)); }
+function send(o){
+  if(mode==='relay'){ if(isHost){ if(relayRemote) relaySend({...o,to:relayRemote}); } else relaySend({...o,sid:mySid}); }
+  else if(dc&&dc.readyState==='open') dc.send(JSON.stringify(o));
+}
 
 async function hostStart(){
   closeNet(); isHost=true;
@@ -435,36 +440,40 @@ async function guestJoin(text){
 }
 
 /* ===== message handling ===== */
-function onMsg(m){
-  if(m.t==='hello'&&isHost){
-    const guest=String(m.name||'Guest').slice(0,14);
-    const cand=(G&&!G.over)?G:($('#resume').checked?loadSaved():null);
-    if(cand){ G=cand; G.names=[myName,guest]; logPush(`${guest} reconnected.`); }
+function hostHello(m){
+  const guest=String(m.name||'Guest').slice(0,14);
+  if(G&&mode==='relay'&&G.gname!==curGame) G=null;
+  if(!G||G.over){
+    const saved=(!G&&$('#resume').checked)?loadSaved():null;
+    if(saved){ G=saved; G.gname=curGame; G.names=[myName,guest]; logPush(`${guest} reconnected.`); }
     else newGame([myName,guest]);
-    broadcast();
-  } else if(m.t==='move'&&isHost){
-    const r=applyMove(1,m.m);
-    if(!r.ok) send({t:'err',msg:r.err}); else broadcast();
-  } else if(m.t==='state'&&!isHost){
-    V=m.v; onView();
-  } else if(m.t==='err'){ toast(m.msg); }
-  else if(m.t==='newgame'&&isHost){ /* reserved */ }
-  else if(m.t==='rematch'&&isHost){ startRematch(); }
+  } else G.names=[myName,guest];
+  broadcast();
+}
+function onMsg(m){   // direct (manual codes) mode only
+  if(m.t==='hello'&&isHost) hostHello(m);
+  else if(m.t==='move'&&isHost){ const r=applyMove(1,m.m); if(!r.ok) send({t:'err',msg:r.err}); else broadcast(); }
+  else if(m.t==='state'&&!isHost){ V=m.v; onView(); }
+  else if(m.t==='err') toast(m.msg);
 }
 function broadcast(){
   V=makeView(0); onView();
-  send({t:'state',v:makeView(1)});
+  if(mode==='relay') sendState(); else send({t:'state',v:makeView(1)});
   saveGame();
 }
 function startRematch(){ newGame(G.names); broadcast(); }
 function doMove(m){
   if(isHost){ const r=applyMove(0,m); if(!r.ok){ toast(r.err); return false; } broadcast(); return true; }
+  if(mode==='relay'){
+    if(pendingMove) return false;
+    pendingMove={mid:mySid+'-'+(++moveSeq),m,base:V.seq,gid:V.gid,at:0,tries:0};
+    sendPending(); render(); return true;
+  }
   send({t:'move',m}); return true;
 }
-const SAVE_KEY='wordlink_save_v1';
+const SAVE_KEY='wordlink_save_v6';
 function saveGame(){ try{ if(G&&!G.over) localStorage.setItem(SAVE_KEY,JSON.stringify({G,tileSeq})); else localStorage.removeItem(SAVE_KEY); }catch(e){} }
-function loadSaved(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(s&&s.G&&!s.G.over){ tileSeq=Math.max(tileSeq,s.tileSeq||1); return s.G; } }catch(e){} return null; }
-function resumeCandidate(){ return (G&&!G.over)?G:loadSaved(); }
+function loadSaved(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(s&&s.G&&!s.G.over&&Array.isArray(s.G.board)){ tileSeq=Math.max(tileSeq,s.tileSeq||1); return s.G; } }catch(e){} return null; }
 
 /* ================= UI ================= */
 const $=s=>document.querySelector(s);
@@ -487,182 +496,311 @@ async function shareText(txt){ if(navigator.share){ try{ await navigator.share({
 
 
 /* ===== diagnostics ===== */
-const DIAG=[]; const T0=Date.now(); const candCount={host:0,srflx:0,relay:0,prflx:0,other:0}; const rcandCount={host:0,srflx:0,relay:0,prflx:0,other:0};
-function dlog(msg){ const t=((Date.now()-T0)/1000).toFixed(1).padStart(5); DIAG.push(`[${t}s] ${msg}`); if(DIAG.length>200) DIAG.shift(); const b=document.getElementById('diagBox'); if(b){ b.textContent=diagText(); b.scrollTop=b.scrollHeight; } }
-function sdpCands(){
-  const o={host:0,srflx:0,relay:0,other:0};
-  try{ const p=(conn&&conn.peerConnection)||null; const sd=p&&p.localDescription&&p.localDescription.sdp||''; sd.split('\n').forEach(l=>{ if(l.indexOf('a=candidate')===0){ const t=ctype(l); o[t in o?t:'other']++; } }); }catch(e){}
-  return o;
-}
+const VERSION='v6', BUILD=6, PROTO=6;
+let R=null, relayRemote=null, curGame='', pendingMove=null, moveSeq=0, lastPeerRx=0, lastPingAt=0, lastHelloAt=0,
+    lastMid=null, lastErr=null, lastVerWarn=0, lastNoSend=0, lastWhoAt=0, lastProbe=0, msgSeq=0, noUpSince=0, waitSince=0, waitOverride='';
+const DIAG=[]; const T0=Date.now();
+function dlog(msg){ const t=((Date.now()-T0)/1000).toFixed(1).padStart(6); DIAG.push(`[${t}s] ${msg}`); if(DIAG.length>250) DIAG.shift(); const b=document.getElementById('diagBox'); if(b){ b.textContent=diagText(); b.scrollTop=b.scrollHeight; } }
+function ago(t){ return t?Math.round((Date.now()-t)/1000)+'s ago':'never'; }
 function diagHeader(){
-  const c=navigator.connection||{};
-  let cfg=''; try{ cfg=JSON.stringify((peer&&peer.options&&peer.options.config&&peer.options.config.iceServers||[]).map(x=>x.urls)); }catch(e){}
-  return [`WordLink v5 role=${isHost?'host':'join'} mode=${mode} transport=${mode==='peer'?'ntfy-relay':'webrtc-manual'}`,
+  const out=[`WordLink ${VERSION} role=${isHost?'host':'join'} mode=${mode}`,
     `UA: ${navigator.userAgent}`,
-    `url: ${location.href} secure=${window.isSecureContext} online=${navigator.onLine} net=${c.effectiveType||'?'}/${c.type||'?'}`,
-    `RTC=${typeof RTCPeerConnection} WS=${typeof WebSocket} fetch=${typeof fetch} SSE=${typeof EventSource}`,
-    `local cand (in SDP): host=${sdpCands().host} srflx=${sdpCands().srflx} relay=${sdpCands().relay}`,
-    `local cand (events): host=${candCount.host} srflx=${candCount.srflx} relay=${candCount.relay} | remote: host=${rcandCount.host} srflx=${rcandCount.srflx} relay=${rcandCount.relay}`].join('\n');
+    `url: ${location.href} online=${navigator.onLine} visible=${document.visibilityState}`];
+  if(R){
+    out.push('servers: '+R.links.map(L=>`${L.n}=${L.up?'UP':'down'}(rx${L.rx} tx${L.tx}${L.fails?' fail'+L.fails:''}${L.drops?' blips'+L.drops:''})`).join(' '));
+    out.push(`game="${R.name}" me=${mySid} peer=${relayRemote||'-'} connected=${connected} lastPeerMsg=${ago(lastPeerRx)} pendingMove=${pendingMove?'try'+pendingMove.tries:'no'}`);
+    out.push('state: '+(isHost?(G?`gid=${G.gid} seq=${G.seq}`:'none'):(V?`gid=${V.gid} seq=${V.seq}`:'none')));
+  }
+  return out.join('\n');
 }
 function diagText(){ return diagHeader()+'\n----\n'+DIAG.join('\n'); }
-function ctype(c){ const m=/ typ (\w+)/.exec(c||''); return m?m[1]:'other'; }
-function attachPC(p,label){
-  if(!p||p.__diag) return; p.__diag=true; dlog(`${label}: RTCPeerConnection attached`);
-  p.addEventListener('icecandidate',e=>{ if(e.candidate){ const t=ctype(e.candidate.candidate); candCount[t in candCount?t:'other']++; dlog(`local candidate ${t} ${(e.candidate.address||'').replace(/(\d+\.\d+\.)\d+\.\d+/,'$1x.x')}`); } else dlog('local candidates: end'); });
-  p.addEventListener('icecandidateerror',e=>dlog(`ICE ERROR code=${e.errorCode} url=${e.url||''} text=${e.errorText||''}`));
-  p.addEventListener('iceconnectionstatechange',()=>dlog('iceConnection='+p.iceConnectionState));
-  p.addEventListener('connectionstatechange',()=>dlog('connection='+p.connectionState));
-  p.addEventListener('icegatheringstatechange',()=>dlog('gathering='+p.iceGatheringState));
-  p.addEventListener('signalingstatechange',()=>dlog('signaling='+p.signalingState));
-  const orig=p.addIceCandidate&&p.addIceCandidate.bind(p);
-  if(orig) p.addIceCandidate=function(c){ try{ const t=ctype(c&&c.candidate); rcandCount[t in rcandCount?t:'other']++; dlog('remote candidate '+t); }catch(e){} return orig(c); };
-}
-function watchConn(c,label){
-  let tries=0; const iv=setInterval(()=>{ if(c.peerConnection){ attachPC(c.peerConnection,label); clearInterval(iv); } else if(++tries>1000) { clearInterval(iv); dlog(label+': no RTCPeerConnection after 10s'); } },10);
-  c.on('open',()=>dlog(label+': data channel OPEN'));
-  c.on('close',()=>dlog(label+': data channel closed'));
-  c.on('error',e=>dlog(label+' error: '+(e&&(e.type||e.message)||e)));
-}
-async function diagStats(){
-  try{
-    const p=conn&&conn.peerConnection; if(!p) return dlog('stats: no peerConnection');
-    const st=await p.getStats(); let out=[];
-    st.forEach(r=>{ if(r.type==='candidate-pair'&&(r.nominated||r.state==='succeeded'||r.state==='failed')) out.push(`pair state=${r.state} nominated=${!!r.nominated}`); });
-    dlog('stats: '+(out.join(' ; ')||'no candidate pairs'));
-  }catch(e){ dlog('stats error '+e.message); }
-}
 setInterval(()=>{ const b=document.getElementById('diagBox'); if(b&&!document.getElementById('waitScreen').classList.contains('hidden')) b.textContent=diagText(); },1000);
+function setWait(msg,bad){ const el=$('#waitMsg'); if(el.textContent!==msg) el.textContent=msg; el.className=bad?'err':''; }
 
-/* ===== PeerJS (broker handshake, then direct WebRTC) ===== */
-const gameId=n=>'wordlink-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-function wireConn(c){
-  conn=c; watchConn(c,isHost?'host-conn':'join-conn');
-  const opened=()=>{ connected=true; hideNet(); if(!isHost) send({t:'hello',name:myName}); };
-  c.on('open',opened);
-  c.on('data',d=>{ let m=d; if(typeof d==='string'){ try{m=JSON.parse(d);}catch(e){return;} } onMsg(m); });
-  c.on('close',()=>{ if(conn!==c) return; const was=connected; connected=false; if(was||V) connLost(); });
-  c.on('error',e=>{ if(conn===c) setWait('Connection error: '+(e.type||e.message||e),true); });
-  if(c.open) opened();
-}
-function setWait(msg,bad){ const el=$('#waitMsg'); el.textContent=msg; el.className=bad?'err':''; }
-function peerErr(e){
-  const t=e&&e.type||'unknown';
-  if(t==='unavailable-id') return 'That game name is already in use. Pick another, or wait a minute if it was yours.';
-  if(t==='peer-unavailable') return 'No host found with that game name. Check spelling. Host must be on the waiting screen.';
-  if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed') return 'Cannot reach the matchmaking server. Check internet, VPN or firewall. ('+t+')';
-  return 'Error: '+t+(e&&e.message?' – '+e.message:'');
-}
-function hostPeer(){ try{ hostPeer0(); }catch(e){ show('waitScreen'); setWait('Host failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('hostPeer: '+(e&&e.stack||e)); } }
-setTimeout(()=>{},0);
-/* ===== online mode: relay over ntfy.sh (plain HTTPS; no direct phone-to-phone link needed) ===== */
-const NTFY=window.__NTFY||'https://ntfy.sh';
+/* ===== online mode: both phones talk through public relay servers (no direct phone-to-phone link needed) =====
+   Every message is sent through every server that is up; duplicates are dropped by message id.
+   Lost messages are repaired by the game itself (sequence numbers, resend). */
+const RELAYS=window.__RELAYS||{
+  mqtt:[   // MQTT over secure WebSocket
+    {n:'shiftr',url:'wss://public.cloud.shiftr.io/',user:'public',pass:'public'},
+    {n:'eclipse',url:'wss://mqtt.eclipseprojects.io/mqtt'},
+    {n:'emqx',url:'wss://broker.emqx.io:8084/mqtt'},
+    {n:'hivemq',url:'wss://broker.hivemq.com:8884/mqtt'},
+    {n:'mosquitto',url:'wss://test.mosquitto.org:8081/mqtt'}
+  ],
+  piping:['https://ppng.io']   // plain HTTPS relay (Piping Server)
+};
+const te=new TextEncoder(), td=new TextDecoder();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-const topicFor=(gn,dir)=>'wordlink-v5-'+slug(gn)+'-'+dir;   // 'h' = messages to host, 'g' = messages to guest
-const mySid=Math.random().toString(36).slice(2,10);
-let rl=null, relayRemote=null, helloTimer=null, pubChain=Promise.resolve(), rxChunks=new Map();
-async function rlEncode(obj){
-  const j=JSON.stringify(obj); if(j.length<700) return ['J'+j];
-  const z=await compress(j); if(z.length<3600) return [z];
-  const id=Math.random().toString(36).slice(2,8), parts=[];
-  for(let i=0;i<z.length;i+=3400) parts.push(z.slice(i,i+3400));
-  return parts.map((p,i)=>`K${id}|${i}|${parts.length}|${p}`);
-}
-async function rlDecode(body){
-  const c0=body[0];
-  if(c0==='J') return JSON.parse(body.slice(1));
-  if(c0==='Z'||c0==='R') return JSON.parse(await decompress(body));
-  if(c0==='K'){
-    const m=/^K(\w+)\|(\d+)\|(\d+)\|([\s\S]*)$/.exec(body); if(!m) return null;
-    const id=m[1], i=+m[2], n=+m[3]; let c=rxChunks.get(id); if(!c){ c={n,parts:{},got:0}; rxChunks.set(id,c); }
-    if(!(i in c.parts)){ c.parts[i]=m[4]; c.got++; }
-    if(c.got<c.n) return null; rxChunks.delete(id);
-    let z=''; for(let k=0;k<c.n;k++) z+=c.parts[k];
-    return JSON.parse(await decompress(z));
-  }
-  return null;
-}
-async function rlPost(topic,body){
-  for(let a=0;a<4;a++){
-    try{
-      const r=await fetch(NTFY+'/'+topic,{method:'POST',body});
-      if(r.ok){ let q=''; try{ q=r.headers.get('ratelimit')||''; }catch(e){} dlog(`publish ok ${body.length}B ${q.replace(/"/g,'')}`); return true; }
-      dlog('publish HTTP '+r.status);
-      if(r.status===429){ toast('Relay rate limit hit. Wait a minute and retry.'); return false; }
-    }catch(e){ dlog('publish error '+(e&&e.message)); }
-    await new Promise(res=>setTimeout(res,800*(a+1)));
-  }
-  toast('Could not send. Check your internet.'); return false;
-}
-function rlStart(gn,asHost){
-  rlStop();
-  const r={inT:topicFor(gn,asHost?'h':'g'),outT:topicFor(gn,asHost?'g':'h'),stopped:false,es:null,last:null,seen:new Set(),fails:0,onMsg:null,onOpen:null};
-  r.send=o=>{ pubChain=pubChain.then(async()=>{ for(const body of await rlEncode(o)) if(!await rlPost(r.outT,body)) break; }).catch(e=>dlog('send chain error '+(e&&e.message))); };
-  rl=r; dlog(`relay: topics in=${r.inT} out=${r.outT}`); rlOpen(r);
-}
-function rlOpen(r){
-  if(!r||r.stopped) return;
-  const es=new EventSource(`${NTFY}/${r.inT}/sse?since=${r.last||'8s'}`); r.es=es;
-  es.onopen=()=>{ r.fails=0; dlog('relay: listening'); hideNet(); if(r.onOpen) r.onOpen(); };
-  es.addEventListener('message',async e=>{
-    try{
-      const d=JSON.parse(e.data); if(d.event&&d.event!=='message') return;
-      if(r.seen.has(d.id)) return; r.seen.add(d.id); r.last=d.id;
-      const obj=await rlDecode(d.message); if(obj&&r.onMsg) r.onMsg(obj);
-    }catch(x){ dlog('relay rx error '+(x&&x.message)); }
-  });
-  es.onerror=()=>{
-    es.close(); if(r.stopped) return; r.fails++;
-    dlog('relay: connection dropped (#'+r.fails+')');
-    if(V) showNet('Reconnecting…'); else if(r.fails>=3) setWait('Cannot reach the relay (ntfy.sh). Check internet. Airline WiFi may need its login page completed first.',true);
-    setTimeout(()=>rlOpen(r),Math.min(2000*r.fails,10000));
+const mySid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,4);
+
+/* ---- minimal MQTT 3.1.1 client pieces ---- */
+function mqStr(s){ const b=te.encode(s); const o=new Uint8Array(b.length+2); o[0]=b.length>>8; o[1]=b.length&255; o.set(b,2); return o; }
+function mqLen(n){ const o=[]; do{ let d=n%128; n=Math.floor(n/128); if(n>0) d|=128; o.push(d); }while(n>0); return o; }
+function mqPacket(type,parts){ let len=0; for(const p of parts) len+=p.length; const h=mqLen(len); const o=new Uint8Array(1+h.length+len); o[0]=type; o.set(h,1); let off=1+h.length; for(const p of parts){ o.set(p,off); off+=p.length; } return o; }
+function mqConnect(cid,user,pass,keep){ let flags=2; const pay=[mqStr(cid)]; if(user!=null){ flags|=0x80; pay.push(mqStr(user)); if(pass!=null){ flags|=0x40; pay.push(mqStr(pass)); } } return mqPacket(0x10,[mqStr('MQTT'),new Uint8Array([4,flags,keep>>8,keep&255]),...pay]); }
+function mqSubscribe(pid,topic){ return mqPacket(0x82,[new Uint8Array([pid>>8,pid&255]),mqStr(topic),new Uint8Array([0])]); }
+function mqPublish(topic,bytes){ return mqPacket(0x30,[mqStr(topic),bytes]); }
+function mqParser(onPacket){ let buf=new Uint8Array(0);
+  return chunk=>{ const nb=new Uint8Array(buf.length+chunk.length); nb.set(buf); nb.set(chunk,buf.length); buf=nb;
+    for(;;){ if(buf.length<2) return; let mult=1,len=0,i=1,ok=false; for(;i<buf.length&&i<5;i++){ len+=(buf[i]&127)*mult; mult*=128; if(!(buf[i]&128)){ ok=true; i++; break; } } if(!ok) return; if(buf.length<i+len) return;
+      const body=buf.subarray(i,i+len); onPacket(buf[0]>>4,buf[0]&15,body); buf=buf.slice(i+len); } }; }
+
+function mqttLink(b,r){
+  const L={n:b.n,up:false,rx:0,tx:0,fails:0,ws:null,dead:false,timer:null,ctimer:null,lastRx:0,pingAt:0,lastPing:0};
+  const drop=(ws,why)=>{
+    if(L.ws!==ws) return;
+    clearTimeout(L.ctimer); const was=L.up; L.up=false; L.ws=null;
+    ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ ws.close(); }catch(e){}
+    L.fails++; if(was||L.fails===1) dlog(`${L.n}: ${was?'dropped':'cannot connect'} (${why})`);
+    if(!L.dead){ clearTimeout(L.timer); L.timer=setTimeout(L.open,was?600:Math.min(3000*L.fails,20000)); }
+    relayChanged();
   };
+  L.open=()=>{
+    if(L.dead||L.ws) return; clearTimeout(L.timer);
+    let ws; try{ ws=new WebSocket(b.url,['mqtt']); }catch(e){ L.fails++; if(L.fails===1) dlog(`${L.n}: cannot open (${e&&e.message})`); L.timer=setTimeout(L.open,20000); return; }
+    L.ws=ws; ws.binaryType='arraybuffer';
+    L.ctimer=setTimeout(()=>drop(ws,'timeout'),12000);
+    const feed=mqParser((type,flags,body)=>{
+      if(L.ws!==ws) return; L.lastRx=Date.now();
+      if(type===2){ if(body[1]===0) ws.send(mqSubscribe(1,r.inT)); else drop(ws,'refused '+body[1]); }
+      else if(type===9){ if(body[2]===0x80) return drop(ws,'subscribe refused'); clearTimeout(L.ctimer); L.up=true; L.fails=0; L.pingAt=0; L.lastPing=Date.now(); dlog(`${L.n}: connected`); relayChanged(); }
+      else if(type===3){ const tl=(body[0]<<8)|body[1]; let off=2+tl; if((flags>>1)&3) off+=2; relayRx(r,td.decode(body.subarray(off)),L); }
+    });
+    ws.onopen=()=>{ try{ ws.send(mqConnect('wl'+Math.random().toString(36).slice(2,12),b.user,b.pass,60)); }catch(e){ drop(ws,'send failed'); } };
+    ws.onmessage=e=>{ try{ feed(new Uint8Array(e.data)); }catch(x){ drop(ws,'bad data'); } };
+    ws.onclose=e=>drop(ws,'closed'+(e&&e.code?' '+e.code:''));
+    ws.onerror=()=>{};
+  };
+  L.pub=str=>{ const ws=L.ws; if(!L.up||!ws||ws.readyState!==1) return false; try{ ws.send(mqPublish(r.outT,te.encode(str))); L.tx++; return true; }catch(e){ return false; } };
+  L.maint=now=>{
+    const ws=L.ws; if(!L.up||!ws) return;
+    if(L.pingAt){ if(L.lastRx>=L.pingAt) L.pingAt=0; else if(now-L.pingAt>7000) return drop(ws,'no reply'); }
+    if(!L.pingAt&&now-L.lastPing>20000){ L.lastPing=now; L.pingAt=now; try{ ws.send(new Uint8Array([0xC0,0])); }catch(e){ drop(ws,'send failed'); } }
+  };
+  L.kick=hard=>{
+    if(L.dead) return; const ws=L.ws;
+    if(!ws){ clearTimeout(L.timer); L.open(); return; }
+    if(hard){ L.fails=0; drop(ws,'restart'); return; }
+    if(L.up){ const now=Date.now(); L.lastPing=now; L.pingAt=now-3500; try{ ws.send(new Uint8Array([0xC0,0])); }catch(e){ drop(ws,'send failed'); } }
+  };
+  L.kill=()=>{ L.dead=true; clearTimeout(L.timer); clearTimeout(L.ctimer); const ws=L.ws; L.ws=null; L.up=false; if(ws){ ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ if(ws.readyState===1) ws.send(new Uint8Array([0xE0,0])); }catch(e){} try{ ws.close(); }catch(e){} } };
+  return L;
 }
-function rlStop(){ if(rl){ rl.stopped=true; try{ rl.es&&rl.es.close(); }catch(e){} rl=null; } }
+
+/* ---- Piping Server link: a GET waits on my inbox path, a POST delivers to the other inbox path ---- */
+function pipingLink(base,r){
+  const L={n:'piping',up:false,rx:0,tx:0,fails:0,drops:0,dead:false,q:[],busy:false,ctl:null,gen:0,chk:0,kicked:false,downAt:0,logged:'',why:''};
+  const inU=`${base}/wordlink6-${r.name}-${r.inDir}`, outU=`${base}/wordlink6-${r.name}-${r.outDir}`;
+  const setUp=v=>{ if(L.up===v) return; L.up=v; if(v){ L.fails=0; if(L.logged!=='up'){ L.logged='up'; dlog('piping: connected'); } } else { L.drops++; L.downAt=Date.now(); } relayChanged(); };
+  const check=()=>{ L.chk=Date.now(); const gen=L.gen;
+    fetch(base+'/version',{mode:'no-cors',cache:'no-store'}).then(()=>{ if(!L.dead&&gen===L.gen) setUp(true); })
+      .catch(e=>{ if(L.dead||gen!==L.gen) return; L.fails++; L.why=String(e&&e.message); if(!L.downAt) L.downAt=Date.now(); setUp(false); }); };
+  const loop=async gen=>{
+    while(!L.dead&&gen===L.gen){
+      const ctl=new AbortController(); L.ctl=ctl; let own=false; const t=setTimeout(()=>{ own=true; ctl.abort(); },50000);
+      try{
+        const res=await fetch(inU,{signal:ctl.signal,cache:'no-store'});
+        const txt=await res.text(); clearTimeout(t);
+        if(L.dead||gen!==L.gen) return;
+        if(res.ok){ setUp(true); if(txt) relayRx(r,txt,L); }
+        else { L.fails++; if(L.fails===1) dlog(`piping: inbox busy (${res.status})`); await sleep(2000); }
+      }catch(e){
+        clearTimeout(t); if(L.dead||gen!==L.gen) return;
+        if(own||L.kicked){ L.kicked=false; continue; }
+        L.fails++; L.why=String(e&&e.message); setUp(false);
+        await sleep(Math.min(2000*L.fails,15000));
+      }
+    }
+  };
+  const pump=async()=>{
+    if(L.busy) return; L.busy=true;
+    try{
+      while(L.q.length&&!L.dead){
+        const it=L.q[0]; const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),15000); let ok=false, busy=false;
+        try{ const res=await fetch(outU,{method:'POST',body:it.str,signal:ctl.signal}); await res.text(); if(res.ok) ok=true; else busy=true; }catch(e){}
+        clearTimeout(t);
+        if(ok) L.tx++;
+        if(L.q[0]===it&&(ok||!busy||++it.tries>3)) L.q.shift();
+        if(busy) await sleep(600);
+      }
+    } finally { L.busy=false; }
+  };
+  L.open=()=>{ if(L.dead) return; const gen=++L.gen; check(); loop(gen); };
+  L.pub=(str,key)=>{
+    if(L.dead||!L.up) return false;
+    if(key==='ping'&&L.q.length) return false;                              // pings only when idle
+    for(let i=L.q.length-1;i>0;i--) if(L.q[i].key===key) L.q.splice(i,1);     // newer message of the same kind replaces a waiting one
+    if(L.q.length>=8) L.q.splice(1,1);
+    L.q.push({str,key,tries:0}); pump(); return true;
+  };
+  L.maint=now=>{ if(L.up) return; if(now-L.chk>10000) check(); if(!L.downAt) L.downAt=now; if(L.logged!=='down'&&now-L.downAt>8000){ dlog('piping: '+(L.logged==='up'?'down':'cannot connect')+' ('+(L.why||'no answer')+')'); L.logged='down'; } };
+  L.kick=hard=>{ if(L.dead) return; if(hard) L.q.length=0; L.kicked=true; if(L.ctl){ try{ L.ctl.abort(); }catch(e){} } if(!L.up) check(); };
+  L.kill=()=>{ L.dead=true; L.gen++; L.q.length=0; if(L.ctl){ try{ L.ctl.abort(); }catch(e){} } };
+  return L;
+}
+
+/* ---- relay manager ---- */
+function relayStart(gn,asHost){
+  relayStop();
+  const name=slug(gn);
+  const r={name,gn,inDir:asHost?'h':'g',outDir:asHost?'g':'h',inT:`wordlink6/${name}/${asHost?'h':'g'}`,outT:`wordlink6/${name}/${asHost?'g':'h'}`,links:[],seen:new Set()};
+  for(const b of RELAYS.mqtt||[]) r.links.push(mqttLink(b,r));
+  for(const u of RELAYS.piping||[]) r.links.push(pipingLink(u,r));
+  R=r; curGame=name; lastPeerRx=0; lastPingAt=0; lastHelloAt=0; noUpSince=0; waitSince=Date.now(); waitOverride='';
+  dlog(`start: game="${name}" role=${asHost?'host':'join'} servers=${r.links.map(L=>L.n).join(',')}`);
+  r.links.forEach(L=>L.open());
+}
+function relayStop(){ if(R){ const r=R; R=null; r.links.forEach(L=>L.kill()); } }
+function upCount(){ return R?R.links.filter(L=>L.up).length:0; }
+function relaySend(o){
+  if(!R) return 0;
+  const str=JSON.stringify({...o,id:mySid+'.'+(++msgSeq)});
+  const key=(o.t==='move'||o.t==='err')?o.t+(o.mid||''):o.t;
+  let k=0; for(const L of R.links) if(L.pub(str,key)) k++;
+  if(!k&&o.t!=='ping'&&Date.now()-lastNoSend>10000){ lastNoSend=Date.now(); dlog('not sent, no server is up: '+o.t); }
+  return k;
+}
+function relayRx(r,str,L){
+  if(R!==r) return; let m; try{ m=JSON.parse(str); }catch(e){ return; }
+  if(!m||typeof m!=='object'||typeof m.t!=='string') return;
+  L.rx++;
+  if(typeof m.id==='string'){ if(r.seen.has(m.id)) return; r.seen.add(m.id); if(r.seen.size>800) r.seen=new Set([...r.seen].slice(-400)); }
+  try{ (isHost?hostRelayMsg:guestRelayMsg)(m); }
+  catch(e){ dlog('message handler error: '+(e&&e.message)); if(window.__diag) window.__diag('relay message: '+(e&&e.stack||e)); }
+}
+function verWarn(other){
+  const now=Date.now(); if(now-lastVerWarn<8000) return; lastVerWarn=now;
+  const msg=`Version mismatch: ${isHost?'your friend':'the host'} has ${other||'another version'}, you have ${VERSION}. Reload the page on both phones.`;
+  dlog(msg); waitOverride=msg; if(V) toast(msg);
+  relayStatus(now,upCount());
+}
+function sendState(){ if(G&&relayRemote) relaySend({t:'state',v:makeView(1),ack:G.ack||null,to:relayRemote}); }
+function sendPending(){ const p=pendingMove; if(!p) return; p.tries++; p.at=Date.now(); send({t:'move',m:p.m,mid:p.mid,base:p.base,gid:p.gid}); }
+function sayHello(){ lastHelloAt=Date.now(); relaySend({t:'hello',name:myName,sid:mySid,proto:PROTO,ver:VERSION}); }
+
 function hostRelayMsg(m){
+  if(typeof m.sid!=='string') return;
   if(m.t==='hello'){
-    if(connected&&m.sid===relayRemote){ dlog('host: duplicate hello, resending'); rl.send({t:'welcome',to:m.sid}); if(G) rl.send({t:'state',v:makeView(1),to:m.sid}); return; }
-    relayRemote=m.sid; connected=true; hideNet();
-    conn={open:true,send:o=>rl&&rl.send({...o,to:relayRemote})};
-    dlog('host: hello from '+m.sid+' name='+m.name); rl.send({t:'welcome',to:m.sid}); onMsg(m);
-  } else if(m.sid===relayRemote) onMsg(m);
+    if(m.proto!==PROTO){ relaySend({t:'badver',to:m.sid,ver:VERSION}); verWarn(m.ver); return; }
+    const same=connected&&m.sid===relayRemote;
+    relayRemote=m.sid; connected=true; lastPeerRx=Date.now();
+    relaySend({t:'welcome',to:m.sid,proto:PROTO,ver:VERSION});
+    if(same&&G&&G.gname===curGame){ sendState(); return; }
+    dlog(`host: ${String(m.name||'guest').slice(0,14)} joined (${m.sid})`);
+    lastMid=null; lastErr=null;
+    hostHello(m);
+    return;
+  }
+  if(m.sid!==relayRemote){ if(!relayRemote) relaySend({t:'who',to:m.sid}); return; }
+  lastPeerRx=Date.now();
+  if(m.t==='ping'){ if(G&&(m.gid!==G.gid||m.have!==G.seq)) sendState(); }
+  else if(m.t==='move'){
+    if(!G) return;
+    if(m.mid&&m.mid===lastMid){ if(lastErr) relaySend(lastErr); else sendState(); return; }     // duplicate of a move already handled
+    if(m.gid!==G.gid||m.base!==G.seq){ sendState(); return; }                                   // guest was looking at an old board
+    lastMid=m.mid||null; lastErr=null;
+    const res=applyMove(1,m.m);
+    if(!res.ok){ lastErr={t:'err',msg:res.err,mid:m.mid,to:relayRemote}; relaySend(lastErr); }
+    else { G.ack=m.mid||null; broadcast(); }
+  }
 }
 function guestRelayMsg(m){
-  if(m.to&&m.to!==mySid) return;
-  if(m.t==='welcome'||m.t==='state'){ if(!connected){ connected=true; hideNet(); clearInterval(helloTimer); helloTimer=null; dlog('join: connected to host'); setWait('Connected. Waiting for game…'); } }
-  if(m.t!=='welcome') onMsg(m);
+  if(m.to==null){ if(m.t==='who'&&Date.now()-lastHelloAt>1000){ connected=false; sayHello(); } return; }   // host looking for its guest
+  if(m.to!==mySid) return;
+  lastPeerRx=Date.now();
+  if(m.t==='badver'){ verWarn(m.ver); return; }
+  if(m.t==='who'){ connected=false; lastHelloAt=0; return; }
+  if(m.t==='welcome'){
+    if(m.proto!==PROTO){ verWarn(m.ver); return; }
+    if(!connected){ connected=true; lastPingAt=0; dlog('join: host answered'); }
+    return;
+  }
+  if(m.t==='state'){
+    const v=m.v; if(!v||typeof v!=='object'||!Array.isArray(v.board)||!Array.isArray(v.rack)) return;
+    if(!connected){ connected=true; dlog('join: host answered'); }
+    if(V&&v.gid===V.gid&&v.seq<V.seq) return;                                                   // older copy, ignore
+    if(pendingMove&&(v.gid!==pendingMove.gid||v.seq>pendingMove.base)){
+      if(m.ack!==pendingMove.mid) toast('That move did not go through (the board changed). Try again.');
+      pendingMove=null;
+    }
+    V=v; onView(); return;
+  }
+  if(m.t==='err'){ if(pendingMove&&m.mid===pendingMove.mid){ pendingMove=null; render(); toast(m.msg); } return; }
 }
-function hostPeer0(){
-  const gn=$('#gameName').value.trim(); if(!gn||!slug(gn)) return toast('Enter a game name.');
+
+function relayChanged(){
+  if(!R) return; const now=Date.now(), ups=upCount();
+  if(ups&&!isHost&&!connected&&now-lastHelloAt>1000) sayHello();
+  if(ups&&isHost&&!relayRemote&&now-lastWhoAt>1500){ lastWhoAt=now; relaySend({t:'who'}); }
+  if(ups&&connected) lastPingAt=0;
+  relayStatus(now,ups);
+}
+function relayStatus(now,ups){
+  if(!R) return;
+  if(ups) noUpSince=0; else if(!noUpSince) noUpSince=now;
+  const onWait=!$('#waitScreen').classList.contains('hidden');
+  if(onWait){
+    $('#waitServers').textContent='Relay servers: '+R.links.map(L=>`${L.n} ${L.up?'✓':'…'}`).join(' · ');
+    const waited=now-waitSince;
+    if(waitOverride) setWait(waitOverride,true);
+    else if(!ups) setWait(waited>12000?'Cannot reach any relay server yet. Check the internet connection (on airline WiFi, finish its sign-in page first). Still trying…':'Connecting to relay servers…',waited>12000);
+    else if(isHost) setWait(`Game "${R.gn}" is open. Your friend: tap Join game and type "${R.gn}". Waiting…`);
+    else if(connected) setWait('Connected. Setting up the game…');
+    else setWait(waited>25000?`Still looking for "${R.gn}". Check: same game name on both phones, the host is on its waiting or game screen, and both pages say Version ${VERSION}. Still trying…`:`Looking for "${R.gn}"…`,waited>25000);
+  } else if(V&&mode==='relay'){
+    if(!ups){ if(now-noUpSince>4000) showNet('No connection to the relay servers. Reconnecting… (tap to retry now)'); }
+    else if(!connected||(lastPeerRx&&now-lastPeerRx>25000)) showNet(isHost?'Your friend is not responding. Waiting for them…':'The host is not responding. Trying to reach them…');
+    else hideNet();
+  }
+}
+function relayTick(){
+  if(!R) return; const now=Date.now();
+  for(const L of R.links) L.maint(now);
+  const ups=upCount();
+  if(connected&&lastPeerRx&&now-lastPeerRx>12000&&now-lastProbe>12000){ lastProbe=now; R.links.forEach(L=>L.kick(false)); }
+  if(isHost){
+    if(connected&&relayRemote&&now-lastPingAt>8000){ lastPingAt=now; relaySend({t:'ping',to:relayRemote}); }
+  } else {
+    if(connected&&now-lastPeerRx>20000){ connected=false; dlog('join: host silent for 20s, calling again'); }
+    if(!connected&&ups&&now-lastHelloAt>3000) sayHello();
+    if(connected&&now-lastPingAt>8000){ lastPingAt=now; relaySend({t:'ping',sid:mySid,gid:V?V.gid:null,have:V?V.seq:-1}); }
+    if(pendingMove&&now-pendingMove.at>4000) sendPending();
+  }
+  relayStatus(now,ups);
+}
+setInterval(relayTick,1000);
+function relayKick(hard){ if(!R) return; R.links.forEach(L=>L.kick(hard)); if(!isHost&&!connected) lastHelloAt=0; lastPingAt=0; }
+
+function startOnline(asHost){
+  const gn=$('#gameName').value.trim(); if(!gn||!slug(gn)) return toast(asHost?'Enter a game name.':'Enter the host\'s game name.');
   getName(); try{localStorage.setItem('wordlink_game',gn);}catch(e){}
-  closeNet(); isHost=true; mode='peer';
-  show('waitScreen'); $('#waitTitle').textContent='Hosting'; setWait('Opening game…');
-  const hasSave=!G&&!!loadSaved(); $('#resumeRow').classList.toggle('hidden',!hasSave); $('#resume').checked=false;
-  rlStart(gn,true); rl.onMsg=hostRelayMsg;
-  rl.onOpen=()=>{ if(!connected) setWait(`Game "${gn}" is open. Your friend: Join game, type "${gn}". Waiting…`); };
+  closeNet(); isHost=asHost; mode='relay';
+  const name=slug(gn);
+  $('#waitTitle').textContent=(asHost?'Hosting':'Joining')+' · '+VERSION;
+  if(asHost){
+    const live=!!(G&&G.gname===name&&!G.over);
+    const sv=live?null:loadSaved();
+    $('#resumeRow').classList.toggle('hidden',!sv);
+    $('#resume').checked=!!(sv&&sv.gname===name);
+    if(sv) $('#resumeLabel').textContent=`Resume saved game vs ${sv.names[1]} (${sv.scores[0]}–${sv.scores[1]})`;
+    relayStart(gn,true);
+    if(live){ V=makeView(0); onView(); toast('Game reopened. Waiting for your friend to rejoin.'); }
+    else { V=null; show('waitScreen'); setWait('Connecting to relay servers…'); }
+  } else {
+    V=null; $('#resumeRow').classList.add('hidden');
+    relayStart(gn,false);
+    show('waitScreen'); setWait('Connecting to relay servers…');
+  }
+  relayStatus(Date.now(),0);
 }
-let joinTimer=null;
-function joinPeer(){ try{ joinPeer0(); }catch(e){ show('waitScreen'); setWait('Join failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('joinPeer: '+(e&&e.stack||e)); } }
-function joinPeer0(){
-  const gn=$('#gameName').value.trim(); if(!gn||!slug(gn)) return toast('Enter the host\'s game name.');
-  getName(); try{localStorage.setItem('wordlink_game',gn);}catch(e){}
-  closeNet(); isHost=false; mode='peer';
-  show('waitScreen'); $('#waitTitle').textContent='Joining'; setWait('Contacting relay…'); $('#resumeRow').classList.add('hidden');
-  rlStart(gn,false); relayRemote='host';
-  conn={open:true,send:o=>rl&&rl.send({...o,sid:mySid})};
-  rl.onMsg=guestRelayMsg;
-  rl.onOpen=()=>{
-    setWait(`Looking for "${gn}"…`);
-    if(helloTimer||connected) return;
-    let n=0; const hello=()=>{ if(connected||!rl||n++>=6) { clearInterval(helloTimer); helloTimer=null; return; } rl.send({t:'hello',name:myName,sid:mySid}); };
-    hello(); helloTimer=setInterval(hello,6000);
-  };
-  clearTimeout(joinTimer);
-  joinTimer=setTimeout(()=>{ if(!connected&&mode==='peer'&&!isHost) setWait('Reached the relay but the host did not answer. Host must be on the "is open" screen with the exact same game name. Go back and retry.',true); },30000);
-}
+function hostPeer(){ try{ startOnline(true); }catch(e){ show('waitScreen'); setWait('Host failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('host: '+(e&&e.stack||e)); } }
+function joinPeer(){ try{ startOnline(false); }catch(e){ show('waitScreen'); setWait('Join failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('join: '+(e&&e.stack||e)); } }
 $('#btnHost').onclick=hostPeer;
 $('#btnJoin').onclick=joinPeer;
 $('#diagCopy').onclick=()=>copyText(diagText());
-$('#waitCancel').onclick=()=>{ closeNet(); show(V?'game':'lobby'); };
+$('#waitCancel').onclick=()=>{ closeNet(); V=null; show('lobby'); };
 
 /* ---- lobby ---- */
 function getName(){ const n=($('#name').value||'').trim().slice(0,14)||'Player'; myName=n; try{localStorage.setItem('wordlink_name',n);}catch(e){} return n; }
@@ -672,7 +810,7 @@ function connectHints(el){
   connectTimer=setTimeout(()=>{ if(!connected){ el.className='status err'; el.textContent='Not connected yet. Check: both devices on the same WiFi (not guest network), VPN off, router client isolation off. Then restart from step 1.'; } },20000);
 }
 $('#btnHostManual').onclick=async()=>{
-  mode='manual'; getName(); show('hostScreen');
+  mode='manual'; curGame=''; getName(); show('hostScreen');
   $('#offerOut').value=''; $('#answerIn').value=''; $('#hostStatus').textContent='Generating invite code…'; $('#hostStatus').className='status';
   try{ $('#offerOut').value=await hostStart(); $('#hostStatus').textContent=''; }
   catch(e){ $('#hostStatus').className='status err'; $('#hostStatus').textContent='Failed: '+e.message; }
@@ -685,7 +823,7 @@ $('#btnConnect').onclick=async()=>{
   try{ await hostAccept($('#answerIn').value); connectHints(st); }
   catch(e){ st.className='status err'; st.textContent=e.message; }
 };
-$('#btnJoinManual').onclick=()=>{ mode='manual'; getName(); show('joinScreen'); $('#offerIn').value=''; $('#answerOut').value=''; $('#joinStatus').textContent=''; };
+$('#btnJoinManual').onclick=()=>{ mode='manual'; curGame=''; getName(); show('joinScreen'); $('#offerIn').value=''; $('#answerOut').value=''; $('#joinStatus').textContent=''; };
 $('#backJoin').onclick=()=>{ if(!connected) closeNet(); show(V?'game':'lobby'); };
 $('#btnMakeAnswer').onclick=async()=>{
   const st=$('#joinStatus'); st.className='status'; st.textContent='Creating reply code…';
@@ -695,15 +833,12 @@ $('#btnMakeAnswer').onclick=async()=>{
 $('#copyAnswer').onclick=()=>copyText($('#answerOut').value);
 $('#shareAnswer').onclick=()=>shareText($('#answerOut').value);
 
-function connLost(msg){
-  if(mode==='peer'&&isHost){ showNet('Friend disconnected. Waiting for them to rejoin…'); $('#net').onclick=null; return; }
-  showNet((msg||'Connection lost.')+' Tap to reconnect.');
-  $('#net').onclick=()=>{ hideNet(); reconnect(); };
-}
+function connLost(msg){ showNet((msg||'Connection lost.')+' Tap to reconnect.'); }
 function reconnect(){
-  if(mode==='peer') return isHost?hostPeer():joinPeer();
+  if(mode==='relay'){ relayKick(true); toast('Reconnecting…'); return; }
   if(isHost) $('#btnHostManual').onclick(); else $('#btnJoinManual').onclick();
 }
+$('#net').onclick=()=>{ if(mode==='relay') relayKick(true); else { hideNet(); reconnect(); } };
 
 /* ---- game UI state ---- */
 const pending=new Map();   // tileId -> {r,c,as?}
@@ -714,7 +849,7 @@ for(let r=0;r<N;r++) for(let c=0;c<N;c++){
   const p=PREM[r][c]; d.dataset.p=p; if(p==='W'||p==='w'||p==='L'||p==='l') d.classList.add(p); if(p==='*') d.classList.add('S');
   boardEl.appendChild(d);
 }
-const PLABEL={W:'TW',w:'DW',L:'TL',l:'DL','*':'★','.':''};
+const PLABEL={W:'3W',w:'2W',L:'3L',l:'2L','*':'★','.':''};
 function tileHTML(ch,blank,extra,id){
   const letter=blank?(extra.as||''):ch;
   const val=blank?'':VAL[ch];
@@ -761,8 +896,9 @@ function render(){
   for(const id of rackOrder){ if(pending.has(id)) continue; const t=rackTile(id); if(!t) continue;
     rackEl.insertAdjacentHTML('beforeend',tileHTML(t.ch,t.ch==='*',{cls:id===selected?'sel':'',as:''},id)); }
   // preview
-  const pv=$('#preview'), placed=currentPlaced(); let ok=false;
+  const pv=$('#preview'), placed=currentPlaced(), sending=!!pendingMove; let ok=false;
   if(V.over){ pv.className='idle'; pv.textContent=''; }
+  else if(sending){ pv.className='idle'; pv.textContent='Sending your move…'; }
   else if(!placed.length){ pv.className='idle'; pv.textContent=myTurn?'Your move. Tap a tile then a square, or drag.':`Waiting for ${V.names[opp]}…`; }
   else {
     const ev=evaluateMove(V.board,placed);
@@ -771,11 +907,11 @@ function render(){
       if(bad.length){ pv.className='bad'; pv.textContent='Not a word: '+bad.map(w=>w.word).join(', '); }
       else { ok=true; pv.className='good'; pv.textContent=ev.words.map(w=>`${w.word} ${w.score}`).join(' · ')+(ev.bingo?` · +${BINGO} bingo`:'')+` = ${ev.total}`; } }
   }
-  $('#btnPlay').disabled=!(ok&&myTurn);
-  $('#btnPlay').textContent=myTurn?'Play':'Play (not your turn)';
-  $('#btnSwap').disabled=!myTurn||V.bag<SWAP_MIN_BAG;
-  $('#btnPass').disabled=!myTurn;
-  $('#btnResign').disabled=V.over;
+  $('#btnPlay').disabled=!(ok&&myTurn)||sending;
+  $('#btnPlay').textContent=sending?'Sending…':(myTurn?'Play':'Play (not your turn)');
+  $('#btnSwap').disabled=!myTurn||V.bag<SWAP_MIN_BAG||sending;
+  $('#btnPass').disabled=!myTurn||sending;
+  $('#btnResign').disabled=V.over||sending;
   $('#btnRecall').disabled=!pending.size;
   // history
   $('#histList').innerHTML=V.log.slice().reverse().map(s=>`<li>${esc(s)}</li>`).join('');
@@ -890,25 +1026,52 @@ $('#btnSwap').onclick=()=>{
   $('#mSwap').onclick=()=>{ closeModal(); doMove({kind:'swap',ids:[...sel]}); };
 };
 $('#menuBtn').onclick=()=>{
-  openModal(`<h3>Menu</h3><div class="row"><button id="mReconn">Reconnect</button></div><div class="row"><button class="ghost" id="mLeave">Leave game</button><button class="ghost" id="mClose2">Close</button></div>`);
-  $('#mReconn').onclick=()=>{ closeModal(); $('#net').onclick=null; reconnect(); };
-  $('#mLeave').onclick=()=>{ if(confirm('Leave? Host can resume a saved game later.')) location.reload(); };
+  openModal(`<h3>Menu</h3><p class="small">WordLink ${VERSION}${R?` · game "${esc(R.gn)}"`:''}</p>
+    <div class="row"><button id="mReconn">Reconnect</button><button class="ghost" id="mDiag">Diagnostics</button></div>
+    ${isHost?'<div class="row"><button class="ghost" id="mNew">Start a new game</button></div>':''}
+    <div class="row"><button class="ghost" id="mLeave">Leave game</button><button class="ghost" id="mClose2">Close</button></div>`);
+  $('#mReconn').onclick=()=>{ closeModal(); reconnect(); };
+  $('#mDiag').onclick=()=>{
+    openModal(`<h3>Diagnostics</h3><pre style="text-align:left;white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text">${esc(diagText())}</pre><div class="row"><button id="mCopy">Copy</button><button class="ghost" id="mClose3">Close</button></div>`);
+    $('#mCopy').onclick=()=>copyText(diagText()); $('#mClose3').onclick=closeModal;
+  };
+  const nb=$('#mNew'); if(nb) nb.onclick=()=>{ if(confirm('Start a new game? The current game ends.')){ closeModal(); overShown=false; startRematch(); } };
+  $('#mLeave').onclick=()=>{ if(confirm('Leave? The host can resume a saved game later.')) location.reload(); };
   $('#mClose2').onclick=closeModal;
 };
 
 /* ---- boot ---- */
 (function(){
   const miss=[];
-  if(typeof fetch==='undefined'||typeof EventSource==='undefined') miss.push('fetch/EventSource missing (online mode will not work)');
-  if(typeof RTCPeerConnection==='undefined') miss.push('WebRTC (RTCPeerConnection) missing');
   if(typeof WebSocket==='undefined') miss.push('WebSocket missing');
+  if(typeof fetch==='undefined'||typeof AbortController==='undefined') miss.push('fetch missing');
   if(!(window.crypto&&crypto.getRandomValues)) miss.push('crypto missing');
   if(typeof DecompressionStream==='undefined') miss.push('DecompressionStream missing (word check will be off)');
-  try{ localStorage.setItem('_t','1'); localStorage.removeItem('_t'); }catch(e){ miss.push('localStorage blocked (saves off)'); }
-  if(miss.length) $('#compat').textContent='Browser check: '+miss.join('; ')+'. Open in Chrome or Safari if this fails.';
+  try{ localStorage.setItem('_t','1'); localStorage.removeItem('_t'); }catch(e){ miss.push('localStorage blocked (saved games off)'); }
+  if(miss.length) $('#compat').textContent='Browser check: '+miss.join('; ')+'. Open this page in Safari or Chrome.';
 })();
+$('#verLabel').textContent=VERSION;
 try{ $('#name').value=localStorage.getItem('wordlink_name')||''; $('#gameName').value=localStorage.getItem('wordlink_game')||''; }catch(e){}
 loadDict().then(ok=>{ const el=$('#dictStatus'); if(ok){ el.textContent=`Dictionary ready (${DICT.size.toLocaleString()} words).`; } else { el.textContent='Dictionary failed to load. Word checking is OFF.'; el.className='small err'; } });
+/* tells you when a newer build of this page is on the server (so both phones can match versions) */
+let lastUpdCheck=0;
+async function checkUpdate(){
+  if(!/^https?:$/.test(location.protocol)) return;
+  const now=Date.now(); if(now-lastUpdCheck<120000) return; lastUpdCheck=now;
+  try{
+    const res=await fetch(location.pathname+'?upd='+now,{cache:'no-store'});
+    if(!res.ok||!res.body) return;
+    const rd=res.body.getReader(), dec=new TextDecoder(); let txt='';
+    while(txt.length<3000){ const {done,value}=await rd.read(); if(done) break; txt+=dec.decode(value,{stream:true}); }
+    try{ rd.cancel(); }catch(e){}
+    const m=/name="wl-build" content="(\d+)"/.exec(txt);
+    if(m&&+m[1]>BUILD){ const el=$('#updateBar'); el.classList.remove('hidden'); el.onclick=()=>location.replace(location.pathname+'?v='+m[1]+'&t='+Date.now()); dlog('newer build on server: '+m[1]); }
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(R){ dlog('page visible again'); relayKick(false); } checkUpdate(); } });
+window.addEventListener('online',()=>{ if(R){ dlog('network back online'); relayKick(false); } });
+window.addEventListener('pageshow',e=>{ if(e.persisted&&R){ dlog('page restored'); relayKick(false); } });
 </script>
 </body>
 </html>
