@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="2">
+<meta name="rts-build" content="3">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -31,7 +31,12 @@ button.on{border-color:#fff;background:#1b4458}
 .res i{font-style:normal;font-size:12px}
 .res.ore i{color:var(--ore)}.res.flux i{color:var(--flux)}.res.wrk i,.res.sup i{color:var(--mu)}
 .res.warn{border-color:var(--warn)}.res.warn b{color:var(--warn)}
-#top .sp{flex:1;pointer-events:none}
+#top .ttl{flex:1;min-width:0;pointer-events:none;text-align:center;display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden;text-shadow:0 1px 3px #000,0 0 6px #000}
+#top .ttl b{font-size:11px;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .ttl i{font-style:normal;font-size:10px;color:#b9cbd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bMenu{display:flex;align-items:center;gap:6px;font-weight:600}
+#bMenu .pi{display:inline-block;width:9px;height:11px;border-left:3px solid var(--tx);border-right:3px solid var(--tx)}
+@media (max-width:700px){.res{padding:0 6px;gap:3px}#top{gap:4px}#top button{padding:0 7px}}
 #top button{height:28px;min-width:40px;padding:0 9px}
 #squads{left:calc(var(--sl) + 6px);top:calc(var(--st) + 40px);bottom:calc(var(--sb) + 94px);width:74px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 #squads::-webkit-scrollbar{display:none}
@@ -82,6 +87,7 @@ button.on{border-color:#fff;background:#1b4458}
 #pOk{background:#1c5a3a;border-color:#4cd27a;font-weight:700}
 #pOk.dim{opacity:.45}
 #info span{color:var(--mu)}
+#info button.danger{background:#5a1f17;border-color:var(--bad);font-weight:700}
 #toast{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 54px);background:rgba(8,16,20,.94);border:1px solid var(--ln);border-radius:9px;padding:6px 12px;max-width:56%;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none!important}
 #toast.show{opacity:1}
 #alert{left:50%;transform:translateX(-50%);top:calc(var(--st) + 40px);background:#5a1f17;border-color:var(--bad);padding:6px 12px;font-weight:600}
@@ -91,7 +97,11 @@ button.on{border-color:#fff;background:#1b4458}
 .card h1 small{display:block;font-size:11px;font-weight:400;color:var(--mu);letter-spacing:0;margin-top:2px}
 .card p{margin:6px 0;color:var(--mu)}
 .card .row{display:flex;gap:8px;margin:8px 0}
-.card .row button{flex:1;height:42px;font-weight:600}
+.card .row button{flex:1;height:42px;font-weight:600;min-width:0}
+.card .row .lab{flex:none;width:52px;align-self:center;color:var(--mu);font-size:12px}
+.card .row.seg button{height:34px}
+.card #bResume{height:auto;min-height:42px;padding:5px 8px;line-height:1.2}
+.card .warn{color:var(--warn);margin:2px 0;font-size:12px}
 .card button.pri{background:#17506b;border-color:var(--ac)}
 .card ul{margin:0;padding-left:16px;color:#c5d6dc;font-size:12px}
 .card li{margin:3px 0}
@@ -114,10 +124,10 @@ button.on{border-color:#fff;background:#1b4458}
     <span class="res flux"><i>●</i><b id="rFlux">0</b></span>
     <span class="res sup" id="supBox"><i>Supply</i><b id="rSup">0/0</b></span>
     <span class="res wrk"><i>Workers</i><b id="rWrk">0</b></span>
-    <span class="sp"></span>
+    <span class="ttl"><b id="ttlA"></b><i id="ttlB"></i></span>
     <span class="res"><b id="clock">0:00</b></span>
     <button id="bSpeed" aria-label="Game speed">1x</button>
-    <button id="bMenu" aria-label="Menu">☰</button>
+    <button id="bMenu" aria-label="Pause"><span class="pi"></span>Pause</button>
   </div>
   <div id="squads"></div>
   <canvas id="mini"></canvas>
@@ -140,10 +150,12 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v0.2 · one battle, Builders faction</small></h1>
-      <p>Build a base, raise an army and destroy every enemy building.</p>
-      <div class="row" id="diffRow"><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
-      <div class="row"><button id="bResume" class="hidden">Resume saved battle</button></div>
+      <h1>RTS Roguelite<small>working title · v0.3 · you play the Builders</small></h1>
+      <p id="rec"></p>
+      <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
+      <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
+      <div class="row" id="diffRow"><span class="lab">New battle</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
+      <p id="newWarn" class="warn hidden"></p>
     </div>
     <div>
       <h2>How to play</h2>
@@ -151,9 +163,11 @@ button.on{border-color:#fff;background:#1b4458}
         <li>Drag to move the view. Pinch to zoom. Tap the small map to jump.</li>
         <li><b>Build</b>: pick a building, tap the map, then Place. For walls and gates, tap the start, then the end.</li>
         <li><b>Train</b>: tap a unit. ∞ keeps training it. Sq picks the squad its new units join.</li>
-        <li>Workers gather and build on their own.</li>
+        <li>Workers gather and build on their own. Tap one of your buildings to <b>Repair</b> or <b>Remove</b> it.</li>
         <li><b>Army</b>: tap squad 1, 2 or 3 (or ALL), then tap the map to move there. Tap an enemy to attack it.</li>
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
+        <li><b>Pause</b> is top right. The battle is saved and paused when you leave the app.</li>
+        <li>Bloom enemy: its buildings live on roots. Kill its Seeds and Heart and the rest withers.</li>
       </ul>
     </div>
   </div>
@@ -162,7 +176,8 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="pause" class="screen hidden">
   <div class="card">
     <div>
-      <h1>Paused</h1>
+      <h1 id="pTitle">Paused</h1>
+      <p id="pSub"></p>
       <div class="row"><button id="pResume" class="pri">Resume</button></div>
       <div class="row"><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button></div>
     </div>
@@ -175,6 +190,7 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>½ ▸</b> and <b>All ▸</b> send half or all of a squad to another squad.</li>
         <li>Your units pass your gates. Enemies must break walls and gates.</li>
         <li>Tap a squad twice to jump the view to it. Tap a turret to see its range.</li>
+        <li><b>Repair</b> costs ore and takes one worker. <b>Remove</b> gives half the price back.</li>
       </ul>
     </div>
   </div>
@@ -195,39 +211,79 @@ button.on{border-color:#fff;background:#1b4458}
 
 <script>
 "use strict";
-/* ================= DATA: every number that defines the Builders faction lives here ================= */
-const VERSION='0.2', BUILD=2;
+/* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
+const VERSION='0.3', BUILD=3;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
 const ORE_AMT=1200, VENT_AMT=2500, ORE_CARRY=6, FLUX_CARRY=4, ORE_TIME=2.0, FLUX_TIME=1.5;
 const START_ORE=100, START_WORKERS=6, BLD_ARMOR=1;
+// Bloom economy. A crystal touched by roots gives HARV_ORE per second. The Heart can feed on 4 touched crystals and every Seed on 1 more.
+// (Builders for comparison: 6 workers bring 8.5 ore/s, 16 workers 17.9 ore/s, 3 workers on a Refinery 2.6 flux/s.)
+const HARV_ORE=2.2, HARV_FLUX=2.6;
+const ROOT_EVERY=10;                               // ticks between root growth steps
+const REGROW=0.01, STARVE=0.02, UNIT_REGEN=0.03;   // per second, as a share of full HP
+const REPAIR_HPS=12, REPAIR_COST=0.5, REFUND=0.5;  // Builders repair: HP per second per worker, share of the ore price for a full repair; Remove gives back this share of the price
 
-// cost = [ore, flux]; time in seconds; speed in tiles per second; range in tiles; cd = seconds between shots
-// arm = armor class: light (Troopers, Workers), medium (Lancers), heavy (vehicles and buildings). bonus = extra damage against one class.
-// vs / note = text for the Train list. The "beats / loses to" claims are checked by test/t_matrix.js.
+// core/supply/gas/t1/t2/tech/turret/basic = the building or unit that plays that role; the enemy AI is written against roles.
+const FACTIONS={
+  builders:{name:'Builders',core:'hub',supply:'depot',gas:'refinery',t1:'barracks',t2:'workshop',tech:'lab',turret:'turret',basic:'trooper',trainTab:'Train',
+    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank'],army:['trooper','lancer','rover','tank'],
+    tag:'Workers gather and build. Strong walls. Repair what breaks.'},
+  bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:'thorn',basic:'mite',trainTab:'Hatch',
+    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst','thorn','bramble'],units:['mite','spitter','burster','behemoth'],army:['mite','spitter','burster','behemoth'],
+    tag:'No workers. Roots harvest crystals. Units hatch in batches.'}
+};
+
+// cost = [ore, flux] for one order (a whole batch for Bloom); sup = supply per unit; time in seconds; speed in tiles per second; range in tiles; cd = seconds between hits
+// arm = armor class: light, medium, heavy (vehicles, Behemoths and buildings). bonus = extra damage against one class.
+// batch = units hatched per order. burst = dies when it hits. beats / loses = equal-cost matchups shown in the Train list; test/t_matrix.js checks every one.
 const UNITS={
-  worker: {name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers ore and flux. Builds everything.'},
-  trooper:{name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8,note:'Beats Lancers. Loses to Rovers, Tanks.'},
-  lancer: {name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:70, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:20},range:5.0,cd:1.6,vs:'vehicles, buildings',note:'Beats Rovers, Tanks. Loses to Troopers.'},
-  rover:  {name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:130,arm:'heavy',armor:1,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7,vs:'Troopers, Workers',note:'Beats Troopers. Loses to Lancers, Tanks.'},
-  tank:   {name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',note:'Beats Troopers, Rovers. Loses to Lancers.'}
+  worker: {fac:'builders',name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers ore and flux. Builds and repairs.'},
+  trooper:{fac:'builders',name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8,
+    beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
+  lancer: {fac:'builders',name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:85, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:20},range:5.0,cd:1.6,vs:'vehicles, buildings',
+    beats:['rover','tank','behemoth'],loses:['trooper','mite','spitter']},
+  rover:  {fac:'builders',name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:130,arm:'heavy',armor:1,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7,vs:'light units',
+    beats:['trooper','mite','burster'],loses:['lancer','tank','spitter','behemoth']},
+  tank:   {fac:'builders',name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',
+    beats:['trooper','rover','mite','burster'],loses:['lancer','behemoth']},
+  mite:    {fac:'bloom',name:'Mite',    glyph:'M',cost:[100,0],  batch:4,sup:0.5,time:22,hp:26, arm:'light',armor:0,speed:3.4,r:0.22,from:'nursery',dmg:4,bonus:{},range:0.55,cd:0.8,regen:true,
+    beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
+  spitter: {fac:'bloom',name:'Spitter', glyph:'S',cost:[100,40], batch:2,sup:1,  time:26,hp:60, arm:'medium',armor:0,speed:2.6,r:0.30,from:'nursery',req:'catalyst',dmg:8,bonus:{heavy:10},range:4.5,cd:1.2,regen:true,vs:'vehicles, buildings',
+    beats:['lancer','rover','behemoth'],loses:['trooper','mite']},
+  burster: {fac:'bloom',name:'Burster', glyph:'B',cost:[70,30],  batch:2,sup:1,  time:20,hp:35, arm:'light',armor:0,speed:3.6,r:0.26,from:'hollow',dmg:12,bonus:{light:22},range:0.6,cd:0.5,splash:0.9,splashK:1,burst:true,regen:true,vs:'light units',
+    beats:['trooper','mite'],loses:['rover','tank','behemoth']},
+  behemoth:{fac:'bloom',name:'Behemoth',glyph:'H',cost:[275,125],batch:1,sup:5,  time:44,hp:640,arm:'heavy',armor:2,speed:1.8,r:0.60,from:'hollow',req:'catalyst',dmg:28,bonus:{heavy:12},range:0.7,cd:1.4,splash:0.8,regen:true,vs:'vehicles, buildings',
+    beats:['trooper','rover','tank','mite','burster'],loses:['lancer','spitter']}
 };
+// root = radius of the roots this building spreads; feed = crystals it can harvest; grow = builds itself (no worker); needRoot = only on its owner's roots
+// minor = does not count as a building for winning or losing (like walls)
 const BUILDINGS={
-  hub:     {name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12},
-  depot:   {name:'Depot',      abbr:'DEP',cost:[100,0], time:18,hp:400, w:2,h:2,supply:8},
-  refinery:{name:'Refinery',   abbr:'REF',cost:[75,0],  time:18,hp:500, w:2,h:2,onVent:true},
-  barracks:{name:'Barracks',   abbr:'BAR',cost:[150,0], time:28,hp:700, w:3,h:2,req:'depot'},
-  workshop:{name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks'},
-  lab:     {name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks'},
-  turret:  {name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
-  wall:    {name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true},
-  gate:    {name:'Gate',       abbr:'',   cost:[40,0],  time:8, hp:450, w:1,h:1,req:'depot',wall:true,gate:true}
+  hub:     {fac:'builders',name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12,tag:'+12 supply'},
+  depot:   {fac:'builders',name:'Depot',      abbr:'DEP',cost:[100,0], time:18,hp:400, w:2,h:2,supply:8,tag:'+8 supply'},
+  refinery:{fac:'builders',name:'Refinery',   abbr:'REF',cost:[75,0],  time:18,hp:500, w:2,h:2,onVent:true,tag:'flux, on a vent'},
+  barracks:{fac:'builders',name:'Barracks',   abbr:'BAR',cost:[150,0], time:28,hp:700, w:3,h:2,req:'depot'},
+  workshop:{fac:'builders',name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks'},
+  lab:     {fac:'builders',name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks'},
+  turret:  {fac:'builders',name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
+  wall:    {fac:'builders',name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true,tag:'each'},
+  gate:    {fac:'builders',name:'Gate',       abbr:'',   cost:[40,0],  time:8, hp:450, w:1,h:1,req:'depot',wall:true,gate:true,tag:'each'},
+  heart:   {fac:'bloom',name:'Heart',   abbr:'HRT',cost:[600,0], time:60,hp:1300,w:4,h:3,supply:12,root:6.1,rootRate:3,feed:4,grow:true,anywhere:true,tag:'4 crystals, grows anywhere'},
+  seed:    {fac:'bloom',name:'Seed',    abbr:'',   cost:[125,0], time:25,hp:220, w:1,h:1,root:3.2,rootRate:1,feed:1,grow:true,needRoot:true,minor:true,tag:'+1 crystal, more roots'},
+  canopy:  {fac:'bloom',name:'Canopy',  abbr:'CAN',cost:[100,0], time:18,hp:380, w:2,h:2,supply:8,grow:true,needRoot:true,tag:'+8 supply'},
+  siphon:  {fac:'bloom',name:'Siphon',  abbr:'SIP',cost:[150,0], time:18,hp:450, w:2,h:2,onVent:true,siphon:true,grow:true,needRoot:true,tag:'flux, on a vent'},
+  nursery: {fac:'bloom',name:'Nursery', abbr:'NUR',cost:[150,0], time:28,hp:650, w:3,h:2,grow:true,needRoot:true},
+  hollow:  {fac:'bloom',name:'Hollow',  abbr:'HOL',cost:[200,75],time:34,hp:750, w:3,h:3,req:'nursery',grow:true,needRoot:true},
+  catalyst:{fac:'bloom',name:'Catalyst',abbr:'CAT',cost:[100,50],time:26,hp:450, w:2,h:2,req:'nursery',grow:true,needRoot:true},
+  thorn:   {fac:'bloom',name:'Thorn',   abbr:'',   cost:[100,0], time:20,hp:280, w:1,h:1,req:'nursery',dmg:12,bonus:{},range:6.5,cd:0.9,grow:true,needRoot:true},
+  bramble: {fac:'bloom',name:'Bramble', abbr:'',   cost:[15,0],  time:6, hp:260, w:1,h:1,wall:true,gate:true,grow:true,needRoot:true,tag:'each, you pass'}
 };
 
-// Enemy AI settings. income = multiplier on everything its workers deliver. waves = army supply needed to launch attack 1, 2, 3...
+// Enemy AI settings. income = multiplier on everything it gathers. waves = army supply needed to launch attack 1, 2, 3...
 // armyStart/armyPace = the AI holds its army to (time - armyStart) / armyPace supply, so pressure grows with the clock.
-// firstAt = earliest time (s) of the first attack, firstBy = latest. bo = build order: build up to n of a type once the clock passes `at` seconds.
+// firstAt = earliest time (s) of the first attack, firstBy = latest. bo = build order in Builders terms: build up to n of a type once the clock passes `at` seconds.
+// A Bloom AI reads the same list through the roles above (barracks = Nursery ...) and plants Seeds instead of training workers: workers / 2 = crystals it wants.
 const AI_LEVELS={
   easy:{income:0.75,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:12},{type:'barracks',n:1,at:45},{type:'refinery',n:1,at:130},{type:'lab',n:1,at:210},{type:'barracks',n:2,at:270},{type:'workshop',n:1,at:340}]},
@@ -241,14 +297,14 @@ const AI_LEVELS={
    State S is plain data. Entities refer to each other by id, so S can be saved as JSON.
    Fields that start with "_" plus byId/occ/solid/blk/wallOf/fx/events are caches and are rebuilt on load. */
 const DX8=[1,-1,0,0,1,1,-1,-1], DY8=[0,0,1,-1,1,-1,1,-1];
-const ACQ_EXTRA=2.5, FF_INF=65535, WALL_COST=250, WALL_BUILDERS=2;
+const ACQ_EXTRA=2.5, ACQ_MIN=6, FF_INF=65535, WALL_COST=250, WALL_BUILDERS=2, WITHER_N=6;
 const ORE_OFF=[[-4,-4],[-5,-3],[-5,-1],[-6,0],[-6,2],[-5,3],[-5,5],[-4,6]];
 const SITES=[{hub:[9,20],vent:[10,15]},{hub:[9,4],vent:[16,3]},{hub:[9,36],vent:[16,39]}];   // left side; mirrored for the right side
-const SQ_ORDER=['trooper','lancer','rover','tank'];
 let _dx=0,_dy=0,_bi=0;
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
-function fail(err){ return {ok:false,err:err}; }
+function fail(err,code){ return {ok:false,err:err,code:code||''}; }
 function rnd(S){ S.rng=(S.rng+0x6D2B79F5)|0; let t=Math.imul(S.rng^(S.rng>>>15),S.rng|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
+function usup(d){ return d.sup*(d.batch||1); }   // supply of one order (a whole batch)
 
 /* ---------- map ---------- */
 function genTiles(seed){
@@ -265,64 +321,127 @@ function genTiles(seed){
   for(let i=0;i<12;i++){ const x=24+Math.floor(rr()*13), y=1+Math.floor(rr()*42); if(x<=28&&y>=16&&y<=27) continue; rock(x,y); if(rr()<0.4) rock(x+1,y); }
   return t;
 }
-function mkPlayer(id){ return {id:id,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},
-  squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:{trooper:1,lancer:1,rover:1,tank:1},   // three fixed squads; home = the squad a new unit of that type joins
-  stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
+function mkPlayer(id,fac){ const home={}; for(const t of FACTIONS[fac].army) home[t]=1;   // home = the squad a new unit of that type joins
+  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,
+    squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:home,
+    stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
 function newState(opt){
   opt=opt||{}; const seed=(opt.seed==null?7:opt.seed)>>>0;
-  const S={v:2,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',
-    players:[mkPlayer(0),mkPlayer(1)],ai:{},units:[],blds:[],res:[]};
-  S.tiles=genTiles(seed); initCaches(S);
+  const S={v:3,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',battle:opt.battle||0,
+    players:[mkPlayer(0,opt.fac0||'builders'),mkPlayer(1,opt.fac1||'builders')],ai:{},units:[],blds:[],res:[]};
+  S.tiles=genTiles(seed); S.root=new Uint8Array(S.W*S.H); initCaches(S);
   for(let side=0;side<2;side++) for(const st of SITES){
     for(const o of ORE_OFF){ const x=st.hub[0]+o[0], y=st.hub[1]+o[1]; addRes(S,'ore',side?S.W-1-x:x,y); }
     addRes(S,'vent',side?S.W-2-st.vent[0]:st.vent[0],st.vent[1]);
   }
   for(let pid=0;pid<2;pid++){
-    const hx=pid?S.W-4-SITES[0].hub[0]:SITES[0].hub[0], hy=SITES[0].hub[1];
-    const hub=addBld(S,pid,'hub',hx,hy,true), dir=pid?1:-1;
-    for(let i=0;i<START_WORKERS;i++) addUnit(S,pid,'worker',hub.x+dir*2.5,hy-0.5+i*0.8);
-    S.players[pid].rally={x:hub.x-dir*5.5,y:hub.y};
+    const F=FACTIONS[S.players[pid].fac], hx=pid?S.W-4-SITES[0].hub[0]:SITES[0].hub[0], hy=SITES[0].hub[1];
+    const core=addBld(S,pid,F.core,hx,hy,true), dir=pid?1:-1;
+    if(F.core==='hub'){ for(let i=0;i<START_WORKERS;i++) addUnit(S,pid,'worker',core.x+dir*2.5,hy-0.5+i*0.8); }
+    else { while(growRoot(S,core)){} }             // a Bloom side starts with its Heart's roots fully grown
+    S.players[pid].rally={x:core.x-dir*5.5,y:core.y};
   }
   if(opt.ai1!==false) aiInit(S,1,S.diff);
   if(opt.ai0) aiInit(S,0,opt.ai0);
-  recalcSupply(S); return S;
+  recalcSupply(S); for(const p of S.players) if(p.fac==='bloom') bloomEco(S,p,true); return S;
 }
 function initCaches(S){
   const N=S.W*S.H; S.byId=new Map(); S.occ=new Int32Array(N); S.solid=new Uint8Array(N); S.blk=[new Uint8Array(N),new Uint8Array(N)]; S.wallOf=new Int8Array(N).fill(-1);
   for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
-  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false;
+  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1;
   const mv=S.mapVer;
   for(const e of S.res){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.blds){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.units) S.byId.set(e.id,e);
   S.mapVer=mv+1;
 }
-function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); return JSON.stringify(o); }
-function loadState(str){ const S=JSON.parse(str); S.tiles=Uint8Array.from(S.tiles); initCaches(S); return S; }
+function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); o.root=Array.from(S.root); return JSON.stringify(o); }
+function loadState(str){
+  const S=JSON.parse(str); S.tiles=Uint8Array.from(S.tiles);
+  if(S.v===2){   // a battle saved by version 0.2: Builders on both sides, no roots
+    S.v=3; S.battle=S.battle||0; for(const p of S.players){ p.fac='builders'; p.tapped=0; p.touched=0; p.feed=0; }
+    for(const b of S.blds){ b.rep=0; b.off=0; b.nr=0; } for(const r of S.res) r.tap=0; }
+  S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); initCaches(S); return S;
+}
 
 /* ---------- entities ---------- */
-// occ = id of the building or resource on a tile. solid = nothing can be built there. blk[p] = player p cannot walk there (a gate lets its owner through).
+// occ = id of the building or resource on a tile. solid = nothing can be built there. blk[p] = player p cannot walk there (a gate or bramble lets its owner through).
 function setOcc(S,e,val){
   const o=val?S.byId.get(val):null, bd=o&&o.k==='b'?BUILDINGS[o.type]:null, wallOwner=bd&&bd.wall?o.owner:-1, gateOwner=bd&&bd.gate?o.owner:-1;
   for(let y=e.ty;y<e.ty+e.h;y++) for(let x=e.tx;x<e.tx+e.w;x++){ const i=y*S.W+x, rock=S.tiles[i]===T_ROCK;
     S.occ[i]=val; S.solid[i]=(val!==0||rock)?1:0; S.blk[0][i]=(rock||(val!==0&&gateOwner!==0))?1:0; S.blk[1][i]=(rock||(val!==0&&gateOwner!==1))?1:0; S.wallOf[i]=wallOwner; }
   S.mapVer++;
 }
-function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
+function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0,tap:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
 function ventAt(S,tx,ty){ for(const r of S.res) if(r.type==='vent'&&r.tx===tx&&r.ty===ty) return r; return null; }
 function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
-  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,fx:1,fy:0};
+  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,fx:1,fy:0};
   if(d.onVent){ const v=ventAt(S,tx,ty); e.vent=v.id; v.ref=e.id; }
-  S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
+  S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
   const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
     job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0};
   S.units.push(e); S.byId.set(e.id,e); if(!d.worker) joinSquad(S,e); return e; }
 function rectDist(e,x,y){ const dx=Math.max(e.tx-x,0,x-(e.tx+e.w)), dy=Math.max(e.ty-y,0,y-(e.ty+e.h)); return Math.hypot(dx,dy); }
 function entDist(x,y,e){ return e.k==='u'?Math.max(0,Math.hypot(e.x-x,e.y-y)-e.r):rectDist(e,x,y); }
-function adjCells(S,e,pid){ const out=[],W=S.W,H=S.H,blk=S.blk[pid]; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!blk[i]) out.push(i); } return out; }
+function adjCells(S,e,pid){ const out=[],W=S.W,H=S.H,blk=S.blk[pid]; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let k=-1;k<=e.w;k++){ const x=pid?e.tx+e.w-1-k:e.tx+k; if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!blk[i]) out.push(i); } return out; }
 function passable(S,x,y,pid){ const tx=Math.floor(x), ty=Math.floor(y); return tx>=0&&ty>=0&&tx<S.W&&ty<S.H&&!S.blk[pid][ty*S.W+tx]; }
+
+/* ---------- Bloom roots ----------
+   S.root[cell] = 0 (bare ground) or owner + 1. A Heart or Seed claims the tiles under it, then one free tile at a time: the nearest one inside its radius that touches its owner's roots.
+   Roots that no living Heart or Seed covers wither a few tiles at a time. */
+function claimFoot(S,b){ const own=b.owner+1; for(let y=b.ty;y<b.ty+b.h;y++) for(let x=b.tx;x<b.tx+b.w;x++) S.root[y*S.W+x]=own; S._rootVer++; }
+function growRoot(S,b){
+  const R=BUILDINGS[b.type].root, own=b.owner+1, W=S.W, H=S.H, root=S.root; let best=-1, bd=R*R+1e-9;
+  const x0=Math.max(0,Math.floor(b.x-R)), x1=Math.min(W-1,Math.floor(b.x+R)), y0=Math.max(0,Math.floor(b.y-R)), y1=Math.min(H-1,Math.floor(b.y+R));
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const i=y*W+x; if(root[i]||S.tiles[i]===T_ROCK) continue; const dx=x+0.5-b.x, dy=y+0.5-b.y, dd=dx*dx+dy*dy; if(dd>=bd) continue;
+    if(!((x>0&&root[i-1]===own)||(x<W-1&&root[i+1]===own)||(y>0&&root[i-W]===own)||(y<H-1&&root[i+W]===own))) continue;
+    bd=dd; best=i; }
+  if(best<0) return false; root[best]=own; S._rootVer++; return true;
+}
+function recalcCover(S){
+  S._covDirty=false; const W=S.W, H=S.H; S._cov[0].fill(0); S._cov[1].fill(0);
+  for(const b of S.blds){ if(b.dead||!b.built) continue; const R=BUILDINGS[b.type].root; if(!R) continue; const cov=S._cov[b.owner];
+    const x0=Math.max(0,Math.floor(b.x-R)), x1=Math.min(W-1,Math.floor(b.x+R)), y0=Math.max(0,Math.floor(b.y-R)), y1=Math.min(H-1,Math.floor(b.y+R));
+    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const dx=x+0.5-b.x, dy=y+0.5-b.y; if(dx*dx+dy*dy<=R*R) cov[y*W+x]=1; } }
+}
+function wither(S){
+  const W=S.W, H=S.H, N=W*H, root=S.root;
+  for(let pid=0;pid<2;pid++){ if(S.players[pid].fac!=='bloom') continue; const own=pid+1, cov=S._cov[pid], st=(S.tick*131)%N; let n=0, any=-1;
+    for(let k=0;k<N&&n<WITHER_N;k++){ const i=(st+k)%N; if(root[i]!==own||cov[i]) continue; if(any<0) any=i; const x=i%W, y=(i-x)/W; let c=0;
+      if(x>0&&root[i-1]===own) c++; if(x<W-1&&root[i+1]===own) c++; if(y>0&&root[i-W]===own) c++; if(y<H-1&&root[i+W]===own) c++;
+      if(c<=2){ root[i]=0; n++; } }                 // thin edges go first
+    if(!n&&any>=0){ root[any]=0; n=1; }
+    if(n) S._rootVer++; }
+}
+function tickRoots(S){
+  if(S._covDirty) recalcCover(S);
+  for(const b of S.blds){ if(b.dead||!b.built) continue; const d=BUILDINGS[b.type]; if(!d.root) continue; for(let k=0;k<(d.rootRate||1);k++) if(!growRoot(S,b)) break; }
+  wither(S);
+}
+function rootTouch(S,e,own){ const W=S.W,H=S.H; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(S.root[y*W+x]===own) return true; } return false; }   // roots on or next to it
+function rooted(S,b){ const d=BUILDINGS[b.type], own=b.owner+1; if(d.onVent) return rootTouch(S,b,own); for(let y=b.ty;y<b.ty+b.h;y++) for(let x=b.tx;x<b.tx+b.w;x++) if(S.root[y*S.W+x]===own) return true; return false; }
+function bloomEco(S,p,dry){   // once a second: the crystals this player's roots touch are harvested, nearest to the first Heart first, as many as Heart and Seeds can feed on. dry = only count
+  const own=p.id+1, bit=1<<p.id; let cap=0, core=null;
+  for(const b of S.blds){ if(b.owner!==p.id||b.dead||!b.built) continue; const d=BUILDINGS[b.type];
+    if(d.feed){ cap+=d.feed; if(d.anywhere&&(!core||b.id<core.id)) core=b; }
+    if(d.siphon&&!b.off&&!dry){ const v=S.byId.get(b.vent); if(v&&v.amt>0){ const a=Math.min(HARV_FLUX,v.amt); v.amt-=a; p.flux+=a*p.inc; p.stats.mined+=a*p.inc; } } }
+  const list=[]; for(const r of S.res){ if(r.type!=='ore') continue; r.tap&=~bit; if(r.dead||r.amt<=0) continue; if(rootTouch(S,r,own)) list.push(r); }
+  const cx=core?core.x:(p.id?S.W:0), cy=core?core.y:S.H/2; list.sort((a,b)=>(Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))||(a.id-b.id));
+  const n=Math.min(cap,list.length); p.feed=cap; p.touched=list.length; p.tapped=n;
+  for(let i=0;i<n;i++){ const r=list[i]; r.tap|=bit; if(dry) continue; const a=Math.min(HARV_ORE,r.amt); r.amt-=a; p.ore+=a*p.inc; p.stats.mined+=a*p.inc; if(r.amt<=0){ r.dead=true; S._sweep=true; setOcc(S,r,0); } }
+}
+function bloomSecond(S){   // once a second: Bloom buildings regrow on roots and starve off them, Bloom units heal on roots, roots harvest
+  let any=false; for(const p of S.players) if(p.fac==='bloom') any=true; if(!any) return;
+  for(const b of S.blds){ if(b.dead) continue; const d=BUILDINGS[b.type]; if(d.fac!=='bloom') continue;
+    const ok=(d.root&&(b.built||d.anywhere))||rooted(S,b); b.off=ok?0:1;
+    if(!ok){ b.hp-=d.hp*STARVE; if(b.hp<=0) kill(S,b,-2); }
+    else if(b.built&&b.hp<d.hp&&S.tick-b.hit>160) b.hp=Math.min(d.hp,b.hp+d.hp*REGROW); }
+  for(const p of S.players) if(p.fac==='bloom') bloomEco(S,p);
+  for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type]; if(!d.regen||u.hp>=d.hp||S.tick-u.hit<=100) continue;
+    if(S.root[Math.floor(u.y)*S.W+Math.floor(u.x)]===u.owner+1) u.hp=Math.min(d.hp,u.hp+d.hp*UNIT_REGEN); }
+}
 
 /* ---------- flow fields: one distance map per destination and player, shared by every unit going there ---------- */
 // breach = also allow a route through enemy walls and gates at a high cost, for an army whose target is walled off
@@ -351,7 +470,7 @@ function getFF(S,key,seedFn,pid,breach){
 function nearCell(S,x,y,pid){   // nearest cell this player can stand on, -1 if none within 6 tiles
   const W=S.W,H=S.H,blk=S.blk[pid]; const tx=clamp(Math.floor(x),0,W-1), ty=clamp(Math.floor(y),0,H-1); if(!blk[ty*W+tx]) return ty*W+tx;
   let best=-1,bd=1e9;
-  for(let r=1;r<=6&&best<0;r++) for(let yy=ty-r;yy<=ty+r;yy++) for(let xx=tx-r;xx<=tx+r;xx++){
+  for(let r=1;r<=6&&best<0;r++) for(let yy=ty-r;yy<=ty+r;yy++) for(let k=-r;k<=r;k++){ const xx=pid?tx-k:tx+k;
     if(xx<0||yy<0||xx>=W||yy>=H||Math.max(Math.abs(xx-tx),Math.abs(yy-ty))!==r) continue; const i=yy*W+xx; if(blk[i]) continue;
     const d=(xx+0.5-x)*(xx+0.5-x)+(yy+0.5-y)*(yy+0.5-y); if(d<bd){ bd=d; best=i; } }
   return best;
@@ -360,8 +479,8 @@ function ffToCell(S,x,y,pid){ const i=nearCell(S,x,y,pid); if(i<0) return null; 
 function ffBreach(S,x,y,pid){ const i=nearCell(S,x,y,pid); if(i<0) return null; return getFF(S,'b'+pid+':'+i,()=>[i],pid,true); }
 function ffToEnt(S,e,pid){ return getFF(S,'e'+pid+':'+e.id,()=>adjCells(S,e,pid),pid,false); }
 function ffDir(S,ff,u){   // sets _dx,_dy toward the neighbour cell that is closest to the destination, and _bi to that cell
-  const W=S.W,H=S.H,blk=S.blk[u.owner]; const tx=Math.floor(u.x), ty=Math.floor(u.y); let best=ff[ty*W+tx], bx=-1, by=-1;
-  for(let k=0;k<8;k++){ const nx=tx+DX8[k], ny=ty+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const v=ff[ny*W+nx]; if(v>=best) continue; if(k>=4&&(blk[ty*W+nx]||blk[ny*W+tx])) continue; best=v; bx=nx; by=ny; }
+  const W=S.W,H=S.H,blk=S.blk[u.owner], sx=u.owner?-1:1; const tx=Math.floor(u.x), ty=Math.floor(u.y); let best=ff[ty*W+tx], bx=-1, by=-1;   // sx: the right-hand player tries the neighbours in mirror order, so equal choices are settled the same way on both sides
+  for(let k=0;k<8;k++){ const nx=tx+DX8[k]*sx, ny=ty+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const v=ff[ny*W+nx]; if(v>=best) continue; if(k>=4&&(blk[ty*W+nx]||blk[ny*W+tx])) continue; best=v; bx=nx; by=ny; }
   if(bx<0) return false; const dx=bx+0.5-u.x, dy=by+0.5-u.y, l=Math.hypot(dx,dy)||1; _dx=dx/l; _dy=dy/l; _bi=by*W+bx; return true;
 }
 
@@ -387,31 +506,38 @@ function approachEnt(S,u,e,spd,reach){   // walk to a building or resource; true
   return false;
 }
 function wallInRange(S,u,R){ let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===u.owner||b.dead||!BUILDINGS[b.type].wall) continue; const d=rectDist(b,u.x,u.y); if(d<=R&&d<bd){ bd=d; best=b; } } return best; }
+function breachStep(S,u,gx,gy,spd){   // walk the cheapest route that may cross enemy walls; when the next tile is a wall, make it the target. false = no such route
+  const pid=u.owner, bf=ffBreach(S,gx,gy,pid); if(!bf||!ffDir(S,bf,u)) return false;
+  if(S.blk[pid][_bi]){ const w=S.byId.get(S.occ[_bi]); if(w&&!w.dead) u.tgt=w.id; } else stepDir(S,u,_dx,_dy,spd);
+  return true;
+}
 function travel(S,u,o,spd,range){   // follow an order to (o.x,o.y); true when arrived or when it cannot get closer. range>0 lets the unit break enemy walls in its way
   const d=Math.hypot(o.x-u.x,o.y-u.y); if(d<0.12) return true; const pid=u.owner;
   if(d<3&&losClear(S,u.x,u.y,o.x,o.y,pid)) stepToward(S,u,o.x,o.y,spd);
   else { const ff=ffToCell(S,o.gx,o.gy,pid);
     if(ff&&range>0&&ff[Math.floor(u.y)*S.W+Math.floor(u.x)]===FF_INF){          // the target is walled off
       const w=wallInRange(S,u,range); if(w){ u.tgt=w.id; return false; }
-      const bf=ffBreach(S,o.gx,o.gy,pid);
-      if(bf&&ffDir(S,bf,u)){ if(S.blk[pid][_bi]){ const w2=S.byId.get(S.occ[_bi]); if(w2&&!w2.dead){ u.tgt=w2.id; return false; } } else stepDir(S,u,_dx,_dy,spd); }
-      else stepToward(S,u,o.x,o.y,spd); }
+      if(!breachStep(S,u,o.gx,o.gy,spd)) stepToward(S,u,o.x,o.y,spd); if(u.tgt) return false; }
     else if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,o.x,o.y,spd); }
   if((S.tick+u.id)%10===0){ const m=Math.hypot(u.x-u.sx,u.y-u.sy); u.sx=u.x; u.sy=u.y; if(m<spd*0.075) u.stk++; else u.stk=0; if((u.stk>=2&&d<4)||u.stk>=8) return true; }
   return false;
 }
-function chase(S,u,t,spd){
-  const pid=u.owner;
-  if(t.k!=='u'){ const ff=ffToEnt(S,t,pid); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,clamp(u.x,t.tx,t.tx+t.w),clamp(u.y,t.ty,t.ty+t.h),spd); return; }
-  if(losClear(S,u.x,u.y,t.x,t.y,pid)) stepToward(S,u,t.x,t.y,spd);
-  else { const ff=ffToCell(S,t.x,t.y,pid); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,t.x,t.y,spd); }
+function chase(S,u,t,spd,melee){   // melee = a unit that must touch its prey: when the prey is behind a wall it goes for the wall
+  const pid=u.owner, here=Math.floor(u.y)*S.W+Math.floor(u.x);
+  if(t.k!=='u'){ const ff=ffToEnt(S,t,pid);
+    if(melee&&ff&&ff[here]===FF_INF&&breachStep(S,u,t.x,t.y,spd)) return;
+    if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,clamp(u.x,t.tx,t.tx+t.w),clamp(u.y,t.ty,t.ty+t.h),spd); return; }
+  if(losClear(S,u.x,u.y,t.x,t.y,pid)){ stepToward(S,u,t.x,t.y,spd); return; }
+  const ff=ffToCell(S,t.x,t.y,pid);
+  if(melee&&ff&&ff[here]===FF_INF&&breachStep(S,u,t.x,t.y,spd)) return;
+  if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,t.x,t.y,spd);
 }
 function buildGrid(S){ const g=S._grid, gc=S._gc; for(let i=0;i<g.length;i++) g[i].length=0; for(const u of S.units){ if(!u.dead) g[(u.y>>1)*gc+(u.x>>1)].push(u); } }
 function forNear(S,x,y,R,fn){ const gc=S._gc, gr=S._gr; const x0=Math.max(0,(x-R)>>1), x1=Math.min(gc-1,(x+R)>>1), y0=Math.max(0,(y-R)>>1), y1=Math.min(gr-1,(y+R)>>1);
   for(let cy=y0;cy<=y1;cy++) for(let cx=x0;cx<=x1;cx++){ const b=S._grid[cy*gc+cx]; for(let i=0;i<b.length;i++) fn(b[i]); } }
 function separate(S){   // fighters push each other apart; workers pass through everyone
   for(const u of S.units){ if(u.dead||u.job) continue;
-    forNear(S,u.x,u.y,1.0,v=>{ if(v.id<=u.id||v.dead||v.job) return; let dx=v.x-u.x, dy=v.y-u.y, d=Math.hypot(dx,dy); const min=u.r+v.r; if(d>=min) return;
+    forNear(S,u.x,u.y,1.4,v=>{ if(v.id<=u.id||v.dead||v.job) return; let dx=v.x-u.x, dy=v.y-u.y, d=Math.hypot(dx,dy); const min=u.r+v.r; if(d>=min) return;
       if(d<1e-4){ const a=((u.id*7+v.id*13)%628)/100; dx=Math.cos(a); dy=Math.sin(a); d=1; }
       const push=Math.min(0.12,(min-d)*0.5), nx=dx/d, ny=dy/d; moveTo(S,u,u.x-nx*push,u.y-ny*push); moveTo(S,v,v.x+nx*push,v.y+ny*push); }); }
 }
@@ -420,15 +546,15 @@ function separate(S){   // fighters push each other apart; workers pass through 
 function dmgVs(d,t){ const arm=t.k==='b'?'heavy':UNITS[t.type].arm, armor=t.k==='b'?BLD_ARMOR:UNITS[t.type].armor; return Math.max(1,d.dmg+(d.bonus[arm]||0)-armor); }
 function acquire(S,owner,x,y,R){   // nearest enemy unit in range, else nearest enemy building in range. Walls are never picked: they are only attacked when they block the way
   let best=null,bd=1e9;
-  forNear(S,x,y,R+0.6,v=>{ if(v.owner===owner||v.dead) return; const d=Math.hypot(v.x-x,v.y-y)-v.r; if(d<=R&&d<bd){ bd=d; best=v; } });
+  forNear(S,x,y,R+0.8,v=>{ if(v.owner===owner||v.dead) return; const d=Math.hypot(v.x-x,v.y-y)-v.r; if(d<=R&&d<bd){ bd=d; best=v; } });
   if(best) return best;
   for(const b of S.blds){ if(b.owner===owner||b.dead||BUILDINGS[b.type].wall) continue; const d=rectDist(b,x,y); if(d<=R&&d<bd){ bd=d; best=b; } }
   return best;
 }
 function fire(S,src,d,t){
-  S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:0.12,o:src.owner,b:d.splash?1:0}); if(S.fx.length>300) S.fx.splice(0,100);
+  S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:0.12,o:src.owner,b:d.splash||0}); if(S.fx.length>300) S.fx.splice(0,100);
   const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1; src.fx=dx/l; src.fy=dy/l;
-  if(d.splash){ const tx=t.x, ty=t.y; forNear(S,tx,ty,d.splash+0.6,v=>{ if(v===t||v.dead||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*0.5),src.owner); }); }
+  if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k),src.owner); }); }
   damage(S,t,dmgVs(d,t),src.owner);
 }
 function damage(S,e,amt,by){
@@ -437,31 +563,35 @@ function damage(S,e,amt,by){
   if(e.hp<=0) kill(S,e,by);
 }
 function releaseNode(S,w){ if(w.node){ const n=S.byId.get(w.node); if(n&&n.busy===w.id) n.busy=0; } }
-function freeBld(S,b){ const v=b.vent?S.byId.get(b.vent):null; if(v){ v.ref=0; setOcc(S,b,v.id); } else setOcc(S,b,0); }
-function kill(S,e,by){
+function freeBld(S,b){ const v=b.vent?S.byId.get(b.vent):null; if(v){ v.ref=0; setOcc(S,b,v.id); } else setOcc(S,b,0); if(BUILDINGS[b.type].root) S._covDirty=true; }
+function kill(S,e,by){   // by = the player who did it; -1 = nobody (a Burster bursting), -2 = starved without roots
   if(e.dead) return; e.dead=true; S._sweep=true; const p=S.players[e.owner], kp=by>=0?S.players[by]:null;
   S.fx.push({k:'x',x1:e.x,y1:e.y,x2:e.k==='b'?Math.max(e.w,e.h)*0.7:0.5,y2:0,t:0.4,o:e.owner,b:0});
   if(e.k==='u'){ p.stats.lost++; if(kp) kp.stats.kills++; if(e.job) releaseNode(S,e); }
-  else { p.stats.blost++; if(kp) kp.stats.razed++; freeBld(S,e); S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y}); checkOver(S); }
+  else { p.stats.blost++; if(kp) kp.stats.razed++; freeBld(S,e); S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y,starved:by===-2?1:0}); checkOver(S); }
 }
-function checkOver(S){   // a side is beaten when it has no buildings left; walls and gates do not count
-  if(S.over) return; let a=0,b=0; for(const x of S.blds){ if(x.dead||BUILDINGS[x.type].wall) continue; if(x.owner===0) a++; else b++; }
+function counts(type){ const d=BUILDINGS[type]; return !d.wall&&!d.minor; }
+function checkOver(S){   // a side is beaten when it has no buildings left; walls, gates, brambles and Seeds do not count
+  if(S.over) return; let a=0,b=0; for(const x of S.blds){ if(x.dead||!counts(x.type)) continue; if(x.owner===0) a++; else b++; }
   if(!a||!b){ S.over={winner:a?0:1,tick:S.tick}; S.events.push({t:'over',winner:S.over.winner}); } }
 function tickFighter(S,u,d){
   if(u.cd>0) u.cd-=DT;
-  const o=u.o; let t=u.tgt?S.byId.get(u.tgt):null;
+  const o=u.o, acq=Math.max(d.range+ACQ_EXTRA,ACQ_MIN); let t=u.tgt?S.byId.get(u.tgt):null;
   if(t&&t.dead) t=null;
   if(o.t==='move') t=null;
   else {
-    if(t&&entDist(u.x,u.y,t)>(o.t==='hold'?d.range:d.range+ACQ_EXTRA+2)) t=null;
+    if(t&&entDist(u.x,u.y,t)>(o.t==='hold'?d.range:acq+2)) t=null;
     if(t&&o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>7){ t=null; u.calm=S.tick+40; }    // do not chase far from the post
     if(((S.tick+u.id)&3)===0&&u.calm<=S.tick){
-      if(!t) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?d.range:d.range+ACQ_EXTRA);
-      else if(t.k==='b'&&BUILDINGS[t.type].wall){ const e=acquire(S,u.owner,u.x,u.y,d.range); if(e) t=e; }   // shooting a wall: switch to a real enemy that comes into range
+      if(!t) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?d.range:acq);
+      else if(t.k==='b'&&BUILDINGS[t.type].wall){ const e=acquire(S,u.owner,u.x,u.y,d.range); if(e) t=e; }   // hitting a wall: switch to a real enemy that comes into range
     }
   }
   u.tgt=t?t.id:0;
-  if(t){ if(entDist(u.x,u.y,t)<=d.range){ if(u.cd<=0){ fire(S,u,d,t); u.cd=d.cd; } } else if(o.t!=='hold') chase(S,u,t,d.speed); return; }
+  if(t){
+    if(entDist(u.x,u.y,t)<=d.range){ if(u.cd<=0){ fire(S,u,d,t); u.cd=d.cd; if(d.burst) kill(S,u,-1); } }
+    else if(o.t!=='hold') chase(S,u,t,d.speed,d.range<1.5);
+    return; }
   if(o.t==='amove'||o.t==='move'){ if(travel(S,u,o,d.speed,o.t==='amove'?d.range:0)) u.o={t:'idle',x:u.x,y:u.y}; }
   else if(o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,d.speed,0)){ o.x=u.x; o.y=u.y; } }
 }
@@ -472,15 +602,22 @@ function tickTurret(S,b,d){
   b.tgt=t?t.id:0; if(t&&b.cd<=0){ fire(S,b,d,t); b.cd=d.cd; }
 }
 
-/* ---------- workers ---------- */
-function nodeOk(S,owner,n){ if(!n||n.dead||n.amt<=0) return false; if(n.type==='vent'){ const r=n.ref?S.byId.get(n.ref):null; return !!(r&&!r.dead&&r.built&&r.owner===owner); } return true; }
+/* ---------- workers (Builders) ---------- */
+function nodeOk(S,owner,n){ if(!n||n.dead||n.amt<=0) return false; if(n.type==='vent'){ const r=n.ref?S.byId.get(n.ref):null; return !!(r&&!r.dead&&r.built&&r.owner===owner&&r.type==='refinery'); } return true; }
 function nearestHub(S,u){ let best=null,bd=1e9; for(const b of S.blds){ if(b.owner!==u.owner||b.dead||!b.built||b.type!=='hub') continue; const d=Math.hypot(b.x-u.x,b.y-u.y); if(d<bd){ bd=d; best=b; } } return best; }
 function freePatch(S,u,n){ let best=null,bd=1e9; for(const r of S.res){ if(r===n||r.dead||r.type!=='ore'||r.busy||r.amt<=0) continue; if(Math.hypot(r.x-n.x,r.y-n.y)>7) continue; const d=Math.hypot(r.x-u.x,r.y-u.y); if(d<bd){ bd=d; best=r; } } return best; }
-function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; if(!d.wall) S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
+function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; if(d.root){ claimFoot(S,b); S._covDirty=true; } if(!d.wall) S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
+function repairCost(b){ const d=BUILDINGS[b.type]; return Math.max(0,d.hp-b.hp)/d.hp*d.cost[0]*REPAIR_COST; }   // ore for a full repair from here
 function tickWorker(S,u,d){
   const spd=d.speed;
   if(u.job==='build'){ const b=S.byId.get(u.bjob); if(!b||b.dead||b.built){ u.job='idle'; u.bjob=0; return; }
     if(approachEnt(S,u,b,spd,0.9)){ const bd=BUILDINGS[b.type]; b.prog+=DT/bd.time; b.hp=Math.min(bd.hp,b.hp+bd.hp*0.9*DT/bd.time); if(b.prog>=1){ finishBld(S,b); u.job='idle'; u.bjob=0; } }
+    return; }
+  if(u.job==='repair'){ const b=S.byId.get(u.bjob), bd=b?BUILDINGS[b.type]:null;
+    if(!b||b.dead||!b.built||!b.rep||b.hp>=bd.hp){ if(b&&!b.dead&&b.hp>=bd.hp) b.rep=0; u.job='idle'; u.bjob=0; return; }
+    if(approachEnt(S,u,b,spd,0.9)){ const p=S.players[u.owner], h=Math.min(bd.hp-b.hp,REPAIR_HPS*DT), c=h/bd.hp*bd.cost[0]*REPAIR_COST;
+      if(p.ore>=c){ p.ore-=c; b.hp+=h; b.nr=0; if(b.hp>=bd.hp-1e-6){ b.hp=bd.hp; b.rep=0; u.job='idle'; u.bjob=0; S.events.push({t:'repaired',pid:u.owner,type:b.type,x:b.x,y:b.y}); } }
+      else b.nr=1; }                                   // no ore: wait next to it
     return; }
   if(u.job!=='gather') return;
   const n=S.byId.get(u.node);
@@ -502,23 +639,28 @@ function tickWorker(S,u,d){
     if(approachEnt(S,u,h,spd,0.85)){ const p=S.players[u.owner], a=u.carry*p.inc; if(u.ctype==='flux') p.flux+=a; else p.ore+=a; p.stats.mined+=a; u.carry=0; u.gs=0; }
   }
 }
-function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
+function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build'||u.job==='repair') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
 function setBuilder(S,w,b){ releaseNode(S,w); w.job='build'; w.bjob=b.id; w.gs=0; b.builder=w.id; }
+function setRepair(S,w,b){ releaseNode(S,w); w.job='repair'; w.bjob=b.id; w.gs=0; }
 function setGather(S,w,n){ releaseNode(S,w); w.job='gather'; w.node=n.id; w.gs=w.carry>0?2:0; w.wt=0; }
-function assignWorkers(S,pid){   // once a second: builders for sites without one, flux crews, idle workers to ore, slow rebalancing between patches
+function assignWorkers(S,pid){   // once a second: builders for sites without one, one worker per ordered repair, flux crews, idle workers to ore, slow rebalancing between patches
   const hubs=[], workers=[];
   for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.built&&b.type==='hub') hubs.push(b);
   for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job) workers.push(u);
+  if(!workers.length) return;
   let wallB=0; for(const w of workers) if(w.job==='build'){ const b=S.byId.get(w.bjob); if(b&&BUILDINGS[b.type].wall) wallB++; }
-  for(const b of S.blds){ if(b.owner!==pid||b.dead||b.built) continue; const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.job==='build'&&w.bjob===b.id) continue;
-    const isW=!!BUILDINGS[b.type].wall; if(isW&&wallB>=WALL_BUILDERS) continue;      // a wall line is built by a small crew, one piece after another
-    const nw=pickBuilder(S,pid,b.x,b.y); if(nw){ setBuilder(S,nw,b); if(isW) wallB++; } }
-  if(!hubs.length||!workers.length) return;
+  for(const b of S.blds){ if(b.owner!==pid||b.dead) continue;
+    if(!b.built){ const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.job==='build'&&w.bjob===b.id) continue; if(BUILDINGS[b.type].grow) continue;
+      const isW=!!BUILDINGS[b.type].wall; if(isW&&wallB>=WALL_BUILDERS) continue;      // a wall line is built by a small crew, one piece after another
+      const nw=pickBuilder(S,pid,b.x,b.y); if(nw){ setBuilder(S,nw,b); if(isW) wallB++; } }
+    else if(b.rep){ if(b.hp>=BUILDINGS[b.type].hp){ b.rep=0; continue; } let has=false; for(const w of workers) if(w.job==='repair'&&w.bjob===b.id){ has=true; break; }
+      if(!has){ const nw=pickBuilder(S,pid,b.x,b.y); if(nw) setRepair(S,nw,b); } } }
+  if(!hubs.length) return;
   const load=new Map(); for(const w of workers) if(w.job==='gather') load.set(w.node,(load.get(w.node)||0)+1);
   const nearHub=e=>{ for(const h of hubs) if(Math.hypot(h.x-e.x,h.y-e.y)<=11) return true; return false; };
   for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!=='refinery') continue; const v=S.byId.get(b.vent); if(!v||v.amt<=0||!nearHub(b)) continue; let n=load.get(v.id)||0;
     while(n<b.want){ let best=null,bd=1e9;
-      for(const w of workers){ if(w.job==='build') continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
+      for(const w of workers){ if(w.job==='build'||w.job==='repair') continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
         const d=Math.hypot(w.x-v.x,w.y-v.y)-(w.job==='idle'?100:0); if(d<bd){ bd=d; best=w; } }
       if(!best) break; if(best.job==='gather') load.set(best.node,(load.get(best.node)||1)-1); setGather(S,best,v); n++; load.set(v.id,n); }
     while(n>b.want){ let w=null; for(const x of workers) if(x.job==='gather'&&x.node===v.id&&x.gs!==1){ w=x; break; } if(!w) break; w.job='idle'; w.node=0; n--; load.set(v.id,n); }
@@ -550,22 +692,50 @@ function assignSlots(S,us,gx,gy,t){   // each unit gets its own spot in a block 
 function hasBuilt(S,pid,type){ for(const b of S.blds) if(b.owner===pid&&b.type===type&&b.built&&!b.dead) return true; return false; }
 function canAfford(p,c){ return p.ore>=c[0]&&p.flux>=c[1]; }
 function whyCant(p,c){ return p.ore<c[0]?'Not enough ore':'Not enough flux'; }
-function canPlace(S,type,tx,ty){ const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false; if(d.onVent){ const v=ventAt(S,tx,ty); return !!v&&!v.ref; } for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) return false; return true; }
+function canPlace(S,type,tx,ty,pid){   // pid matters for Bloom buildings, which need their owner's roots under them
+  const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false;
+  if(d.onVent){ const v=ventAt(S,tx,ty); if(!v||v.ref) return false; return !d.needRoot||rootTouch(S,v,pid+1); }
+  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if(S.solid[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
+  return true;
+}
+function whyNoPlace(S,type,tx,ty,pid){   // the reason canPlace said no, for messages
+  const d=BUILDINGS[type];
+  if(d.onVent){ const v=(tx>=0&&ty>=0)?ventAt(S,tx,ty):null; if(!v||v.ref) return 'Place it on a free flux vent'; return 'Your roots must touch the vent first'; }
+  if(tx>=0&&ty>=0&&tx+d.w<=S.W&&ty+d.h<=S.H){ let free=true; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) free=false; if(free&&d.needRoot) return 'It only grows on your roots'; }
+  return 'Cannot build there';
+}
 function cmdBuild(S,pid,type,tx,ty){
-  const d=BUILDINGS[type], p=S.players[pid]; if(!d) return fail('Unknown building');
+  const d=BUILDINGS[type], p=S.players[pid]; if(!d||d.fac!==p.fac) return fail('Unknown building');
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
-  if(!canPlace(S,type,tx,ty)) return fail(d.onVent?'Place it on a flux vent':'Cannot build there');
-  const w=d.wall?null:pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w&&!d.wall) return fail('No worker available');
+  if(!canPlace(S,type,tx,ty,pid)) return fail(whyNoPlace(S,type,tx,ty,pid),'place');
+  const self=d.wall||d.grow, w=self?null:pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w&&!self) return fail('No worker available');
   p.ore-=d.cost[0]; p.flux-=d.cost[1]; const b=addBld(S,pid,type,tx,ty,false); if(w) setBuilder(S,w,b); return {ok:true,id:b.id};
 }
-function cmdBuildLine(S,pid,type,cells){   // walls and gates: place as many of the cells as the ore allows
-  let n=0, err=''; for(const c of cells){ const r=cmdBuild(S,pid,type,c[0],c[1]); if(r.ok) n++; else { err=r.err; if(r.err!=='Cannot build there') break; } }
+function cmdBuildLine(S,pid,type,cells){   // walls, gates and brambles: place as many of the cells as the ore allows
+  let n=0, err=''; for(const c of cells){ const r=cmdBuild(S,pid,type,c[0],c[1]); if(r.ok) n++; else { err=r.err; if(r.code!=='place') break; } }
   return n?{ok:true,n:n,err:err}:fail(err||'Nothing to build');
 }
-function cmdDemolish(S,pid,bid){ const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid||!BUILDINGS[b.type].wall) return fail('Only walls and gates can be removed'); b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
+function refundOf(b){ const d=BUILDINGS[b.type], k=REFUND*clamp(b.hp/d.hp,0,1); return [Math.floor(d.cost[0]*k),Math.floor(d.cost[1]*k)]; }   // what Remove gives back: half the price, less for a damaged building
+function cmdDemolish(S,pid,bid){   // remove one of your own buildings
+  const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
+  if(!b.built) return cmdCancel(S,pid,bid);
+  if(counts(b.type)){ let n=0; for(const x of S.blds) if(x.owner===pid&&!x.dead&&counts(x.type)) n++; if(n<=1) return fail('You cannot remove your last building'); }
+  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
+  b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true,ore:r[0],flux:r[1]};
+}
+function cmdRepair(S,pid,bid,on){   // Builders: order (or stop) the repair of a damaged building; a worker walks over and it costs ore
+  const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid) return fail('No building'); const d=BUILDINGS[b.type];
+  if(d.fac!=='builders') return fail(d.name+' regrows on its own');
+  if(!b.built) return fail('Finish building it first');
+  if(on===false){ b.rep=0; b.nr=0; return {ok:true,on:false}; }
+  if(b.hp>=d.hp) return fail('Not damaged');
+  let has=false; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job==='repair'&&u.bjob===b.id) has=true;
+  if(!has){ const w=pickBuilder(S,pid,b.x,b.y); if(!w) return fail('No worker available'); setRepair(S,w,b); }
+  b.rep=1; return {ok:true,on:true};
+}
 function cmdTrain(S,pid,type,bid){
-  const d=UNITS[type], p=S.players[pid]; if(!d) return fail('Unknown unit');
+  const d=UNITS[type], p=S.players[pid]; if(!d||d.fac!==p.fac) return fail('Unknown unit');
   if(!hasBuilt(S,pid,d.from)) return fail('Requires '+BUILDINGS[d.from].name);
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
   let best=null; for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!==d.from) continue; if(bid&&b.id!==bid) continue; if(b.q.length>=5) continue; if(!best||b.q.length<best.q.length) best=b; }
@@ -589,7 +759,7 @@ function cmdSquadOrder(S,pid,ids,o){
   for(const s of p.squads) if(ids.indexOf(s.id)>=0) s.ord=o.t;
   return {ok:true,n:us.length};
 }
-function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
+function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
 function cmdTransfer(S,pid,from,to,all){   // move half (every second unit of each type) or all of one squad into another
   if(from===to||!(to>=1&&to<=3)) return fail('Pick another squad'); const seen={}; let n=0;
   const us=squadUnits(S,pid,from).sort((a,b)=>a.id-b.id); if(!us.length) return fail('That squad is empty'); if(!all&&us.length<2) return fail('A squad needs 2 units to send half');
@@ -612,9 +782,14 @@ function tickBld(S,b){
   const d=BUILDINGS[b.type], p=S.players[b.owner];
   if(d.dmg) tickTurret(S,b,d);
   if(!b.q.length){ b.stall=0; return; }
-  const it=b.q[0], ud=UNITS[it.u];
-  if(!it.s){ if(p.supUsed+ud.sup<=p.supCap){ it.s=1; p.supUsed+=ud.sup; b.stall=0; } else { b.stall=1; if(S.tick%200===0) S.events.push({t:'supply',pid:b.owner}); return; } }
-  it.t-=DT; if(it.t<=0){ b.q.shift(); spawnUnit(S,b,it.u); }
+  if(b.off){ b.stall=2; return; }                 // a Bloom building off its roots hatches nothing
+  const it=b.q[0], ud=UNITS[it.u], need=usup(ud);
+  if(!it.s){ if(p.supUsed+need<=p.supCap){ it.s=1; p.supUsed+=need; b.stall=0; } else { b.stall=1; if(S.tick%200===0) S.events.push({t:'supply',pid:b.owner}); return; } }
+  it.t-=DT; if(it.t<=0){ b.q.shift(); for(let i=0;i<(ud.batch||1);i++) spawnUnit(S,b,it.u); }
+}
+function growBld(S,b){   // Bloom buildings build themselves, as long as they stand on roots
+  const d=BUILDINGS[b.type]; if(!d.grow||b.off) return;
+  b.prog+=DT/d.time; b.hp=Math.min(d.hp,b.hp+d.hp*0.9*DT/d.time); if(b.prog>=1) finishBld(S,b);
 }
 function autoRepeat(S,pid){   // "keep training": refill empty queues for the unit types the player switched on
   const p=S.players[pid]; let any=false; for(const k in p.repeat) if(p.repeat[k]) any=true; if(!any) return;
@@ -624,12 +799,12 @@ function autoRepeat(S,pid){   // "keep training": refill empty queues for the un
       if(d.worker){ if(wneed===null){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].worker) have++; wneed=workerTarget(S,pid)-have; } if(wneed<=0) continue; }
       opts.push(t); }
     if(!opts.length) continue; b.rr=(b.rr+1)%opts.length; const t=opts[b.rr], d=UNITS[t];
-    if(canAfford(p,d.cost)&&sup+d.sup<=p.supCap&&cmdTrain(S,pid,t,b.id).ok){ sup+=d.sup; if(d.worker) wneed--; } }
+    if(canAfford(p,d.cost)&&sup+usup(d)<=p.supCap&&cmdTrain(S,pid,t,b.id).ok){ sup+=usup(d); if(d.worker) wneed--; } }
 }
 function recalcSupply(S){
   for(const p of S.players){ p.supUsed=0; p.supCap=0; p.nWorkers=0; p.armySup=0; }
   for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else p.armySup+=d.sup; }
-  for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built) p.supCap+=BUILDINGS[b.type].supply||0; if(b.q.length&&b.q[0].s) p.supUsed+=UNITS[b.q[0].u].sup; }
+  for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built) p.supCap+=BUILDINGS[b.type].supply||0; if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
   for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap);
 }
 
@@ -645,70 +820,123 @@ function simTick(S){
   if(S.over) return;
   S.tick++; S.events.length=0; S._ffBudget=8;
   recalcSupply(S); buildGrid(S);
-  const us=S.units; for(let i=0;i<us.length;i++){ const u=us[i]; if(u.dead) continue; u.px=u.x; u.py=u.y; tickUnit(S,u); }
+  // Units act in list order on even ticks and in reverse on odd ticks. With one fixed order, the side that acts second gets the first hit whenever two units walk into each other's range.
+  const us=S.units, n=us.length; for(let i=0;i<n;i++){ const u=us[(S.tick&1)?n-1-i:i]; if(u.dead) continue; u.px=u.x; u.py=u.y; tickUnit(S,u); }
   separate(S);
-  const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(!b.dead&&b.built) tickBld(S,b); }
-  if(S.tick%20===0){ for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
+  const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead) continue; if(b.built) tickBld(S,b); else growBld(S,b); }
+  if(S.tick%ROOT_EVERY===3) tickRoots(S);
+  if(S.tick%20===0){ bloomSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
   for(let i=S.fx.length-1;i>=0;i--){ const f=S.fx[i]; f.t-=DT; if(f.t<=0) S.fx.splice(i,1); }
   if(S._sweep) sweep(S);
 }
 
-/* ================= ENEMY AI: plays through the same commands as the player ================= */
+/* ================= ENEMY AI: plays either faction through the same commands as the player ================= */
+const AI_ROLE={hub:'core',depot:'supply',refinery:'gas',barracks:'t1',workshop:'t2',lab:'tech',turret:'turret'};   // build-order entries are written in Builders terms
+const AI_MIX={builders:{trooper:5,lancer:2.5,rover:2,tank:2.5},bloom:{mite:8,spitter:4,burster:3,behemoth:1}};        // army make-up, in units
 function aiInit(S,pid,lvl){
-  let hub=null; for(const b of S.blds) if(b.owner===pid&&b.type==='hub'){ hub=b; break; }
-  S.ai[pid]={lvl:lvl,wave:0,mode:'build',atkSup:0,lastOrd:-999,lastWaveT:0,def:0,threat:0,hx:hub.x,hy:hub.y};
+  const F=FACTIONS[S.players[pid].fac]; let core=null; for(const b of S.blds) if(b.owner===pid&&b.type===F.core){ core=b; break; }
+  S.ai[pid]={lvl:lvl,wave:0,mode:'build',atkSup:0,lastOrd:-999,lastWaveT:0,def:0,threat:0,hx:core.x,hy:core.y};
   S.players[pid].inc=AI_LEVELS[lvl].income;
 }
-function marginFree(S,tx,ty,w,h){ for(let y=ty-1;y<=ty+h;y++) for(let x=tx-1;x<=tx+w;x++){ if(x<0||y<0||x>=S.W||y>=S.H) continue; if(S.occ[y*S.W+x]) return false; } return true; }
+function marginFree(S,tx,ty,w,h){   // one free tile all around, so units can always walk between buildings. A Seed next door is fine: it is a single tile
+  for(let y=ty-1;y<=ty+h;y++) for(let x=tx-1;x<=tx+w;x++){ if(x<0||y<0||x>=S.W||y>=S.H) continue; const o=S.occ[y*S.W+x]; if(!o) continue; const e=S.byId.get(o); if(e&&e.k==='b'&&e.type==='seed') continue; return false; }
+  return true; }
 function aiBuild(S,pid,type){
-  const d=BUILDINGS[type], A=S.ai[pid]; let hub=null; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='hub'&&b.built){ hub=b; break; }
-  const ax=hub?hub.x:A.hx, ay=hub?hub.y:A.hy;
-  if(d.onVent){ let best=null,bd=14; for(const v of S.res){ if(v.type!=='vent'||v.ref||v.amt<=0) continue; const dd=Math.hypot(v.x-ax,v.y-ay); if(dd<bd){ bd=dd; best=v; } } return best?cmdBuild(S,pid,type,best.tx,best.ty):fail('No vent'); }
-  if(type==='hub'){ const tx=Math.round(A.hx-d.w/2), ty=Math.round(A.hy-d.h/2); if(canPlace(S,type,tx,ty)) return cmdBuild(S,pid,type,tx,ty); }
-  // keep the hub, its ore line and its vent clear
+  const d=BUILDINGS[type], A=S.ai[pid], F=FACTIONS[S.players[pid].fac]; let core=null; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type===F.core&&b.built){ core=b; break; }
+  const ax=core?core.x:A.hx, ay=core?core.y:A.hy;
+  if(d.onVent){ let best=null,bd=14; for(const v of S.res){ if(v.type!=='vent'||v.ref||v.amt<=0) continue; const dd=Math.hypot(v.x-ax,v.y-ay); if(dd<bd){ bd=dd; best=v; } }
+    if(!best) return fail('No vent');
+    if(d.needRoot&&!rootTouch(S,best,pid+1)) return aiSeed(S,pid,'vent',best);        // Bloom: grow roots to the vent first
+    return cmdBuild(S,pid,type,best.tx,best.ty); }
+  if(type===F.core){ const tx=Math.round(A.hx-d.w/2), ty=Math.round(A.hy-d.h/2); if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); }
+  // Builders keep the hub, its ore line and its vent clear for the workers
   let zx0=1e9,zy0=1e9,zx1=-1e9,zy1=-1e9; const grow=e=>{ zx0=Math.min(zx0,e.tx); zy0=Math.min(zy0,e.ty); zx1=Math.max(zx1,e.tx+e.w); zy1=Math.max(zy1,e.ty+e.h); };
-  if(hub){ grow(hub); for(const r of S.res) if(!r.dead&&Math.hypot(r.x-hub.x,r.y-hub.y)<11) grow(r); }
+  if(core&&F.core==='hub'){ grow(core); for(const r of S.res) if(!r.dead&&Math.hypot(r.x-core.x,r.y-core.y)<11) grow(r); }
   const cx=Math.floor(ax), cy=Math.floor(ay); let fx=S.W/2-ax, fy=S.H/2-ay; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;   // direction to the map centre
   let best=null,bs=1e9;
-  for(let ty=cy-13;ty<=cy+13;ty++) for(let tx=cx-13;tx<=cx+13;tx++){
-    if(!canPlace(S,type,tx,ty)) continue;
+  for(let ty=cy-13;ty<=cy+13;ty++) for(let k=-13;k<=13;k++){ const tx=pid?S.W-d.w-(S.W-1-cx+k):cx+k;   // the right-hand side scans in mirror order, so that equal scores are settled the same way on both sides
+    if(!canPlace(S,type,tx,ty,pid)) continue;
     if(tx<zx1&&tx+d.w>zx0&&ty<zy1&&ty+d.h>zy0) continue;
     if(!marginFree(S,tx,ty,d.w,d.h)) continue;
     const mx=tx+d.w/2-ax, my=ty+d.h/2-ay, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); let s=Math.hypot(mx,my);
-    if(type==='turret') s=Math.abs(s-7)-along*0.5;                                   // turrets sit forward, toward the enemy
-    else if(along>0&&perp<2.5+Math.max(d.w,d.h)/2) continue;                         // keep the lane from the hub to the ramp open
+    if(d.dmg) s=Math.abs(s-7)-along*0.5;                                             // turrets and thorns sit forward, toward the enemy
+    else if(along>0&&perp<(d.needRoot?1.5:2.5)+Math.max(d.w,d.h)/2) continue;        // keep the lane from the base to the ramp open (narrower for Bloom, whose rooted ground is small)
     if(s<bs){ bs=s; best=[tx,ty]; } }
   return best?cmdBuild(S,pid,type,best[0],best[1]):fail('No room');
 }
+// Bloom: plant a Seed. goal 'ore' = next to the crystal line, where its roots reach crystals the roots do not touch yet; 'vent' = toward that vent
+function aiSeed(S,pid,goal,target){
+  const p=S.players[pid], A=S.ai[pid], own=pid+1, W=S.W, H=S.H, R=BUILDINGS.seed.root;
+  if(!canAfford(p,BUILDINGS.seed.cost)) return fail('Not enough ore');
+  for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed'&&!b.built) return fail('A Seed is growing');
+  const far=[], all=[]; if(goal==='ore'){ for(const r of S.res){ if(r.dead||r.type!=='ore'||r.amt<=0||Math.hypot(r.x-A.hx,r.y-A.hy)>13) continue; all.push(r); if(!rootTouch(S,r,own)) far.push(r); } if(!all.length) return fail('No crystals'); }
+  const seeds=[]; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed') seeds.push(b);
+  let best=-1,bs=-1e9;
+  for(let k=0;k<W*H;k++){ const i=pid?k-k%W+(W-1-k%W):k; if(S.root[i]!==own||S.solid[i]) continue; const cx=i%W, cy=(i-cx)/W, x=cx+0.5, y=cy+0.5; let s;
+    if(goal==='ore'){ let near=false; for(const b of seeds) if(Math.abs(b.x-x)<2&&Math.abs(b.y-y)<2){ near=true; break; } if(near) continue;      // not shoulder to shoulder
+      const list=far.length?far:all; let n=0, ds=0; for(const r of list){ const d=Math.hypot(r.x-x,r.y-y); if(d<=R+0.9) n++; ds+=d; } s=(far.length?n*100:0)-ds/list.length; }
+    else s=-Math.hypot(target.x-x,target.y-y);
+    if(s>bs){ bs=s; best=i; } }
+  return best>=0?cmdBuild(S,pid,'seed',best%W,Math.floor(best/W)):fail('No rooted ground');
+}
+// Bloom: there is no rooted room for this building. Find the free block that needs the fewest new root tiles and plant a Seed beside it.
+function aiSeedFor(S,pid,type){
+  const p=S.players[pid], A=S.ai[pid], d=BUILDINGS[type], own=pid+1, W=S.W, H=S.H, R=BUILDINGS.seed.root;
+  if(!canAfford(p,BUILDINGS.seed.cost)) return fail('Not enough ore');
+  for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed'&&!b.built) return fail('A Seed is growing');
+  const cx=Math.floor(A.hx), cy=Math.floor(A.hy); let fx=W/2-A.hx, fy=H/2-A.hy; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;
+  let best=-1,bs=1e9;
+  for(let ty=cy-14;ty<=cy+14;ty++) for(let k=-14;k<=14;k++){ const tx=pid?W-d.w-(W-1-cx+k):cx+k; if(tx<0||ty<0||tx+d.w>W||ty+d.h>H) continue;
+    const miss=[]; let free=true; for(let y=ty;y<ty+d.h&&free;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*W+x; if(S.solid[i]){ free=false; break; } if(S.root[i]!==own) miss.push(i); }
+    if(!free||!miss.length||!marginFree(S,tx,ty,d.w,d.h)) continue;
+    const mx=tx+d.w/2-A.hx, my=ty+d.h/2-A.hy, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); if(!d.dmg&&along>0&&perp<1.5+Math.max(d.w,d.h)/2) continue;
+    let gx=0, gy=0; for(const i of miss){ gx+=i%W+0.5; gy+=Math.floor(i/W)+0.5; } gx/=miss.length; gy/=miss.length;
+    for(let y=Math.floor(gy-R);y<=gy+R;y++) for(let q=Math.floor(gx-R);q<=gx+R;q++){ const x=pid?Math.floor(gx-R)+Math.floor(gx+R)-q:q; if(x<0||y<0||x>=W||y>=H) continue; const j=y*W+x; if(S.root[j]!==own||S.solid[j]) continue;
+      if(x>=tx&&x<tx+d.w&&y>=ty&&y<ty+d.h) continue;                                        // not on the building site itself
+      let reach=true; for(const i of miss) if(Math.hypot(i%W-x,Math.floor(i/W)-y)>R){ reach=false; break; } if(!reach) continue;
+      const s=miss.length*3+Math.hypot(gx-x-0.5,gy-y-0.5)+Math.hypot(mx,my)*0.3; if(s<bs){ bs=s; best=j; } } }
+  if(best<0){ let bn=0;                                                                     // nothing one Seed can open up: push the edge of the roots outward, off the lane
+    for(let k=0;k<W*H;k++){ const i=pid?k-k%W+(W-1-k%W):k; if(S.root[i]!==own||S.solid[i]) continue; const x=i%W, y=(i-x)/W, mx=x+0.5-A.hx, my=y+0.5-A.hy, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); if(along>0&&perp<2) continue;
+      let n=0; for(let yy=y-3;yy<=y+3;yy++) for(let xx=x-3;xx<=x+3;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const j=yy*W+xx; if(!S.root[j]&&!S.solid[j]&&Math.hypot(xx-x,yy-y)<=R) n++; }
+      if(n>bn){ bn=n; best=i; } } }
+  return best>=0?cmdBuild(S,pid,'seed',best%W,Math.floor(best/W)):fail('No rooted ground');
+}
+function aiPlace(S,pid,type){ const r=aiBuild(S,pid,type); if(!r.ok&&r.err==='No room'&&BUILDINGS[type].needRoot) aiSeedFor(S,pid,type); return r; }
 function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
 function aiThink(S,pid){
-  const A=S.ai[pid]; if(!A) return; const L=AI_LEVELS[A.lvl], p=S.players[pid], t=S.tick/TICK_RATE;
+  const A=S.ai[pid]; if(!A) return; const L=AI_LEVELS[A.lvl], p=S.players[pid], F=FACTIONS[p.fac], t=S.tick/TICK_RATE;
   const my=[], cnt={}; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; my.push(b); cnt[b.type]=(cnt[b.type]||0)+1; }
   if(!my.length) return;
-  const have={}, queued={}; for(const u of S.units) if(u.owner===pid&&!u.dead) have[u.type]=(have[u.type]||0)+1; for(const b of my) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+1;
+  const have={}, queued={}; for(const u of S.units) if(u.owner===pid&&!u.dead) have[u.type]=(have[u.type]||0)+1; for(const b of my) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+(UNITS[it.u].batch||1);
   let saving=false;
   // supply
-  const prod=(cnt.barracks||0)+(cnt.workshop||0);
-  if(p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=2+prod&&!my.some(b=>b.type==='depot'&&!b.built)){ if(p.ore>=BUILDINGS.depot.cost[0]) aiBuild(S,pid,'depot'); else saving=true; }
+  const prod=(cnt[F.t1]||0)+(cnt[F.t2]||0), room=F.core==='hub'?2+prod:3+2*prod;
+  if(p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=room&&!my.some(b=>b.type===F.supply&&!b.built)){ if(p.ore>=BUILDINGS[F.supply].cost[0]) aiPlace(S,pid,F.supply); else saving=true; }
   // build order
-  for(const it of L.bo){ if(t<it.at||(cnt[it.type]||0)>=it.n) continue; const d=BUILDINGS[it.type]; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
-    if(canAfford(p,d.cost)){ if(!aiBuild(S,pid,it.type).ok) continue; } else if(p.ore<d.cost[0]) saving=true;
+  for(const it of L.bo){ const ty=F[AI_ROLE[it.type]]; if(t<it.at||(cnt[ty]||0)>=it.n) continue; if(ty===F.supply&&F.core!=='hub') continue;   // a Bloom side has no workers to house: Canopies only when supply runs short
+    const d=BUILDINGS[ty]; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
+    if(canAfford(p,d.cost)){ if(!aiPlace(S,pid,ty).ok) continue; } else if(p.ore<d.cost[0]) saving=true;
     break; }
-  // workers
-  const wantW=Math.min(L.workers,workerTarget(S,pid));
-  if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } }
+  // economy: workers for Builders, Seeds for Bloom
+  if(F.core==='hub'){ const wantW=Math.min(L.workers,workerTarget(S,pid));
+    if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } } }
+  else { const want=Math.min(8,Math.round(L.workers/2)); let cap=0; for(const b of my) cap+=BUILDINGS[b.type].feed||0;      // counts Seeds that are still growing
+    if(cap<want&&cnt[F.core]){ if(p.ore>=BUILDINGS.seed.cost[0]) aiSeed(S,pid,'ore'); else if(t<150) saving=true; } }
   // army
   let armyNow=p.armySup; for(const k in queued) if(!UNITS[k].worker) armyNow+=queued[k]*UNITS[k].sup;
   const armyCap=Math.max(0,(t-L.armyStart)/L.armyPace)*(A.threat?1.3:1);
   if(!saving||A.threat){
-    const lab=hasBuilt(S,pid,'lab'); const W8={trooper:5,lancer:lab?2.5:0,rover:2,tank:lab?2.5:0};
-    for(const b of my){ if(!b.built||(b.type!=='barracks'&&b.type!=='workshop')) continue; if(b.q.length>=(p.ore>500?2:1)) continue; if(armyNow>=armyCap) break;
-      let pick=null,ps=1e9; for(const ty in W8){ if(!W8[ty]||UNITS[ty].from!==b.type) continue; const s=((have[ty]||0)+(queued[ty]||0))/W8[ty]; if(s<ps){ ps=s; pick=ty; } }
+    const tech=hasBuilt(S,pid,F.tech), mix=AI_MIX[p.fac];
+    for(const b of my){ if(!b.built||(b.type!==F.t1&&b.type!==F.t2)) continue; if(b.q.length>=(p.ore>500?2:1)) continue; if(armyNow>=armyCap) break;
+      let pick=null,ps=1e9; for(const ty in mix){ const ud=UNITS[ty]; if(ud.from!==b.type||(ud.req&&!tech)) continue; const s=((have[ty]||0)+(queued[ty]||0))/mix[ty]; if(s<ps){ ps=s; pick=ty; } }
       if(!pick) continue;
-      if(!canAfford(p,UNITS[pick].cost)&&b.type==='barracks') pick='trooper';        // short on flux: troopers only need ore
-      if(canAfford(p,UNITS[pick].cost)&&p.supUsed+UNITS[pick].sup<=p.supCap&&cmdTrain(S,pid,pick,b.id).ok){ queued[pick]=(queued[pick]||0)+1; armyNow+=UNITS[pick].sup; } }
+      if(!canAfford(p,UNITS[pick].cost)&&b.type===F.t1) pick=F.basic;                 // short on flux: the basic unit only needs ore
+      const ud=UNITS[pick];
+      if(canAfford(p,ud.cost)&&p.supUsed+usup(ud)<=p.supCap&&cmdTrain(S,pid,pick,b.id).ok){ queued[pick]=(queued[pick]||0)+(ud.batch||1); armyNow+=usup(ud); } }
   }
+  // Builders repair what is left standing after a fight
+  if(F.core==='hub'&&!A.threat&&S.tick%100===10){ for(const b of my){ const d=BUILDINGS[b.type]; if(b.built&&!b.rep&&!d.wall&&b.hp<d.hp*0.7&&p.ore>=50){ cmdRepair(S,pid,b.id,true); break; } } }
   aiTactics(S,pid,A,L,p,t);
 }
 function aiTactics(S,pid,A,L,p,t){
@@ -733,11 +961,17 @@ function aiTactics(S,pid,A,L,p,t){
 /* ================= UI: canvas drawing, touch input, HUD. The player is always player 0. ================= */
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d'), mini=$('mini'), mctx=mini.getContext('2d');
-const SAVE_KEY='rts_save_v2', TAU=6.2832;
+const SAVE_KEY='rts_save_v3', OLD_SAVE_KEY='rts_save_v2', PREF_KEY='rts_prefs_v1', TAU=6.2832;
 const COL=[{f:'#5cc8ff',d:'#1d5f85',o:'#06202e',s:'#c8ecff'},{f:'#ff7a66',d:'#8a342b',o:'#2e0c07',s:'#ffd6cf'}];
 // one shade per troop type: cool colours for the player, warm colours for the enemy
-const TCOL=[{worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff',tank:'#2f86e8'},{worker:'#e2bdb5',trooper:'#ff8a75',lancer:'#ffb547',rover:'#ff6fb0',tank:'#d9352c'}];
-let S=null, paused=true, autoPaused=false, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0;
+const TCOL=[{worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff',tank:'#2f86e8',mite:'#5cc8ff',spitter:'#3ee6c4',burster:'#a3a0ff',behemoth:'#2f86e8'},
+  {worker:'#e2bdb5',trooper:'#ff8a75',lancer:'#ffb547',rover:'#ff6fb0',tank:'#d9352c',mite:'#ff8a75',spitter:'#ffb547',burster:'#ff6fb0',behemoth:'#d9352c'}];
+const ROOTCOL=[['rgba(46,150,110,.5)','rgba(120,235,175,.55)','#2e966e'],['rgba(170,60,105,.5)','rgba(245,130,170,.55)','#aa3c69']];   // roots: fill, vein, minimap
+let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1;
+let prefs={n:0,won:0,lost:0,enemy:'builders'};
+try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
+if(!FACTIONS[prefs.enemy]) prefs.enemy='builders';
+function savePrefs(){ try{ localStorage.setItem(PREF_KEY,JSON.stringify(prefs)); }catch(e){} }
 const cam={x:11,y:21.5,z:26};
 const ui={sel:new Set(),selAll:false,mode:'move',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0,ended:false};
 
@@ -765,31 +999,55 @@ function buildTerrain(){
       m.fillStyle='#4a5a62'; }
     else { c.fillStyle=n<0.33?'#15242a':(n<0.66?'#17272d':'#182a31'); c.fillRect(x*TP,y*TP,TP,TP); m.fillStyle='#14222a'; }
     m.fillRect(x,y,1,1); }
+  rootCv=document.createElement('canvas'); rootCv.width=S.W*TP; rootCv.height=S.H*TP; rootCtx=rootCv.getContext('2d');
+  miniRoot=document.createElement('canvas'); miniRoot.width=S.W; miniRoot.height=S.H; miniRootCtx=miniRoot.getContext('2d');
+  rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1;
+}
+function syncRoots(){   // repaint only the root tiles that changed since the last frame
+  if(!S||!rootCv||S._rootVer===rootVerSeen) return; rootVerSeen=S._rootVer; const W=S.W, root=S.root;
+  for(let i=0;i<root.length;i++){ const v=root[i]; if(v===rootSeen[i]) continue; rootSeen[i]=v; const x=i%W, y=(i-x)/W, n=(((x*73856093)^(y*19349663))>>>0)%4;
+    rootCtx.clearRect(x*16,y*16,16,16); miniRootCtx.clearRect(x,y,1,1); if(!v) continue; const c=ROOTCOL[v-1];
+    rootCtx.fillStyle=c[0]; rootCtx.fillRect(x*16,y*16,16,16); rootCtx.fillStyle=c[1]; rootCtx.fillRect(x*16+2+n*3,y*16+3+((n*5)%7),2,8); rootCtx.fillRect(x*16+8-n,y*16+2+n*3,6,2);
+    miniRootCtx.fillStyle=c[2]; miniRootCtx.fillRect(x,y,1,1); }
 }
 
 /* ---------- drawing ---------- */
 function rrect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r); ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r); ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r); ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath(); }
 function bar(x,y,w,frac,col){ ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(x,y,w,0.13); ctx.fillStyle=col; ctx.fillRect(x,y,w*clamp(frac,0,1),0.13); }
 function diamond(x,y,r){ ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r*0.7,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r*0.7,y); ctx.closePath(); ctx.fill(); }
-function drawOre(r){ ctx.globalAlpha=0.55+0.45*Math.min(1,r.amt/500); ctx.fillStyle='#2fb4cc'; diamond(r.x-0.2,r.y+0.1,0.27); ctx.fillStyle='#7df0ff'; diamond(r.x+0.13,r.y-0.08,0.33); ctx.fillStyle='#e2fcff'; diamond(r.x+0.05,r.y+0.2,0.15); ctx.globalAlpha=1; }
+function drawOre(r){ ctx.globalAlpha=0.55+0.45*Math.min(1,r.amt/500); ctx.fillStyle='#2fb4cc'; diamond(r.x-0.2,r.y+0.1,0.27); ctx.fillStyle='#7df0ff'; diamond(r.x+0.13,r.y-0.08,0.33); ctx.fillStyle='#e2fcff'; diamond(r.x+0.05,r.y+0.2,0.15); ctx.globalAlpha=1;
+  if(r.tap){ ctx.strokeStyle=(r.tap&1)?'#7dffa8':'#ff9db8'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(r.x,r.y,0.47,0,TAU); ctx.stroke(); } }
 function drawVent(r,now){ ctx.fillStyle='#2a1f3d'; ctx.beginPath(); ctx.arc(r.x,r.y,0.88,0,TAU); ctx.fill(); ctx.strokeStyle='#a678ff'; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(r.x,r.y,0.56+0.08*Math.sin(now/400),0,TAU); ctx.stroke(); ctx.fillStyle='#c79bff'; ctx.beginPath(); ctx.arc(r.x,r.y,0.2,0,TAU); ctx.fill(); }
 function drawBld(b,labels){
   const c=COL[b.owner], d=BUILDINGS[b.type], flash=S.tick-b.hit<3, seld=ui.info===b.id;
+  if(d.wall&&d.fac==='bloom'){   // bramble: a thorny tangle
+    ctx.globalAlpha=b.built?1:0.5; ctx.strokeStyle=flash?'#ffffff':c.f; ctx.lineWidth=0.11; ctx.beginPath();
+    ctx.moveTo(b.tx+0.14,b.ty+0.14); ctx.lineTo(b.tx+0.86,b.ty+0.86); ctx.moveTo(b.tx+0.86,b.ty+0.14); ctx.lineTo(b.tx+0.14,b.ty+0.86); ctx.moveTo(b.tx+0.5,b.ty+0.06); ctx.lineTo(b.tx+0.5,b.ty+0.94); ctx.moveTo(b.tx+0.06,b.ty+0.5); ctx.lineTo(b.tx+0.94,b.ty+0.5); ctx.stroke(); ctx.globalAlpha=1;
+    if(!b.built) bar(b.tx+0.12,b.ty+0.72,0.76,b.prog,'#ffcf5a'); else if(b.hp<d.hp) bar(b.tx+0.12,b.ty+0.1,0.76,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
+    if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(b.tx-0.06,b.ty-0.06,1.12,1.12,0.16); ctx.stroke(); }
+    return; }
   if(d.wall){   // walls are plain steel blocks; a gate has a light bar
     ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=flash?'#ffffff':(d.gate?'#2a6078':'#3a4d57'); ctx.strokeStyle=d.gate?c.s:c.f; ctx.lineWidth=0.07; rrect(b.tx+0.04,b.ty+0.04,0.92,0.92,0.12); ctx.fill(); ctx.stroke();
     if(d.gate){ ctx.fillStyle=c.s; ctx.fillRect(b.tx+0.2,b.ty+0.41,0.6,0.18); } ctx.globalAlpha=1;
     if(!b.built) bar(b.tx+0.12,b.ty+0.72,0.76,b.prog,'#ffcf5a'); else if(b.hp<d.hp) bar(b.tx+0.12,b.ty+0.1,0.76,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
     if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(b.tx-0.06,b.ty-0.06,1.12,1.12,0.16); ctx.stroke(); }
+    if(b.rep){ ctx.strokeStyle=b.nr?'#ff8a78':'#ffcf5a'; ctx.lineWidth=0.1; ctx.beginPath(); ctx.moveTo(b.tx+0.3,b.ty+0.5); ctx.lineTo(b.tx+0.7,b.ty+0.5); ctx.moveTo(b.tx+0.5,b.ty+0.3); ctx.lineTo(b.tx+0.5,b.ty+0.7); ctx.stroke(); }
     return; }
   const x=b.tx+0.07, y=b.ty+0.07, w=b.w-0.14, h=b.h-0.14;
-  ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=flash?'#ffffff':c.d; ctx.strokeStyle=c.f; ctx.lineWidth=0.09; rrect(x,y,w,h,0.2); ctx.fill(); ctx.stroke(); ctx.globalAlpha=1;
+  const bloom=d.fac==='bloom';
+  ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=flash?'#ffffff':c.d; ctx.strokeStyle=c.f; ctx.lineWidth=0.09;
+  if(bloom){ ctx.beginPath(); ctx.ellipse(b.x,b.y,w/2,h/2,0,0,TAU); } else rrect(x,y,w,h,0.2);   // Bloom buildings are round, Builders buildings square
+  ctx.fill(); ctx.stroke(); ctx.globalAlpha=1;
   if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(x-0.12,y-0.12,w+0.24,h+0.24,0.26); ctx.stroke();
     if(d.range){ ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(b.x,b.y,d.range,0,TAU); ctx.stroke(); } }
-  if(b.type==='turret'){ ctx.fillStyle=c.f; ctx.beginPath(); ctx.arc(b.x,b.y,0.22,0,TAU); ctx.fill(); ctx.strokeStyle=c.s; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+b.fx*0.42,b.y+b.fy*0.42); ctx.stroke(); }
+  if(b.type==='seed'){ ctx.fillStyle=c.f; ctx.beginPath(); ctx.arc(b.x,b.y,0.17,0,TAU); ctx.fill(); }
+  else if(b.type==='thorn'){ ctx.strokeStyle=c.s; ctx.lineWidth=0.1; ctx.beginPath(); for(let k=0;k<4;k++){ const a=k*TAU/8+0.39; ctx.moveTo(b.x-Math.cos(a)*0.36,b.y-Math.sin(a)*0.36); ctx.lineTo(b.x+Math.cos(a)*0.36,b.y+Math.sin(a)*0.36); } ctx.stroke(); }
+  else if(b.type==='turret'){ ctx.fillStyle=c.f; ctx.beginPath(); ctx.arc(b.x,b.y,0.22,0,TAU); ctx.fill(); ctx.strokeStyle=c.s; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+b.fx*0.42,b.y+b.fy*0.42); ctx.stroke(); }
   else labels.push({x:b.x,y:b.y,t:d.abbr,s:Math.min(b.w,b.h)*0.3,c:c.s});
   if(!b.built) bar(b.tx+0.2,b.ty+b.h-0.36,b.w-0.4,b.prog,'#ffcf5a');
   else if(b.q.length){ const it=b.q[0]; bar(b.tx+0.2,b.ty+b.h-0.36,b.w-0.4,1-it.t/UNITS[it.u].time,b.stall?'#ff8a78':'#7dffa8'); }
   if(b.built&&b.hp<d.hp) bar(b.tx+0.2,b.ty+0.2,b.w-0.4,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
+  if(b.rep){ ctx.strokeStyle=b.nr?'#ff8a78':'#ffcf5a'; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(b.tx+b.w-0.5,b.ty+0.5); ctx.lineTo(b.tx+b.w-0.14,b.ty+0.5); ctx.moveTo(b.tx+b.w-0.32,b.ty+0.32); ctx.lineTo(b.tx+b.w-0.32,b.ty+0.68); ctx.stroke(); }   // a "+" marks a building under repair
 }
 function drawUnit(u,x,y,sel){
   const c=COL[u.owner], r=u.r, t=u.type;
@@ -800,6 +1058,10 @@ function drawUnit(u,x,y,sel){
   else { ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(u.fy,u.fx));
     if(t==='lancer'){ ctx.beginPath(); ctx.moveTo(r*1.35,0); ctx.lineTo(-r*0.9,r*1.05); ctx.lineTo(-r*0.9,-r*1.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.08; ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.9,0); ctx.stroke(); }
     else if(t==='rover'){ rrect(-r*1.15,-r*0.75,r*2.3,r*1.5,r*0.35); ctx.fill(); ctx.stroke(); ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(r*0.2,-r*0.42,r*0.45,r*0.84); }
+    else if(t==='mite'){ ctx.beginPath(); ctx.moveTo(r*1.6,0); ctx.lineTo(0,r*1.05); ctx.lineTo(-r*1.2,0); ctx.lineTo(0,-r*1.05); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if(t==='spitter'){ ctx.beginPath(); ctx.moveTo(-r*0.5,r*0.75); ctx.lineTo(-r*1.8,0); ctx.lineTo(-r*0.5,-r*0.75); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(r*0.45,0,r*0.32,0,TAU); ctx.fill(); }
+    else if(t==='burster'){ ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill(); ctx.stroke(); ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.08; ctx.beginPath(); ctx.arc(0,0,r*0.5,0,TAU); ctx.stroke(); }
+    else if(t==='behemoth'){ ctx.beginPath(); for(let k=0;k<6;k++){ const a=k*TAU/6; ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle=c.s; ctx.lineWidth=0.11; ctx.beginPath(); ctx.moveTo(r*0.45,-r*0.5); ctx.lineTo(r*1.35,-r*0.3); ctx.moveTo(r*0.45,r*0.5); ctx.lineTo(r*1.35,r*0.3); ctx.stroke(); ctx.fillStyle=c.s; ctx.beginPath(); ctx.arc(-r*0.1,0,r*0.3,0,TAU); ctx.fill(); }
     else { ctx.fillRect(-r,-r,2*r,2*r); ctx.strokeRect(-r,-r,2*r,2*r); ctx.fillStyle=c.s; ctx.beginPath(); ctx.arc(0,0,r*0.52,0,TAU); ctx.fill(); ctx.lineWidth=0.15; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(r*1.5,0); ctx.stroke(); }
     ctx.restore(); }
   const d=UNITS[t]; if(u.hp<d.hp) bar(x-0.35,y-r-0.3,0.7,u.hp/d.hp,u.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
@@ -815,7 +1077,7 @@ function unitIcon(t){   // the same shape and colour as on the map, for the Trai
 }
 function drawFx(){
   for(const f of S.fx){
-    if(f.k==='s'){ ctx.globalAlpha=clamp(f.t/0.12,0,1); ctx.strokeStyle=f.o?'#ffc2b3':'#d6f3ff'; ctx.lineWidth=f.b?0.14:0.05; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); if(f.b){ ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.arc(f.x2,f.y2,0.5,0,TAU); ctx.fill(); } }
+    if(f.k==='s'){ ctx.globalAlpha=clamp(f.t/0.12,0,1); ctx.strokeStyle=f.o?'#ffc2b3':'#d6f3ff'; ctx.lineWidth=f.b?0.14:0.05; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke(); if(f.b){ ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.arc(f.x2,f.y2,f.b*0.6,0,TAU); ctx.fill(); } }
     else { const k=1-f.t/0.4; ctx.globalAlpha=clamp(1-k,0,1); ctx.strokeStyle='#ffd27a'; ctx.lineWidth=0.12; ctx.beginPath(); ctx.arc(f.x1,f.y1,f.x2*(0.4+k),0,TAU); ctx.stroke(); } }
   ctx.globalAlpha=1;
 }
@@ -832,14 +1094,14 @@ function drawGhost(){
   x0=Math.max(0,x0-7); y0=Math.max(0,y0-7); x1=Math.min(S.W,x1+7); y1=Math.min(S.H,y1+7);
   ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=0.03; ctx.beginPath(); for(let x=x0;x<=x1;x++){ ctx.moveTo(x,y0); ctx.lineTo(x,y1); } for(let y=y0;y<=y1;y++){ ctx.moveTo(x0,y); ctx.lineTo(x1,y); } ctx.stroke();
   ctx.lineWidth=0.08;
-  for(const c of cells){ const ok=g.line?canPlace(S,g.type,c[0],c[1]):g.ok; ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
+  for(const c of cells){ const ok=g.line?canPlace(S,g.type,c[0],c[1],0):g.ok; ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
   if(d.range){ ctx.globalAlpha=0.45; ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,d.range,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }
 }
 function render(alpha){
   const cw=cv.width, ch=cv.height, sc=cam.z*DPR, ox=cw/2-cam.x*sc, oy=ch/2-cam.y*sc;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#070b0d'; ctx.fillRect(0,0,cw,ch);
   if(!S||!terrain) return;
-  ctx.setTransform(sc,0,0,sc,ox,oy); ctx.imageSmoothingEnabled=true; ctx.drawImage(terrain,0,0,S.W,S.H);
+  ctx.setTransform(sc,0,0,sc,ox,oy); ctx.imageSmoothingEnabled=true; ctx.drawImage(terrain,0,0,S.W,S.H); syncRoots(); if(rootCv) ctx.drawImage(rootCv,0,0,S.W,S.H);
   const hw=cw/2/sc+1.5, hh=ch/2/sc+1.5, x0=cam.x-hw, x1=cam.x+hw, y0=cam.y-hh, y1=cam.y+hh, now=performance.now(), labels=[];
   for(const r of S.res){ if(r.dead||r.x<x0||r.x>x1||r.y<y0||r.y>y1) continue; if(r.type==='ore') drawOre(r); else if(!r.ref) drawVent(r,now); }
   for(const b of S.blds){ if(b.dead||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2) continue; drawBld(b,labels); }
@@ -850,7 +1112,7 @@ function render(alpha){
   for(const l of labels){ const px=l.s*sc; if(px<6) continue; ctx.font='700 '+Math.round(px)+'px system-ui,-apple-system,sans-serif'; ctx.fillStyle=l.c; ctx.fillText(l.t,ox+l.x*sc,oy+l.y*sc); }
 }
 function drawMini(){
-  const w=mini.width, h=mini.height, sx=w/S.W, sy=h/S.H; mctx.setTransform(1,0,0,1,0,0); mctx.imageSmoothingEnabled=false; mctx.drawImage(miniTer,0,0,w,h);
+  const w=mini.width, h=mini.height, sx=w/S.W, sy=h/S.H; mctx.setTransform(1,0,0,1,0,0); mctx.imageSmoothingEnabled=false; mctx.drawImage(miniTer,0,0,w,h); if(miniRoot) mctx.drawImage(miniRoot,0,0,w,h);
   for(const r of S.res){ if(r.dead) continue; mctx.fillStyle=r.type==='ore'?'#2fb4cc':'#a678ff'; mctx.fillRect(r.tx*sx,r.ty*sy,Math.max(2,r.w*sx),Math.max(2,r.h*sy)); }
   for(const b of S.blds){ if(b.dead) continue; const wl=BUILDINGS[b.type].wall; mctx.fillStyle=wl?COL[b.owner].d:COL[b.owner].f; const m=wl?2:3; mctx.fillRect(b.tx*sx,b.ty*sy,Math.max(m,b.w*sx),Math.max(m,b.h*sy)); }
   const dot=Math.max(2,Math.round(1.5*DPR));
@@ -932,7 +1194,7 @@ function renderSquads(){
   for(const n of [...ui.sel]) if(!tot[n]) ui.sel.delete(n);
   let all=0; const box=$('squads');
   for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=+id; all+=tot[n];
-    let h=''; for(const t of SQ_ORDER) if(cnt[n][t]) h+='<u style="color:'+TCOL[0][t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
+    let h=''; for(const t of FACTIONS[S.players[0].fac].army) if(cnt[n][t]) h+='<u style="color:'+TCOL[0][t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
     const b=el.querySelector('b'), sm=el.querySelector('small'); if(b.textContent!==String(tot[n])) b.textContent=tot[n]; if(sm._h!==h){ sm._h=h; sm.innerHTML=h; }
     el.querySelector('s').style.width=(tot[n]?Math.round(100*hp[n]/tot[n]):0)+'%'; el.classList.toggle('empty',!tot[n]); el.classList.toggle('on',!!tot[n]&&(ui.selAll||ui.sel.has(n))); }
   const a=box.querySelector('.all'), ab=a.querySelector('b'); if(ab.textContent!==String(all)) ab.textContent=all; a.classList.toggle('on',ui.selAll); a.classList.toggle('empty',!all);
@@ -971,13 +1233,17 @@ function unitLines(t){   // the stat lines of the Train list, straight from the 
   const d=UNITS[t], spd=d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed'), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
   if(d.worker) return ['HP '+d.hp+' · no weapon',spd,d.note];
   let a='HP '+d.hp+' · DPS '+f(d.dmg/d.cd); for(const k in d.bonus) a+=' ('+f((d.dmg+d.bonus[k])/d.cd)+' vs '+d.vs+')';
-  return [a,'Range '+d.range+' · '+spd+(d.splash?' · Area damage':''),d.note];
+  return [a,(d.range<1.5?'Melee':'Range '+d.range)+' · '+spd+(d.splash?' · Area damage':''),matchNote(t)];
+}
+function matchNote(t){   // "Beats / Loses to" against the units of the race you are fighting; every pair is checked by test/t_matrix.js
+  const d=UNITS[t], ef=FACTIONS[S.players[1].fac].army, nm=a=>(a||[]).filter(x=>ef.indexOf(x)>=0).map(x=>UNITS[x].name+'s').join(', '), b=nm(d.beats), l=nm(d.loses);
+  return ((b?'Beats '+b+'. ':'')+(l?'Loses to '+l+'.':'')).trim()||'Even against all of them.';
 }
 function renderPanel(rebuild){
   const p=S.players[0], box=$('panel');
   if(rebuild){ let h='';
-    if(ui.panel==='build'){ for(const t in BUILDINGS){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.supply?' · +'+d.supply+' supply':'')+(d.wall?' each':'')+'</span><span class="rq"></span></button>'; } }
-    else { for(const t in UNITS){ const d=UNITS[t], L=unitLines(t);
+    if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.supply?' · +'+d.supply+' supply':'')+(d.wall?' each':'')+'</span><span class="rq"></span></button>'; } }
+    else { for(const t of FACTIONS[p.fac].units){ const d=UNITS[t], L=unitLines(t);
       h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+d.sup+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
         (d.worker?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
     box.innerHTML=h; }
@@ -1018,9 +1284,9 @@ function movePlace(wx,wy){
 function updatePlace(){
   const g=ui.place, box=$('place'); if(!g){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
   const d=BUILDINGS[g.type], p=S.players[0];
-  if(g.line){ g.good=g.cells.filter(c=>canPlace(S,g.type,c[0],c[1])); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
+  if(g.line){ g.good=g.cells.filter(c=>canPlace(S,g.type,c[0],c[1],0)); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
     setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
-  const can=canPlace(S,g.type,g.tx,g.ty), money=canAfford(p,d.cost); g.ok=can;
+  const can=canPlace(S,g.type,g.tx,g.ty,0), money=canAfford(p,d.cost); g.ok=can;
   setTxt('placeMsg',d.name+': '+(!can?(d.onVent?'tap a free flux vent':'cannot build there, tap another spot'):(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
   $('pOk').classList.toggle('dim',!(can&&money));
 }
@@ -1034,22 +1300,27 @@ $('pCancel').onclick=()=>{ cancelPlace(); hudRefresh(); };
 function renderInfo(){
   const box=$('info'), b=ui.info?S.byId.get(ui.info):null;
   if(!b||b.dead||ui.place){ if(!b||b.dead) ui.info=0; box.classList.add('hidden'); return; }
-  const d=BUILDINGS[b.type], mine=b.owner===0, key=b.id+'|'+b.built+'|'+(b.q.length>0);
+  const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm;
   if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':'Enemy ')+d.name+'</b><span id="iHp"></span><span id="iSt"></span>';
     if(mine&&!b.built) h+='<button data-a="cancel">Cancel (75% back)</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
     if(mine&&b.built&&b.type==='refinery') h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
-    if(mine&&b.built&&d.wall) h+='<button data-a="demo">Remove</button>';
-    box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=null; }
+    if(mine&&b.built&&d.fac==='builders'&&(hurt||b.rep)) h+=b.rep?'<button data-a="norep">Stop repair</button>':'<button data-a="rep" id="iRep">Repair</button>';
+    if(mine&&b.built) h+=arm?'<button data-a="demo2" class="danger">Tap again to remove</button>':'<button data-a="demo" id="iDemo">Remove</button>';
+    box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=ui.txt.iRep=ui.txt.iDemo=null; }
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
-  setTxt('iSt',!b.built?'Building '+Math.floor(b.prog*100)+'%':(b.q.length?(b.stall?'Supply blocked: ':'Training: ')+b.q.map(it=>UNITS[it.u].name).join(', '):(d.range?'Range '+d.range+' tiles':(d.gate?'Your units pass':''))));
+  setTxt('iSt',!b.built?(b.off?'No roots: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No roots: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No roots: withering':(d.range?'Range '+d.range+' tiles':(d.gate?'Your units pass':''))))));
+  if(mine&&b.built){ const r=refundOf(b); setTxt('iRep','Repair ◆'+Math.max(1,Math.ceil(repairCost(b)))); setTxt('iDemo','Remove (◆'+r[0]+(r[1]?' ●'+r[1]:'')+' back)'); }
   setTxt('iW',b.want+' workers');
 }
 $('info').addEventListener('click',e=>{
   const bt=e.target.closest('button'); if(!bt||!ui.info||!S) return; const a=bt.dataset.a, b=S.byId.get(ui.info);
   if(a==='close') ui.info=0; else if(a==='cancel'){ const r=cmdCancel(S,0,ui.info); toast(r.ok?'Cancelled':r.err); ui.infoKey=''; }
-  else if(a==='demo'){ const r=cmdDemolish(S,0,ui.info); toast(r.ok?'Removed':r.err); ui.info=0; }
+  else if(a==='demo'){ ui.armRemove=ui.info; ui.armUntil=performance.now()+3000; }                                         // Remove asks for a second tap
+  else if(a==='demo2'){ const r=cmdDemolish(S,0,ui.info); toast(r.ok?'Removed'+(r.ore?'. ◆'+r.ore+(r.flux?' ●'+r.flux:'')+' back':''):r.err); ui.armRemove=0; if(r.ok) ui.info=0; }
+  else if(a==='rep'){ const r=cmdRepair(S,0,ui.info,true); toast(r.ok?'A worker is on the way to repair it':r.err); }
+  else if(a==='norep'){ cmdRepair(S,0,ui.info,false); toast('Repair stopped'); }
   else if(b&&(a==='wm'||a==='wp')) cmdRefWorkers(S,0,ui.info,b.want+(a==='wp'?1:-1));
   hudRefresh();
 });
@@ -1066,44 +1337,78 @@ function handleEvents(){
     if(e.t==='attack'&&e.pid===0){ ui.alert={x:e.x,y:e.y,t:performance.now()}; const el=$('alert'); el.classList.remove('hidden'); clearTimeout(ui.alertT); ui.alertT=setTimeout(()=>el.classList.add('hidden'),7000); }
     else if(e.t==='built'&&e.pid===0) toast(BUILDINGS[e.type].name+' ready');
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a Depot.');
-    else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+' destroyed');
+    else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no roots':' destroyed'));
+    else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
     else if(e.t==='over') showEnd();
   }
 }
+function battleName(){ return 'Battle'+(S.battle?' '+S.battle:''); }
+function vsLine(){ return FACTIONS[S.players[0].fac].name+' vs '+FACTIONS[S.players[1].fac].name; }
+function cap1(t){ return t[0].toUpperCase()+t.slice(1); }
 function begin(){
-  buildTerrain(); let hub=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!hub||b.type==='hub')){ hub=b; if(b.type==='hub') break; }
-  cam.z=26; if(hub){ cam.x=hub.x+3; cam.y=hub.y; }
-  ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false;
+  buildTerrain(); let core=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!core||counts(b.type))){ core=b; if(b.type===FACTIONS[S.players[0].fac].core) break; }
+  cam.z=26; if(core){ cam.x=core.x+3; cam.y=core.y; }
+  ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
   for(const id of ['title','pause','end','panel','place','info','alert']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden');
+  setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine());      // the title strip: which battle this is
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
-function newBattle(diff){ S=newState({seed:7,diff:diff}); begin(); toast('Tap Build to place a Depot. Tap Train to add Workers.'); }
-function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); }catch(e){} ui.savedTick=S.tick; }
-function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
-function resume(){
-  let T=null; try{ const s=localStorage.getItem(SAVE_KEY); if(s){ T=loadState(s); if(T.v!==2||T.over||!T.players||!T.units) T=null; } }catch(e){ T=null; }
-  if(!T){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} showTitle(); return; }
-  S=T; begin(); toast('Battle resumed');
+function newBattle(diff){
+  prefs.n++; savePrefs(); clearSave();
+  S=newState({seed:7,diff:diff,fac0:'builders',fac1:prefs.enemy,battle:prefs.n}); begin(); save();
+  toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. Tap Build to place a Depot.');
 }
-function showTitle(){ paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden'); $('bResume').classList.toggle('hidden',!hasSave()); }
-function setPaused(v){ paused=v; $('pause').classList.toggle('hidden',!v); if(v) save(); else { lastTs=performance.now(); acc=0; } }
+function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} ui.savedTick=S.tick; }
+function hasSave(){ try{ return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)); }catch(e){ return false; } }
+function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} }
+function readSave(){   // the saved battle, or null. Also reads a battle saved by version 0.2
+  for(const k of [SAVE_KEY,OLD_SAVE_KEY]){ try{ const str=localStorage.getItem(k); if(!str) continue; const T=loadState(str); if(T&&T.v===3&&!T.over&&T.players&&T.units&&T.blds) return T; }catch(e){} }
+  return null;
+}
+function resume(card){   // card = show the "Welcome back" card and wait for a tap, used when the page was reloaded
+  const T=readSave(); if(!T){ clearSave(); showTitle(); return; }
+  S=T; if(!S.battle){ if(prefs.n<1){ prefs.n=1; savePrefs(); } S.battle=prefs.n; }
+  begin(); save(); if(card) setPaused(true,'back'); else toast(battleName()+' resumed');
+}
+function showTitle(){
+  paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden');
+  const T=readSave(), br=$('bResume'); br.classList.toggle('hidden',!T); ui.confirmNew=''; $('newWarn').classList.add('hidden');
+  if(T) br.textContent='Continue battle'+(T.battle?' '+T.battle:'')+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
+  ui.savedBattle=T?(T.battle||1):0;
+  for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&b.dataset.d==='normal');
+  for(const b of $('enemyRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
+  $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
+}
+function setPaused(v,kind){   // kind 'back' = paused because the app was left or the page was reloaded
+  paused=v; $('pause').classList.toggle('hidden',!v);
+  if(v){ save(); $('pTitle').textContent=kind==='back'?'Welcome back':'Paused'; $('pResume').textContent=kind==='back'?'Continue battle':'Resume';
+    $('pSub').textContent=battleName()+' · '+vsLine()+' · '+cap1(S.diff)+' · '+fmtTime(S.tick/TICK_RATE)+' played.'+(kind==='back'?' Saved and paused while you were away.':'');
+    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; }
+  else { lastTs=performance.now(); acc=0; }
+}
 function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
 function showEnd(){
-  ui.ended=true; paused=true; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} const win=S.over.winner===0, p=S.players[0];
+  ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0];
+  if(win) prefs.won++; else prefs.lost++; savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
-  $('endSub').textContent=win?'Every enemy building is destroyed.':'Your base is gone.';
-  $('endStats').innerHTML=statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',S.diff)+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
-  for(const id of ['panel','place','info','alert','orders']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
+  $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
+  $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
+  for(const id of ['panel','place','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
 }
-$('diffRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) newBattle(b.dataset.d); });
-$('bResume').onclick=resume;
+$('diffRow').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset.d;
+  if(hasSave()&&ui.confirmNew!==d){ ui.confirmNew=d; const w=$('newWarn'); w.textContent='This ends saved battle '+(ui.savedBattle||'')+'. Tap '+cap1(d)+' again to start a new one.'; w.classList.remove('hidden'); return; }   // never throw a saved battle away on one tap
+  newBattle(d);
+});
+$('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
+$('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
-$('pRestart').onclick=()=>{ $('pause').classList.add('hidden'); newBattle(S.diff); };
+$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } const e=S.players[1].fac; $('pause').classList.add('hidden'); prefs.enemy=e; newBattle(S.diff); };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ save(); if(S&&!paused){ autoPaused=true; paused=true; } }
-  else if(autoPaused){ autoPaused=false; paused=false; lastTs=performance.now(); acc=0; }
+  if(document.hidden){ save(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
+  else if(autoPaused){ autoPaused=false; if(Date.now()-hiddenAt<2000){ paused=false; lastTs=performance.now(); acc=0; } else setPaused(true,'back'); }   // back after more than 2 s: stay paused and say which battle this is
 });
 window.addEventListener('pagehide',save);
 
@@ -1116,9 +1421,10 @@ function frame(ts){
   if(S&&ts-ui.hudAt>200){ ui.hudAt=ts; if(!$('hud').classList.contains('hidden')) hudRefresh(); }
   if(S&&miniTer&&frameN%4===0&&!$('hud').classList.contains('hidden')) drawMini();
 }
-try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version 0.1 do not fit the new squads
+try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version 0.1 cannot be read
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250));
-resize(); showTitle(); requestAnimationFrame(frame);
+resize(); if(hasSave()) resume(true); else showTitle();   // after a reload, go straight back into the saved battle
+requestAnimationFrame(frame);
 
 </script>
 </body>
