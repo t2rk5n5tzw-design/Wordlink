@@ -102,6 +102,7 @@ ol{padding-left:20px;line-height:1.5}
   </div>
   <p class="small" id="dictStatus">Loading dictionary…</p>
   <p class="small err" id="compat"></p>
+  <p class="small">Version v4</p>
   <p class="small">Needs internet for the first handshake only. Moves go device to device.</p>
   <details class="small"><summary>No internet? Offline mode</summary>
     <div class="row"><button class="ghost" id="btnHostManual">Host (manual codes)</button><button class="ghost" id="btnJoinManual">Join (manual codes)</button></div>
@@ -113,6 +114,10 @@ ol{padding-left:20px;line-height:1.5}
   <p id="waitMsg"></p>
   <label id="resumeRow" class="hidden"><input type="checkbox" id="resume"> Resume saved game</label>
   <div class="row"><button class="ghost" id="waitCancel">Cancel</button></div>
+  <details id="diagWrap" open><summary class="small">Diagnostics (send me a screenshot or the copy)</summary>
+    <pre id="diagBox" style="white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:46vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>
+    <div class="row"><button class="ghost" id="diagCopy">Copy diagnostics</button></div>
+  </details>
 </section>
 
 <!-- HOST -->
@@ -488,10 +493,59 @@ function toast2(msg){ const t=$('#toast'); t.style.background='#2f7d4f'; toast(m
 async function shareText(txt){ if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } copyText(txt); }
 
 
+
+/* ===== diagnostics ===== */
+const DIAG=[]; const T0=Date.now(); const candCount={host:0,srflx:0,relay:0,prflx:0,other:0}; const rcandCount={host:0,srflx:0,relay:0,prflx:0,other:0};
+function dlog(msg){ const t=((Date.now()-T0)/1000).toFixed(1).padStart(5); DIAG.push(`[${t}s] ${msg}`); if(DIAG.length>200) DIAG.shift(); const b=document.getElementById('diagBox'); if(b){ b.textContent=diagText(); b.scrollTop=b.scrollHeight; } }
+function sdpCands(){
+  const o={host:0,srflx:0,relay:0,other:0};
+  try{ const p=(conn&&conn.peerConnection)||null; const sd=p&&p.localDescription&&p.localDescription.sdp||''; sd.split('\n').forEach(l=>{ if(l.indexOf('a=candidate')===0){ const t=ctype(l); o[t in o?t:'other']++; } }); }catch(e){}
+  return o;
+}
+function diagHeader(){
+  const c=navigator.connection||{};
+  let cfg=''; try{ cfg=JSON.stringify((peer&&peer.options&&peer.options.config&&peer.options.config.iceServers||[]).map(x=>x.urls)); }catch(e){}
+  return [`WordLink v4 role=${isHost?'host':'join'} mode=${mode}`,
+    `UA: ${navigator.userAgent}`,
+    `url: ${location.href} secure=${window.isSecureContext} online=${navigator.onLine} net=${c.effectiveType||'?'}/${c.type||'?'}`,
+    `RTC=${typeof RTCPeerConnection} WS=${typeof WebSocket} peerjs=${typeof Peer}`,
+    `ICE servers: ${cfg||'(default)'}`,
+    `local cand (in SDP): host=${sdpCands().host} srflx=${sdpCands().srflx} relay=${sdpCands().relay}`,
+    `local cand (events): host=${candCount.host} srflx=${candCount.srflx} relay=${candCount.relay} | remote: host=${rcandCount.host} srflx=${rcandCount.srflx} relay=${rcandCount.relay}`].join('\n');
+}
+function diagText(){ return diagHeader()+'\n----\n'+DIAG.join('\n'); }
+function ctype(c){ const m=/ typ (\w+)/.exec(c||''); return m?m[1]:'other'; }
+function attachPC(p,label){
+  if(!p||p.__diag) return; p.__diag=true; dlog(`${label}: RTCPeerConnection attached`);
+  p.addEventListener('icecandidate',e=>{ if(e.candidate){ const t=ctype(e.candidate.candidate); candCount[t in candCount?t:'other']++; dlog(`local candidate ${t} ${(e.candidate.address||'').replace(/(\d+\.\d+\.)\d+\.\d+/,'$1x.x')}`); } else dlog('local candidates: end'); });
+  p.addEventListener('icecandidateerror',e=>dlog(`ICE ERROR code=${e.errorCode} url=${e.url||''} text=${e.errorText||''}`));
+  p.addEventListener('iceconnectionstatechange',()=>dlog('iceConnection='+p.iceConnectionState));
+  p.addEventListener('connectionstatechange',()=>dlog('connection='+p.connectionState));
+  p.addEventListener('icegatheringstatechange',()=>dlog('gathering='+p.iceGatheringState));
+  p.addEventListener('signalingstatechange',()=>dlog('signaling='+p.signalingState));
+  const orig=p.addIceCandidate&&p.addIceCandidate.bind(p);
+  if(orig) p.addIceCandidate=function(c){ try{ const t=ctype(c&&c.candidate); rcandCount[t in rcandCount?t:'other']++; dlog('remote candidate '+t); }catch(e){} return orig(c); };
+}
+function watchConn(c,label){
+  let tries=0; const iv=setInterval(()=>{ if(c.peerConnection){ attachPC(c.peerConnection,label); clearInterval(iv); } else if(++tries>1000) { clearInterval(iv); dlog(label+': no RTCPeerConnection after 10s'); } },10);
+  c.on('open',()=>dlog(label+': data channel OPEN'));
+  c.on('close',()=>dlog(label+': data channel closed'));
+  c.on('error',e=>dlog(label+' error: '+(e&&(e.type||e.message)||e)));
+}
+async function diagStats(){
+  try{
+    const p=conn&&conn.peerConnection; if(!p) return dlog('stats: no peerConnection');
+    const st=await p.getStats(); let out=[];
+    st.forEach(r=>{ if(r.type==='candidate-pair'&&(r.nominated||r.state==='succeeded'||r.state==='failed')) out.push(`pair state=${r.state} nominated=${!!r.nominated}`); });
+    dlog('stats: '+(out.join(' ; ')||'no candidate pairs'));
+  }catch(e){ dlog('stats error '+e.message); }
+}
+setInterval(()=>{ const b=document.getElementById('diagBox'); if(b&&!document.getElementById('waitScreen').classList.contains('hidden')) b.textContent=diagText(); },1000);
+
 /* ===== PeerJS (broker handshake, then direct WebRTC) ===== */
 const gameId=n=>'wordlink-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 function wireConn(c){
-  conn=c;
+  conn=c; watchConn(c,isHost?'host-conn':'join-conn');
   const opened=()=>{ connected=true; hideNet(); if(!isHost) send({t:'hello',name:myName}); };
   c.on('open',opened);
   c.on('data',d=>{ let m=d; if(typeof d==='string'){ try{m=JSON.parse(d);}catch(e){return;} } onMsg(m); });
@@ -508,17 +562,20 @@ function peerErr(e){
   return 'Error: '+t+(e&&e.message?' – '+e.message:'');
 }
 function hostPeer(){ try{ hostPeer0(); }catch(e){ show('waitScreen'); setWait('Host failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('hostPeer: '+(e&&e.stack||e)); } }
+setTimeout(()=>{},0);
 function hostPeer0(){
   const gn=$('#gameName').value.trim(); if(!gn||!gameId(gn).slice(9)) return toast('Enter a game name.');
   getName(); try{localStorage.setItem('wordlink_game',gn);}catch(e){}
   closeNet(); isHost=true; mode='peer';
   show('waitScreen'); $('#waitTitle').textContent='Hosting'; setWait('Opening game…');
   const hasSave=!G&&!!loadSaved(); $('#resumeRow').classList.toggle('hidden',!hasSave); $('#resume').checked=false;
-  peer=new Peer(gameId(gn),PEER_OPTS);
+  peer=new Peer(gameId(gn),PEER_OPTS); dlog('host: creating peer id='+gameId(gn));
+  peer.on('open',id=>{ dlog('host: broker OPEN as '+id); });
   peer.on('open',()=>setWait(`Game "${gn}" is open. Your friend: Join game, type "${gn}". Waiting…`));
   peer.on('connection',c=>{ if(conn){ try{conn.removeAllListeners();conn.close();}catch(e){} } connected=false; wireConn(c); });
-  peer.on('disconnected',()=>{ try{peer.reconnect();}catch(e){} });
-  peer.on('error',e=>setWait(peerErr(e),true));
+  peer.on('connection',()=>dlog('host: incoming connection from friend'));
+  peer.on('disconnected',()=>{ dlog('host: broker disconnected'); try{peer.reconnect();}catch(e){} });
+  peer.on('error',e=>{ dlog('host: peer error '+(e&&e.type)+' '+(e&&e.message||'')); setWait(peerErr(e),true); });
 }
 let joinTimer=null;
 function joinPeer(){ try{ joinPeer0(); }catch(e){ show('waitScreen'); setWait('Join failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('joinPeer: '+(e&&e.stack||e)); } }
@@ -527,15 +584,17 @@ function joinPeer0(){
   getName(); try{localStorage.setItem('wordlink_game',gn);}catch(e){}
   closeNet(); isHost=false; mode='peer';
   show('waitScreen'); $('#waitTitle').textContent='Joining'; setWait('Contacting server…'); $('#resumeRow').classList.add('hidden');
-  peer=new Peer(PEER_OPTS);
+  peer=new Peer(PEER_OPTS); dlog('join: creating peer, target='+gameId(gn));
+  peer.on('open',id=>dlog('join: broker OPEN as '+id));
   peer.on('open',()=>{ setWait(`Looking for "${gn}"…`); wireConn(peer.connect(gameId(gn),{reliable:true,serialization:'json'})); });
-  peer.on('disconnected',()=>{ try{peer.reconnect();}catch(e){} });
-  peer.on('error',e=>setWait(peerErr(e),true));
+  peer.on('disconnected',()=>{ dlog('join: broker disconnected'); try{peer.reconnect();}catch(e){} });
+  peer.on('error',e=>{ dlog('join: peer error '+(e&&e.type)+' '+(e&&e.message||'')); setWait(peerErr(e),true); });
   clearTimeout(joinTimer);
-  joinTimer=setTimeout(()=>{ if(!connected&&mode==='peer'&&!isHost) setWait('Still not connected. Both devices on the same WiFi? VPN off? Guest/isolated WiFi blocks this. Go back and retry.',true); },20000);
+  joinTimer=setTimeout(()=>{ diagStats(); if(!connected&&mode==='peer'&&!isHost) setWait('Still not connected. Both devices on the same WiFi? VPN off? Guest/isolated WiFi blocks this. Go back and retry.',true); },20000);
 }
 $('#btnHost').onclick=hostPeer;
 $('#btnJoin').onclick=joinPeer;
+$('#diagCopy').onclick=()=>copyText(diagText());
 $('#waitCancel').onclick=()=>{ closeNet(); show(V?'game':'lobby'); };
 
 /* ---- lobby ---- */
