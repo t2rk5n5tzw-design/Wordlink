@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="wl-build" content="6">
+<meta name="wl-build" content="7">
 <title>WordLink</title>
 <style>
 :root{
@@ -42,7 +42,7 @@ ol{padding-left:20px;line-height:1.5}
 .sc .s{font-size:26px;font-weight:800;line-height:1.1}
 #mid{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#9fc0c8;min-width:56px}
 #mid b{font-size:18px;color:#fff}
-#menuBtn{padding:4px 8px;background:transparent;border:1px solid #2c6573;color:#9fc0c8;font-size:12px;margin-top:2px}
+#menuBtn,#homeBtn{padding:4px 8px;background:transparent;border:1px solid #2c6573;color:#9fc0c8;font-size:12px;margin-top:2px}
 #board{display:grid;grid-template-columns:repeat(15,var(--cell));grid-template-rows:repeat(15,var(--cell));gap:1px;background:#08181d;padding:2px;width:max-content;margin:0 auto;border-radius:6px}
 .cell{width:var(--cell);height:var(--cell);background:#1f5a66;position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.3);font-weight:800;color:rgba(255,255,255,.85);overflow:hidden}
 .cell.W{background:#a8386f}.cell.w{background:#c2822c}.cell.L{background:#2e8b6a}.cell.l{background:#5d93a6}.cell.S{background:#d6b23a;color:#3a2c00}
@@ -72,6 +72,18 @@ ol{padding-left:20px;line-height:1.5}
 #hist ol{margin:6px 0;padding-left:22px;max-height:180px;overflow:auto;user-select:text;-webkit-user-select:text}
 #net{position:fixed;left:0;right:0;top:0;background:#a8432f;color:#fff;text-align:center;padding:6px;font-size:13px;z-index:60}
 
+/* home list */
+.g{display:flex;gap:8px;align-items:center;background:#17434f;border:2px solid #2c6573;border-radius:12px;padding:10px 10px 10px 12px;margin:8px 0;cursor:pointer}
+.g.turn{border-color:#ffd25a}
+.g .m{flex:1;min-width:0}
+.g .t{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g .u{font-size:12px;color:#9fc0c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.g .u b{color:#d6e8ec}
+.g .p{font-size:12px;padding:4px 9px;border-radius:999px;background:#0b2229;color:#bcd6dc;white-space:nowrap}
+.g.turn .p{background:#ffd25a;color:#3a2c00;font-weight:700}
+.g .x{background:transparent;border:1px solid #2c6573;color:#9fc0c8;padding:6px 9px;font-size:13px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#59707a;margin-right:4px}
+.dot.on{background:#4cd27a}
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:80;display:flex;align-items:center;justify-content:center;padding:14px}
 #modalBox{background:#12373f;border:1px solid #2c6573;border-radius:14px;padding:16px;max-width:420px;width:100%;max-height:92dvh;overflow:auto;text-align:center}
@@ -90,23 +102,23 @@ ol{padding-left:20px;line-height:1.5}
 <!-- LOBBY -->
 <section id="lobby" class="screen">
   <h1>WordLink</h1>
-  <p class="sub">An original two-player word game for two phones.</p>
+  <p class="sub">Your games</p>
   <button id="updateBar" class="hidden" style="width:100%;background:#2f9e57;margin:0 0 8px">New version available. Tap to update.</button>
+  <div id="gamesList"></div>
+  <h2 style="font-size:17px;margin:20px 0 4px">Start or join a game</h2>
   <label>Your name
     <input type="text" id="name" maxlength="14" placeholder="Name" autocomplete="off">
   </label>
-  <label>Game name (host picks it, friend types the same)
-    <input type="text" id="gameName" maxlength="20" placeholder="e.g. blue-otter-42" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <div class="row"><button id="btnHost">New game (you host)</button></div>
+  <label>Join a friend's game: type the game name they give you
+    <input type="text" id="gameName" maxlength="30" placeholder="e.g. soggy-waffle-731" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
   </label>
-  <div class="row">
-    <button id="btnHost">Host game</button>
-    <button id="btnJoin">Join game</button>
-  </div>
+  <div class="row"><button id="btnJoin">Join game</button></div>
   <p class="small" id="dictStatus">Loading dictionary…</p>
   <p class="small err" id="compat"></p>
   <p class="small">Version <b id="verLabel"></b>. Both phones must show the same version.</p>
-  <p class="small">Both phones need internet. Moves travel through free public relay servers, so pick a game name that is hard to guess.</p>
-  <details class="small"><summary>Direct mode (same home WiFi, manual codes)</summary>
+  <p class="small">Games are saved on this phone only. Both phones need internet. Moves travel through free public relay servers, so game names are random and hard to guess. Keep this page open to get moves.</p>
+  <details class="small hidden"><summary>Direct mode</summary>
     <div class="row"><button class="ghost" id="btnHostManual">Host (manual codes)</button><button class="ghost" id="btnJoinManual">Join (manual codes)</button></div>
   </details>
 </section>
@@ -115,8 +127,8 @@ ol{padding-left:20px;line-height:1.5}
   <h2 id="waitTitle"></h2>
   <p id="waitMsg"></p>
   <p class="small" id="waitServers"></p>
-  <label id="resumeRow" class="hidden"><input type="checkbox" id="resume"> <span id="resumeLabel">Resume saved game</span></label>
-  <div class="row"><button class="ghost" id="waitCancel">Cancel</button></div>
+  <input type="checkbox" id="resume" class="hidden">
+  <div class="row"><button class="ghost hidden" id="waitCopy">Copy game name</button><button class="ghost" id="waitCancel">Back to games</button></div>
   <details id="diagWrap" open><summary class="small">Diagnostics</summary>
     <pre id="diagBox" style="white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:46vh;overflow:auto;user-select:text;-webkit-user-select:text"></pre>
     <div class="row"><button class="ghost" id="diagCopy">Copy diagnostics</button></div>
@@ -151,7 +163,7 @@ ol{padding-left:20px;line-height:1.5}
 <section id="game" class="hidden">
   <div id="top">
     <div class="sc" id="sc0"><div class="n"></div><div class="s">0</div></div>
-    <div id="mid"><span>Bag</span><b id="bagN">0</b><button id="menuBtn">Menu</button></div>
+    <div id="mid"><span>Bag</span><b id="bagN">0</b><button id="homeBtn">Games</button><button id="menuBtn">Menu</button></div>
     <div class="sc" id="sc1"><div class="n"></div><div class="s">0</div></div>
   </div>
   <div id="board"></div>
@@ -395,7 +407,6 @@ function iceDone(p){
   });
 }
 function closeNet(){
-  relayStop(); relayRemote=null; pendingMove=null; lastMid=null; lastErr=null;
   if(dc){ dc.onopen=dc.onclose=dc.onmessage=null; try{dc.close()}catch(e){} }
   if(pc){ pc.onconnectionstatechange=null; try{pc.close()}catch(e){} }
   dc=null;pc=null;connected=false;
@@ -442,12 +453,7 @@ async function guestJoin(text){
 /* ===== message handling ===== */
 function hostHello(m){
   const guest=String(m.name||'Guest').slice(0,14);
-  if(G&&mode==='relay'&&G.gname!==curGame) G=null;
-  if(!G||G.over){
-    const saved=(!G&&$('#resume').checked)?loadSaved():null;
-    if(saved){ G=saved; G.gname=curGame; G.names=[myName,guest]; logPush(`${guest} reconnected.`); }
-    else newGame([myName,guest]);
-  } else G.names=[myName,guest];
+  if(!G) newGame([myName,guest]); else G.names=[myName,guest];     // a saved or finished game is kept when the friend comes back
   broadcast();
 }
 function onMsg(m){   // direct (manual codes) mode only
@@ -471,19 +477,17 @@ function doMove(m){
   }
   send({t:'move',m}); return true;
 }
-const SAVE_KEY='wordlink_save_v6';
-function saveGame(){ try{ if(G&&!G.over) localStorage.setItem(SAVE_KEY,JSON.stringify({G,tileSeq})); else localStorage.removeItem(SAVE_KEY); }catch(e){} }
-function loadSaved(){ try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null'); if(s&&s.G&&!s.G.over&&Array.isArray(s.G.board)){ tileSeq=Math.max(tileSeq,s.tileSeq||1); return s.G; } }catch(e){} return null; }
+function loadSaved(){ return null; }
 
 /* ================= UI ================= */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-function show(id){ for(const s of ['lobby','hostScreen','joinScreen','waitScreen','game']) $('#'+s).classList.toggle('hidden',s!==id); window.scrollTo(0,0); }
-let toastT; function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3200); }
-function showNet(msg){ const n=$('#net'); n.textContent=msg; n.classList.remove('hidden'); }
-function hideNet(){ $('#net').classList.add('hidden'); }
-function openModal(html){ $('#modalBox').innerHTML=html; $('#modal').classList.remove('hidden'); }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBox').innerHTML=''; }
+function show(id){ if(BG) return; for(const s of ['lobby','hostScreen','joinScreen','waitScreen','game']) $('#'+s).classList.toggle('hidden',s!==id); window.scrollTo(0,0); }
+let toastT; function toast(msg){ if(BG) return; const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),3200); }
+function showNet(msg){ if(BG) return; const n=$('#net'); n.textContent=msg; n.classList.remove('hidden'); }
+function hideNet(){ if(BG) return; $('#net').classList.add('hidden'); }
+function openModal(html){ if(BG) return; $('#modalBox').innerHTML=html; $('#modal').classList.remove('hidden'); }
+function closeModal(){ if(BG) return; $('#modal').classList.add('hidden'); $('#modalBox').innerHTML=''; }
 async function copyText(txt){
   try{ await navigator.clipboard.writeText(txt); toast2('Copied'); return; }catch(e){}
   const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
@@ -496,16 +500,18 @@ async function shareText(txt){ if(navigator.share){ try{ await navigator.share({
 
 
 /* ===== diagnostics ===== */
-const VERSION='v6', BUILD=6, PROTO=6;
+const VERSION='v7', BUILD=7, PROTO=6;     // PROTO stays 6: the v7 wire format is the same as v6
 let R=null, relayRemote=null, curGame='', pendingMove=null, moveSeq=0, lastPeerRx=0, lastPingAt=0, lastHelloAt=0,
     lastMid=null, lastErr=null, lastVerWarn=0, lastNoSend=0, lastWhoAt=0, lastProbe=0, msgSeq=0, noUpSince=0, waitSince=0, waitOverride='';
+let BG=false;   // true while code runs for a game that is not on screen. Such code must not touch the screen.
 const DIAG=[]; const T0=Date.now();
-function dlog(msg){ const t=((Date.now()-T0)/1000).toFixed(1).padStart(6); DIAG.push(`[${t}s] ${msg}`); if(DIAG.length>250) DIAG.shift(); const b=document.getElementById('diagBox'); if(b){ b.textContent=diagText(); b.scrollTop=b.scrollHeight; } }
+function dlog(msg,tag){ if(tag===undefined) tag=curGame; const t=((Date.now()-T0)/1000).toFixed(1).padStart(6); DIAG.push(`[${t}s]${tag?' ['+tag+']':''} ${msg}`); if(DIAG.length>400) DIAG.shift(); const b=document.getElementById('diagBox'); if(b){ b.textContent=diagText(); b.scrollTop=b.scrollHeight; } }
 function ago(t){ return t?Math.round((Date.now()-t)/1000)+'s ago':'never'; }
 function diagHeader(){
   const out=[`WordLink ${VERSION} role=${isHost?'host':'join'} mode=${mode}`,
     `UA: ${navigator.userAgent}`,
     `url: ${location.href} online=${navigator.onLine} visible=${document.visibilityState}`];
+  out.push('games: '+(SESS.map(s=>{ const r=(s===CUR?R:s.R); return `${s.id}(${s.isHost?'host':'join'} ${r?r.links.filter(L=>L.up).length+'/'+r.links.length:'-'})`; }).join(' ')||'none'));
   if(R){
     out.push('servers: '+R.links.map(L=>`${L.n}=${L.up?'UP':'down'}(rx${L.rx} tx${L.tx}${L.fails?' fail'+L.fails:''}${L.drops?' blips'+L.drops:''})`).join(' '));
     out.push(`game="${R.name}" me=${mySid} peer=${relayRemote||'-'} connected=${connected} lastPeerMsg=${ago(lastPeerRx)} pendingMove=${pendingMove?'try'+pendingMove.tries:'no'}`);
@@ -515,11 +521,78 @@ function diagHeader(){
 }
 function diagText(){ return diagHeader()+'\n----\n'+DIAG.join('\n'); }
 setInterval(()=>{ const b=document.getElementById('diagBox'); if(b&&!document.getElementById('waitScreen').classList.contains('hidden')) b.textContent=diagText(); },1000);
-function setWait(msg,bad){ const el=$('#waitMsg'); if(el.textContent!==msg) el.textContent=msg; el.className=bad?'err':''; }
+function setWait(msg,bad){ if(BG) return; const el=$('#waitMsg'); if(el.textContent!==msg) el.textContent=msg; el.className=bad?'err':''; }
+function notify(msg){ const b=BG; BG=false; try{ toast(msg); } finally { BG=b; } }
+
+/* ===== sessions: one per game. All sessions stay connected while the page is open. =====
+   The game code below uses plain globals (G, V, R, isHost, connected ...). They always hold the state of ONE session (CUR).
+   inSess(s,fn) loads session s into those globals, runs fn, then puts the previous session back. */
+const SESS=[]; let CUR=null, ACTIVE=null;
+function newSess(o){ return Object.assign({id:'',gn:'',isHost:false,G:null,V:null,connected:false,R:null,relayRemote:null,curGame:o.id||'',pendingMove:null,
+  lastPeerRx:0,lastPingAt:0,lastHelloAt:0,lastMid:null,lastErr:null,lastWhoAt:0,lastProbe:0,noUpSince:0,waitSince:0,waitOverride:'',
+  opp:'',scores:null,myTurn:false,over:false,res:'',ts:Date.now(),lastSeq:-1},o); }
+function ctxSave(s){ s.G=G; s.V=V; s.isHost=isHost; s.connected=connected; s.R=R; s.relayRemote=relayRemote; s.curGame=curGame; s.pendingMove=pendingMove;
+  s.lastPeerRx=lastPeerRx; s.lastPingAt=lastPingAt; s.lastHelloAt=lastHelloAt; s.lastMid=lastMid; s.lastErr=lastErr; s.lastWhoAt=lastWhoAt; s.lastProbe=lastProbe;
+  s.noUpSince=noUpSince; s.waitSince=waitSince; s.waitOverride=waitOverride; }
+function ctxLoad(s){ G=s.G; V=s.V; isHost=s.isHost; connected=s.connected; R=s.R; relayRemote=s.relayRemote; curGame=s.curGame; pendingMove=s.pendingMove;
+  lastPeerRx=s.lastPeerRx; lastPingAt=s.lastPingAt; lastHelloAt=s.lastHelloAt; lastMid=s.lastMid; lastErr=s.lastErr; lastWhoAt=s.lastWhoAt; lastProbe=s.lastProbe;
+  noUpSince=s.noUpSince; waitSince=s.waitSince; waitOverride=s.waitOverride; }
+function enter(s){ if(CUR===s) return; if(CUR) ctxSave(CUR); ctxLoad(s); CUR=s; }
+function inSess(s,fn){ const prev=CUR, pbg=BG; enter(s); BG=(s!==ACTIVE); try{ return fn(); } finally { BG=pbg; if(prev&&prev!==s) enter(prev); } }
+
+/* what the home list shows, refreshed from the loaded session whenever its state changes */
+function summarize(){
+  const s=CUR; if(!s) return;
+  let o=null;
+  if(isHost&&G) o={opp:G.names[1],sc:[G.scores[0],G.scores[1]],turn:G.turn===0,over:G.over,w:G.result?G.result.winner:null,me:0,seq:G.seq,gid:G.gid};
+  else if(!isHost&&V) o={opp:V.names[1-V.you],sc:[V.scores[V.you],V.scores[1-V.you]],turn:V.turn===V.you,over:V.over,w:V.result?V.result.winner:null,me:V.you,seq:V.seq,gid:V.gid};
+  if(!o) return;
+  s.opp=o.opp||''; s.scores=o.sc; s.over=!!o.over; s.myTurn=!!o.turn&&!o.over;
+  s.res=o.over?(o.w===2?'Draw':(o.w===o.me?'You won':'You lost')):'';
+  const adv=(s.lastSeq!==o.seq||s.lastGid!==o.gid);
+  const first=(s.lastSeq===-1);
+  if(adv){ s.lastSeq=o.seq; s.lastGid=o.gid; s.ts=Date.now(); }
+  if(adv&&!first&&s!==ACTIVE&&s.myTurn) notify(`${s.opp||'Your friend'} played. Your turn in ${s.gn}.`);
+}
+function updateTitle(){ const n=SESS.filter(s=>s.myTurn&&!s.over).length; document.title=n?`(${n}) WordLink`:'WordLink'; }
+
+/* ---- saving: one record per game ---- */
+const IDX_KEY='wl7_index';
+function saveIndex(){ try{ localStorage.setItem(IDX_KEY,JSON.stringify(SESS.map(s=>s.id))); }catch(e){} }
+function saveSess(s){
+  try{
+    if(s===CUR) ctxSave(s);
+    localStorage.setItem('wl7_g_'+s.id,JSON.stringify({id:s.id,gn:s.gn,isHost:s.isHost,opp:s.opp,scores:s.scores,myTurn:s.myTurn,over:s.over,res:s.res,ts:s.ts,lastSeq:s.lastSeq,lastGid:s.lastGid,tileSeq,
+      G:s.isHost?s.G:null,V:s.isHost?null:s.V}));
+    saveIndex();
+  }catch(e){}
+}
+function saveGame(){ if(CUR){ summarize(); saveSess(CUR); } }
+function loadSessions(){
+  let ids=[]; try{ ids=JSON.parse(localStorage.getItem(IDX_KEY)||'[]'); }catch(e){}
+  for(const id of ids){
+    try{
+      const rec=JSON.parse(localStorage.getItem('wl7_g_'+id)||'null'); if(!rec||typeof rec.id!=='string') continue;
+      const okG=rec.G&&Array.isArray(rec.G.board)&&Array.isArray(rec.G.racks), okV=rec.V&&Array.isArray(rec.V.board)&&Array.isArray(rec.V.rack);
+      SESS.push(newSess({id:rec.id,gn:rec.gn||rec.id,isHost:!!rec.isHost,G:rec.isHost&&okG?rec.G:null,V:!rec.isHost&&okV?rec.V:null,opp:rec.opp||'',scores:rec.scores||null,
+        myTurn:!!rec.myTurn,over:!!rec.over,res:rec.res||'',ts:rec.ts||0,lastSeq:rec.lastSeq,lastGid:rec.lastGid}));
+      tileSeq=Math.max(tileSeq,rec.tileSeq||1);
+    }catch(e){}
+  }
+}
+function deleteSess(s){
+  inSess(s,()=>{ relayStop(); });
+  const i=SESS.indexOf(s); if(i>=0) SESS.splice(i,1);
+  if(CUR===s) CUR=null;
+  if(ACTIVE===s) ACTIVE=null;
+  try{ localStorage.removeItem('wl7_g_'+s.id); }catch(e){}
+  saveIndex(); assignPiping(); renderHome(true); updateTitle();
+}
 
 /* ===== online mode: both phones talk through public relay servers (no direct phone-to-phone link needed) =====
    Every message is sent through every server that is up; duplicates are dropped by message id.
-   Lost messages are repaired by the game itself (sequence numbers, resend). */
+   Lost messages are repaired by the game itself (sequence numbers, resend).
+   One connection per MQTT server is shared by all games (each game is one topic). */
 const RELAYS=window.__RELAYS||{
   mqtt:[   // MQTT over secure WebSocket
     {n:'shiftr',url:'wss://public.cloud.shiftr.io/',user:'public',pass:'public'},
@@ -530,6 +603,8 @@ const RELAYS=window.__RELAYS||{
   ],
   piping:['https://ppng.io']   // plain HTTPS relay (Piping Server)
 };
+const PIPING_MAX=3;             // at most this many games hold a Piping connection (browsers allow about 6 connections per host)
+const MAX_GAMES=12;
 const te=new TextEncoder(), td=new TextDecoder();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
@@ -541,51 +616,95 @@ function mqLen(n){ const o=[]; do{ let d=n%128; n=Math.floor(n/128); if(n>0) d|=
 function mqPacket(type,parts){ let len=0; for(const p of parts) len+=p.length; const h=mqLen(len); const o=new Uint8Array(1+h.length+len); o[0]=type; o.set(h,1); let off=1+h.length; for(const p of parts){ o.set(p,off); off+=p.length; } return o; }
 function mqConnect(cid,user,pass,keep){ let flags=2; const pay=[mqStr(cid)]; if(user!=null){ flags|=0x80; pay.push(mqStr(user)); if(pass!=null){ flags|=0x40; pay.push(mqStr(pass)); } } return mqPacket(0x10,[mqStr('MQTT'),new Uint8Array([4,flags,keep>>8,keep&255]),...pay]); }
 function mqSubscribe(pid,topic){ return mqPacket(0x82,[new Uint8Array([pid>>8,pid&255]),mqStr(topic),new Uint8Array([0])]); }
+function mqUnsubscribe(pid,topic){ return mqPacket(0xA2,[new Uint8Array([pid>>8,pid&255]),mqStr(topic)]); }
 function mqPublish(topic,bytes){ return mqPacket(0x30,[mqStr(topic),bytes]); }
 function mqParser(onPacket){ let buf=new Uint8Array(0);
   return chunk=>{ const nb=new Uint8Array(buf.length+chunk.length); nb.set(buf); nb.set(chunk,buf.length); buf=nb;
     for(;;){ if(buf.length<2) return; let mult=1,len=0,i=1,ok=false; for(;i<buf.length&&i<5;i++){ len+=(buf[i]&127)*mult; mult*=128; if(!(buf[i]&128)){ ok=true; i++; break; } } if(!ok) return; if(buf.length<i+len) return;
       const body=buf.subarray(i,i+len); onPacket(buf[0]>>4,buf[0]&15,body); buf=buf.slice(i+len); } }; }
+const MQ_PING=new Uint8Array([0xC0,0]);
 
-function mqttLink(b,r){
-  const L={n:b.n,up:false,rx:0,tx:0,fails:0,ws:null,dead:false,timer:null,ctimer:null,lastRx:0,pingAt:0,lastPing:0};
+/* one shared connection per MQTT server */
+const BROKERS=new Map();
+function getBroker(b){
+  let B=BROKERS.get(b.n); if(B) return B;
+  B={n:b.n,up:false,fails:0,ws:null,dead:false,timer:null,ctimer:null,lastRx:0,pingAt:0,lastPing:0,subs:new Map(),pids:new Map(),pid:0,lastHard:0,lastSoft:0,lastOpen:0};
+  BROKERS.set(b.n,B);
+  const all=()=>{ for(const sub of [...B.subs.values()]) relayChanged(sub.r); };
   const drop=(ws,why)=>{
-    if(L.ws!==ws) return;
-    clearTimeout(L.ctimer); const was=L.up; L.up=false; L.ws=null;
+    if(B.ws!==ws) return;
+    clearTimeout(B.ctimer); const was=B.up; B.up=false; B.ws=null; B.pids.clear();
     ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ ws.close(); }catch(e){}
-    L.fails++; if(was||L.fails===1) dlog(`${L.n}: ${was?'dropped':'cannot connect'} (${why})`);
-    if(!L.dead){ clearTimeout(L.timer); L.timer=setTimeout(L.open,was?600:Math.min(3000*L.fails,20000)); }
-    relayChanged();
+    for(const sub of B.subs.values()){ sub.acked=false; sub.L.drops++; }
+    B.fails++; if(was||B.fails===1) dlog(`${B.n}: ${was?'dropped':'cannot connect'} (${why})`,'');
+    if(!B.dead&&B.subs.size){ clearTimeout(B.timer); B.timer=setTimeout(B.open,was?600:Math.min(3000*B.fails,20000)); }
+    all();
   };
-  L.open=()=>{
-    if(L.dead||L.ws) return; clearTimeout(L.timer);
-    let ws; try{ ws=new WebSocket(b.url,['mqtt']); }catch(e){ L.fails++; if(L.fails===1) dlog(`${L.n}: cannot open (${e&&e.message})`); L.timer=setTimeout(L.open,20000); return; }
-    L.ws=ws; ws.binaryType='arraybuffer';
-    L.ctimer=setTimeout(()=>drop(ws,'timeout'),12000);
+  const subscribe=sub=>{
+    const ws=B.ws; if(!B.up||!ws) return;
+    const pid=(B.pid=B.pid%60000+1); B.pids.set(pid,sub.topic); sub.subAt=Date.now(); sub.acked=false;
+    try{ ws.send(mqSubscribe(pid,sub.topic)); }catch(e){ drop(ws,'send failed'); }
+  };
+  B.open=()=>{
+    if(B.dead||B.ws||!B.subs.size) return; clearTimeout(B.timer); B.lastOpen=Date.now();
+    let ws; try{ ws=new WebSocket(b.url,['mqtt']); }catch(e){ B.fails++; if(B.fails===1) dlog(`${B.n}: cannot open (${e&&e.message})`,''); B.timer=setTimeout(B.open,20000); return; }
+    B.ws=ws; ws.binaryType='arraybuffer';
+    B.ctimer=setTimeout(()=>drop(ws,'timeout'),12000);
     const feed=mqParser((type,flags,body)=>{
-      if(L.ws!==ws) return; L.lastRx=Date.now();
-      if(type===2){ if(body[1]===0) ws.send(mqSubscribe(1,r.inT)); else drop(ws,'refused '+body[1]); }
-      else if(type===9){ if(body[2]===0x80) return drop(ws,'subscribe refused'); clearTimeout(L.ctimer); L.up=true; L.fails=0; L.pingAt=0; L.lastPing=Date.now(); dlog(`${L.n}: connected`); relayChanged(); }
-      else if(type===3){ const tl=(body[0]<<8)|body[1]; let off=2+tl; if((flags>>1)&3) off+=2; relayRx(r,td.decode(body.subarray(off)),L); }
+      if(B.ws!==ws) return; B.lastRx=Date.now();
+      if(type===2){
+        if(body[1]===0){ clearTimeout(B.ctimer); B.up=true; B.fails=0; B.pingAt=0; B.lastPing=Date.now(); dlog(`${B.n}: connected`,''); for(const sub of [...B.subs.values()]) subscribe(sub); }
+        else drop(ws,'refused '+body[1]);
+      }
+      else if(type===9){
+        const pid=(body[0]<<8)|body[1]; const topic=B.pids.get(pid); B.pids.delete(pid); const sub=topic&&B.subs.get(topic); if(!sub) return;
+        if(body[2]===0x80){ dlog(`${B.n}: subscribe refused`,''); return drop(ws,'subscribe refused'); }
+        sub.acked=true; relayChanged(sub.r);
+      }
+      else if(type===3){
+        const tl=(body[0]<<8)|body[1]; const topic=td.decode(body.subarray(2,2+tl)); let off=2+tl; if((flags>>1)&3) off+=2;
+        const sub=B.subs.get(topic); if(sub) relayRx(sub.r,td.decode(body.subarray(off)),sub.L);
+      }
     });
     ws.onopen=()=>{ try{ ws.send(mqConnect('wl'+Math.random().toString(36).slice(2,12),b.user,b.pass,60)); }catch(e){ drop(ws,'send failed'); } };
     ws.onmessage=e=>{ try{ feed(new Uint8Array(e.data)); }catch(x){ drop(ws,'bad data'); } };
     ws.onclose=e=>drop(ws,'closed'+(e&&e.code?' '+e.code:''));
     ws.onerror=()=>{};
   };
-  L.pub=str=>{ const ws=L.ws; if(!L.up||!ws||ws.readyState!==1) return false; try{ ws.send(mqPublish(r.outT,te.encode(str))); L.tx++; return true; }catch(e){ return false; } };
-  L.maint=now=>{
-    const ws=L.ws; if(!L.up||!ws) return;
-    if(L.pingAt){ if(L.lastRx>=L.pingAt) L.pingAt=0; else if(now-L.pingAt>7000) return drop(ws,'no reply'); }
-    if(!L.pingAt&&now-L.lastPing>20000){ L.lastPing=now; L.pingAt=now; try{ ws.send(new Uint8Array([0xC0,0])); }catch(e){ drop(ws,'send failed'); } }
+  B.pub=(topic,str)=>{ const ws=B.ws; if(!B.up||!ws||ws.readyState!==1) return false; try{ ws.send(mqPublish(topic,te.encode(str))); return true; }catch(e){ return false; } };
+  B.maint=now=>{
+    const ws=B.ws; if(!B.up||!ws) return;
+    if(B.pingAt){ if(B.lastRx>=B.pingAt) B.pingAt=0; else if(now-B.pingAt>7000) return drop(ws,'no reply'); }
+    if(!B.pingAt&&now-B.lastPing>20000){ B.lastPing=now; B.pingAt=now; try{ ws.send(MQ_PING); }catch(e){ drop(ws,'send failed'); return; } }
+    for(const sub of B.subs.values()) if(!sub.acked&&sub.subAt&&now-sub.subAt>12000) return drop(ws,'no subscribe answer');
   };
-  L.kick=hard=>{
-    if(L.dead) return; const ws=L.ws;
-    if(!ws){ clearTimeout(L.timer); L.open(); return; }
-    if(hard){ L.fails=0; drop(ws,'restart'); return; }
-    if(L.up){ const now=Date.now(); L.lastPing=now; L.pingAt=now-3500; try{ ws.send(new Uint8Array([0xC0,0])); }catch(e){ drop(ws,'send failed'); } }
+  B.kick=hard=>{
+    if(B.dead) return; const now=Date.now(), ws=B.ws;
+    if(!ws){ if(now-B.lastOpen>500){ clearTimeout(B.timer); B.open(); } return; }
+    if(hard){ if(now-B.lastHard<1500) return; B.lastHard=now; B.fails=0; drop(ws,'restart'); return; }       // several games kick the same server at once: only the first one counts
+    if(B.up){ if(now-B.lastSoft<1500) return; B.lastSoft=now; B.lastPing=now; B.pingAt=now-3500; try{ ws.send(MQ_PING); }catch(e){ drop(ws,'send failed'); } }
   };
-  L.kill=()=>{ L.dead=true; clearTimeout(L.timer); clearTimeout(L.ctimer); const ws=L.ws; L.ws=null; L.up=false; if(ws){ ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ if(ws.readyState===1) ws.send(new Uint8Array([0xE0,0])); }catch(e){} try{ ws.close(); }catch(e){} } };
+  B.addSub=sub=>{ B.subs.set(sub.topic,sub); if(B.up) subscribe(sub); else if(!B.ws) B.open(); };
+  B.removeSub=sub=>{
+    if(B.subs.get(sub.topic)!==sub) return; B.subs.delete(sub.topic);
+    if(B.up&&B.ws){ const pid=(B.pid=B.pid%60000+1); try{ B.ws.send(mqUnsubscribe(pid,sub.topic)); }catch(e){} }
+    if(!B.subs.size) B.kill();
+  };
+  B.kill=()=>{ B.dead=true; clearTimeout(B.timer); clearTimeout(B.ctimer); BROKERS.delete(B.n); const ws=B.ws; B.ws=null; B.up=false;
+    if(ws){ ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ if(ws.readyState===1) ws.send(new Uint8Array([0xE0,0])); }catch(e){} try{ ws.close(); }catch(e){} } };
+  return B;
+}
+/* a game's view of one MQTT server */
+function mqttLink(b,r){
+  const B=getBroker(b);
+  const L={n:b.n,rx:0,tx:0,drops:0,sub:null,dead:false};
+  Object.defineProperty(L,'up',{get:()=>!!(L.sub&&L.sub.acked&&B.up&&!L.dead)});
+  Object.defineProperty(L,'fails',{get:()=>B.fails});
+  L.open=()=>{ if(L.dead) return; L.sub={topic:r.inT,r,L,acked:false,subAt:0}; B.addSub(L.sub); };
+  L.pub=str=>{ if(!L.up) return false; if(B.pub(r.outT,str)){ L.tx++; return true; } return false; };
+  L.maint=()=>{};
+  L.kick=hard=>B.kick(hard);
+  L.kill=()=>{ L.dead=true; if(L.sub){ const sb=L.sub; L.sub=null; B.removeSub(sb); } };
   return L;
 }
 
@@ -593,7 +712,7 @@ function mqttLink(b,r){
 function pipingLink(base,r){
   const L={n:'piping',up:false,rx:0,tx:0,fails:0,drops:0,dead:false,q:[],busy:false,ctl:null,gen:0,chk:0,kicked:false,downAt:0,logged:'',why:''};
   const inU=`${base}/wordlink6-${r.name}-${r.inDir}`, outU=`${base}/wordlink6-${r.name}-${r.outDir}`;
-  const setUp=v=>{ if(L.up===v) return; L.up=v; if(v){ L.fails=0; if(L.logged!=='up'){ L.logged='up'; dlog('piping: connected'); } } else { L.drops++; L.downAt=Date.now(); } relayChanged(); };
+  const setUp=v=>{ if(L.up===v) return; L.up=v; if(v){ L.fails=0; if(L.logged!=='up'){ L.logged='up'; dlog('piping: connected',r.name); } } else { L.drops++; L.downAt=Date.now(); } relayChanged(r); };
   const check=()=>{ L.chk=Date.now(); const gen=L.gen;
     fetch(base+'/version',{mode:'no-cors',cache:'no-store'}).then(()=>{ if(!L.dead&&gen===L.gen) setUp(true); })
       .catch(e=>{ if(L.dead||gen!==L.gen) return; L.fails++; L.why=String(e&&e.message); if(!L.downAt) L.downAt=Date.now(); setUp(false); }); };
@@ -605,7 +724,7 @@ function pipingLink(base,r){
         const txt=await res.text(); clearTimeout(t);
         if(L.dead||gen!==L.gen) return;
         if(res.ok){ setUp(true); if(txt) relayRx(r,txt,L); }
-        else { L.fails++; if(L.fails===1) dlog(`piping: inbox busy (${res.status})`); await sleep(2000); }
+        else { L.fails++; if(L.fails===1) dlog(`piping: inbox busy (${res.status})`,r.name); await sleep(2000); }
       }catch(e){
         clearTimeout(t); if(L.dead||gen!==L.gen) return;
         if(own||L.kicked){ L.kicked=false; continue; }
@@ -635,24 +754,35 @@ function pipingLink(base,r){
     if(L.q.length>=8) L.q.splice(1,1);
     L.q.push({str,key,tries:0}); pump(); return true;
   };
-  L.maint=now=>{ if(L.up) return; if(now-L.chk>10000) check(); if(!L.downAt) L.downAt=now; if(L.logged!=='down'&&now-L.downAt>8000){ dlog('piping: '+(L.logged==='up'?'down':'cannot connect')+' ('+(L.why||'no answer')+')'); L.logged='down'; } };
+  L.maint=now=>{ if(L.up) return; if(now-L.chk>10000) check(); if(!L.downAt) L.downAt=now; if(L.logged!=='down'&&now-L.downAt>8000){ dlog('piping: '+(L.logged==='up'?'down':'cannot connect')+' ('+(L.why||'no answer')+')',r.name); L.logged='down'; } };
   L.kick=hard=>{ if(L.dead) return; if(hard) L.q.length=0; L.kicked=true; if(L.ctl){ try{ L.ctl.abort(); }catch(e){} } if(!L.up) check(); };
   L.kill=()=>{ L.dead=true; L.gen++; L.q.length=0; if(L.ctl){ try{ L.ctl.abort(); }catch(e){} } };
   return L;
 }
 
-/* ---- relay manager ---- */
-function relayStart(gn,asHost){
+/* ---- relay manager (acts on the loaded session) ---- */
+function relayStart(){
   relayStop();
-  const name=slug(gn);
-  const r={name,gn,inDir:asHost?'h':'g',outDir:asHost?'g':'h',inT:`wordlink6/${name}/${asHost?'h':'g'}`,outT:`wordlink6/${name}/${asHost?'g':'h'}`,links:[],seen:new Set()};
+  const s=CUR, asHost=isHost, name=s.id;
+  const r={name,gn:s.gn,inDir:asHost?'h':'g',outDir:asHost?'g':'h',inT:`wordlink6/${name}/${asHost?'h':'g'}`,outT:`wordlink6/${name}/${asHost?'g':'h'}`,links:[],seen:new Set(),sess:s,pip:null};
   for(const b of RELAYS.mqtt||[]) r.links.push(mqttLink(b,r));
-  for(const u of RELAYS.piping||[]) r.links.push(pipingLink(u,r));
-  R=r; curGame=name; lastPeerRx=0; lastPingAt=0; lastHelloAt=0; noUpSince=0; waitSince=Date.now(); waitOverride='';
+  R=r; curGame=name; connected=false; relayRemote=null; pendingMove=null; lastPeerRx=0; lastPingAt=0; lastHelloAt=0; lastWhoAt=0; noUpSince=0; waitSince=Date.now(); waitOverride='';
   dlog(`start: game="${name}" role=${asHost?'host':'join'} servers=${r.links.map(L=>L.n).join(',')}`);
   r.links.forEach(L=>L.open());
+  assignPiping();
 }
-function relayStop(){ if(R){ const r=R; R=null; r.links.forEach(L=>L.kill()); } }
+function relayStop(){ if(R){ const r=R; R=null; r.links.forEach(L=>L.kill()); r.pip=null; } }
+/* only the most recently used games get a Piping connection; the rest use MQTT only */
+function assignPiping(){
+  if(!(RELAYS.piping||[]).length) return;
+  const order=SESS.slice().sort((a,b)=>((b===ACTIVE)-(a===ACTIVE))||(b.ts-a.ts));
+  const keep=new Set(order.slice(0,PIPING_MAX));
+  for(const s of SESS) inSess(s,()=>{
+    if(!R) return; const on=keep.has(s);
+    if(on&&!R.pip){ const L=pipingLink(RELAYS.piping[0],R); R.pip=L; R.links.push(L); L.open(); }
+    else if(!on&&R.pip){ const L=R.pip; L.kill(); R.links=R.links.filter(x=>x!==L); R.pip=null; }
+  });
+}
 function upCount(){ return R?R.links.filter(L=>L.up).length:0; }
 function relaySend(o){
   if(!R) return 0;
@@ -663,12 +793,15 @@ function relaySend(o){
   return k;
 }
 function relayRx(r,str,L){
-  if(R!==r) return; let m; try{ m=JSON.parse(str); }catch(e){ return; }
-  if(!m||typeof m!=='object'||typeof m.t!=='string') return;
-  L.rx++;
-  if(typeof m.id==='string'){ if(r.seen.has(m.id)) return; r.seen.add(m.id); if(r.seen.size>800) r.seen=new Set([...r.seen].slice(-400)); }
-  try{ (isHost?hostRelayMsg:guestRelayMsg)(m); }
-  catch(e){ dlog('message handler error: '+(e&&e.message)); if(window.__diag) window.__diag('relay message: '+(e&&e.stack||e)); }
+  const s=r.sess; if(!s) return;
+  inSess(s,()=>{
+    if(R!==r) return; let m; try{ m=JSON.parse(str); }catch(e){ return; }
+    if(!m||typeof m!=='object'||typeof m.t!=='string') return;
+    L.rx++;
+    if(typeof m.id==='string'){ if(r.seen.has(m.id)) return; r.seen.add(m.id); if(r.seen.size>800) r.seen=new Set([...r.seen].slice(-400)); }
+    try{ (isHost?hostRelayMsg:guestRelayMsg)(m); }
+    catch(e){ dlog('message handler error: '+(e&&e.message)); if(window.__diag) window.__diag('relay message: '+(e&&e.stack||e)); }
+  });
 }
 function verWarn(other){
   const now=Date.now(); if(now-lastVerWarn<8000) return; lastVerWarn=now;
@@ -730,16 +863,20 @@ function guestRelayMsg(m){
   if(m.t==='err'){ if(pendingMove&&m.mid===pendingMove.mid){ pendingMove=null; render(); toast(m.msg); } return; }
 }
 
-function relayChanged(){
-  if(!R) return; const now=Date.now(), ups=upCount();
-  if(ups&&!isHost&&!connected&&now-lastHelloAt>1000) sayHello();
-  if(ups&&isHost&&!relayRemote&&now-lastWhoAt>1500){ lastWhoAt=now; relaySend({t:'who'}); }
-  if(ups&&connected) lastPingAt=0;
-  relayStatus(now,ups);
+function relayChanged(r){
+  const s=r&&r.sess; if(!s) return;
+  inSess(s,()=>{
+    if(R!==r) return; const now=Date.now(), ups=upCount();
+    if(ups&&!isHost&&!connected&&now-lastHelloAt>1000) sayHello();
+    if(ups&&isHost&&!relayRemote&&now-lastWhoAt>1500){ lastWhoAt=now; relaySend({t:'who'}); }
+    if(ups&&connected) lastPingAt=0;
+    relayStatus(now,ups);
+  });
 }
 function relayStatus(now,ups){
   if(!R) return;
   if(ups) noUpSince=0; else if(!noUpSince) noUpSince=now;
+  if(BG) return;
   const onWait=!$('#waitScreen').classList.contains('hidden');
   if(onWait){
     $('#waitServers').textContent='Relay servers: '+R.links.map(L=>`${L.n} ${L.up?'✓':'…'}`).join(' · ');
@@ -755,52 +892,107 @@ function relayStatus(now,ups){
     else hideNet();
   }
 }
-function relayTick(){
-  if(!R) return; const now=Date.now();
+function tickOne(now){
+  if(!R) return;
   for(const L of R.links) L.maint(now);
   const ups=upCount();
+  const idle=now-(lastPeerRx||waitSince)>60000;       // friend has been away for a minute: talk less
   if(connected&&lastPeerRx&&now-lastPeerRx>12000&&now-lastProbe>12000){ lastProbe=now; R.links.forEach(L=>L.kick(false)); }
   if(isHost){
-    if(connected&&relayRemote&&now-lastPingAt>8000){ lastPingAt=now; relaySend({t:'ping',to:relayRemote}); }
+    if(connected&&relayRemote&&now-lastPingAt>(idle?20000:8000)){ lastPingAt=now; relaySend({t:'ping',to:relayRemote}); }
   } else {
     if(connected&&now-lastPeerRx>20000){ connected=false; dlog('join: host silent for 20s, calling again'); }
-    if(!connected&&ups&&now-lastHelloAt>3000) sayHello();
-    if(connected&&now-lastPingAt>8000){ lastPingAt=now; relaySend({t:'ping',sid:mySid,gid:V?V.gid:null,have:V?V.seq:-1}); }
+    if(!connected&&ups&&now-lastHelloAt>(idle?15000:3000)) sayHello();
+    if(connected&&now-lastPingAt>(idle?20000:8000)){ lastPingAt=now; relaySend({t:'ping',sid:mySid,gid:V?V.gid:null,have:V?V.seq:-1}); }
     if(pendingMove&&now-pendingMove.at>4000) sendPending();
   }
   relayStatus(now,ups);
 }
+function relayTick(){
+  const now=Date.now();
+  for(const B of [...BROKERS.values()]) B.maint(now);
+  for(const s of SESS.slice()) inSess(s,()=>tickOne(now));
+  renderHome(false); updateTitle();
+}
 setInterval(relayTick,1000);
 function relayKick(hard){ if(!R) return; R.links.forEach(L=>L.kick(hard)); if(!isHost&&!connected) lastHelloAt=0; lastPingAt=0; }
+function kickAll(hard){ for(const s of SESS) inSess(s,()=>relayKick(hard)); }
 
-function startOnline(asHost){
-  const gn=$('#gameName').value.trim(); if(!gn||!slug(gn)) return toast(asHost?'Enter a game name.':'Enter the host\'s game name.');
-  getName(); try{localStorage.setItem('wordlink_game',gn);}catch(e){}
-  closeNet(); isHost=asHost; mode='relay';
-  const name=slug(gn);
-  $('#waitTitle').textContent=(asHost?'Hosting':'Joining')+' · '+VERSION;
-  if(asHost){
-    const live=!!(G&&G.gname===name&&!G.over);
-    const sv=live?null:loadSaved();
-    $('#resumeRow').classList.toggle('hidden',!sv);
-    $('#resume').checked=!!(sv&&sv.gname===name);
-    if(sv) $('#resumeLabel').textContent=`Resume saved game vs ${sv.names[1]} (${sv.scores[0]}–${sv.scores[1]})`;
-    relayStart(gn,true);
-    if(live){ V=makeView(0); onView(); toast('Game reopened. Waiting for your friend to rejoin.'); }
-    else { V=null; show('waitScreen'); setWait('Connecting to relay servers…'); }
-  } else {
-    V=null; $('#resumeRow').classList.add('hidden');
-    relayStart(gn,false);
-    show('waitScreen'); setWait('Connecting to relay servers…');
-  }
-  relayStatus(Date.now(),0);
+/* ===== home list and game start ===== */
+const ADJ=['soggy','wobbly','grumpy','sneaky','fuzzy','spicy','cranky','giggly','dizzy','crispy','squishy','bouncy','sleepy','mighty','frosty','clumsy','sassy','zesty','jazzy','wiggly','funky','dapper','lumpy','snazzy','goofy','plucky','rowdy','peppy','quirky','loopy'];
+const NOUN=['waffle','pickle','penguin','noodle','walrus','muffin','llama','badger','taco','potato','yeti','goblin','pretzel','otter','moose','banana','wizard','narwhal','biscuit','toad','kazoo','hamster','nugget','platypus','turnip','gecko','burrito','pigeon','donut','sloth'];
+function sillyName(){ const a=new Uint32Array(3); crypto.getRandomValues(a); return `${ADJ[a[0]%ADJ.length]}-${NOUN[a[1]%NOUN.length]}-${100+a[2]%900}`; }
+
+let homeSig='';
+function renderHome(force){
+  if(!force&&ACTIVE) return;
+  if(CUR) ctxSave(CUR);
+  const now=Date.now();
+  const rows=SESS.slice().sort((a,b)=>((a.over?1:0)-(b.over?1:0))||((b.myTurn?1:0)-(a.myTurn?1:0))||(b.ts-a.ts));
+  const html=rows.map(s=>{
+    const ups=s.R?s.R.links.filter(L=>L.up).length:0;
+    const online=!!(ups&&s.connected&&s.lastPeerRx&&now-s.lastPeerRx<25000);
+    let title, pill, turn=false;
+    if(s.opp){ title=`vs ${esc(s.opp)}${s.scores?` · ${s.scores[0]}–${s.scores[1]}`:''}`;
+      if(s.over) pill=s.res||'Finished'; else if(s.myTurn){ pill='Your turn'; turn=true; } else pill='Their turn'; }
+    else { title=s.isHost?'Waiting for a friend':'Looking for the host'; pill=s.isHost?'Not joined yet':'Not found yet'; }
+    const net=!ups?'no connection':(online?'friend online':'friend offline');
+    return `<div class="g${turn?' turn':''}" data-id="${esc(s.id)}"><div class="m"><div class="t">${title}</div>`+
+      `<div class="u"><b>${esc(s.gn)}</b> · you ${s.isHost?'host':'joined'}</div><div class="u"><span class="dot${online?' on':''}"></span>${net}</div></div>`+
+      `<span class="p">${esc(pill)}</span><button class="x" data-del="${esc(s.id)}" aria-label="Delete game">✕</button></div>`;
+  }).join('')||'<p class="small">No games yet. Start one or join a friend\'s game below.</p>';
+  if(!force&&html===homeSig) return; homeSig=html; $('#gamesList').innerHTML=html;
 }
-function hostPeer(){ try{ startOnline(true); }catch(e){ show('waitScreen'); setWait('Host failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('host: '+(e&&e.stack||e)); } }
-function joinPeer(){ try{ startOnline(false); }catch(e){ show('waitScreen'); setWait('Join failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('join: '+(e&&e.stack||e)); } }
-$('#btnHost').onclick=hostPeer;
-$('#btnJoin').onclick=joinPeer;
+function makeSess(gn,asHost){
+  const id=slug(gn);
+  const s=newSess({id,gn:id,isHost:asHost,ts:Date.now()}); SESS.push(s);
+  inSess(s,()=>{ relayStart(); });
+  saveSess(s); openSession(s); return s;
+}
+function openSession(s){
+  ACTIVE=s; enter(s); BG=false;
+  pending.clear(); rackOrder=[]; selected=null; overShown=false; closeModal();
+  $('#waitTitle').textContent=(isHost?'Hosting':'Joining')+' · '+VERSION;
+  $('#waitCopy').classList.toggle('hidden',!isHost);
+  if(isHost&&G) V=makeView(0);
+  if(V) onView(); else { show('waitScreen'); setWait('Connecting to relay servers…'); }
+  relayKick(false); assignPiping(); relayStatus(Date.now(),upCount());
+}
+function goHome(){
+  ACTIVE=null; BG=false; closeModal(); $('#net').classList.add('hidden'); pending.clear(); selected=null;
+  show('lobby'); renderHome(true); updateTitle();
+}
+function hostNew(){
+  try{
+    if(SESS.length>=MAX_GAMES) return toast(`${MAX_GAMES} games is the limit. Delete a finished game first.`);
+    getName(); let gn; do{ gn=sillyName(); }while(SESS.some(x=>x.id===slug(gn)));
+    makeSess(gn,true);
+  }catch(e){ show('waitScreen'); setWait('Host failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('host: '+(e&&e.stack||e)); }
+}
+function joinGame(){
+  try{
+    const gn=$('#gameName').value.trim(), id=slug(gn);
+    if(!id) return toast('Type the host\'s game name.');
+    getName();
+    const ex=SESS.find(x=>x.id===id);
+    if(ex){ $('#gameName').value=''; if(ex.isHost) toast('That is a game you host. Opening it.'); return openSession(ex); }
+    if(SESS.length>=MAX_GAMES) return toast(`${MAX_GAMES} games is the limit. Delete a finished game first.`);
+    $('#gameName').value='';
+    makeSess(gn,false);
+  }catch(e){ show('waitScreen'); setWait('Join failed: '+(e&&e.message||e),true); if(window.__diag) window.__diag('join: '+(e&&e.stack||e)); }
+}
+$('#btnHost').onclick=hostNew;
+$('#btnJoin').onclick=joinGame;
+$('#gameName').addEventListener('keydown',e=>{ if(e.key==='Enter') joinGame(); });
+$('#gamesList').onclick=e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){ const s=SESS.find(x=>x.id===d.dataset.del); if(s&&confirm(`Delete game "${s.gn}"${s.opp?' with '+s.opp:''}? It is removed from this phone only.`)) deleteSess(s); return; }
+  const g=e.target.closest('.g'); if(g){ const s=SESS.find(x=>x.id===g.dataset.id); if(s) openSession(s); }
+};
 $('#diagCopy').onclick=()=>copyText(diagText());
-$('#waitCancel').onclick=()=>{ closeNet(); V=null; show('lobby'); };
+$('#waitCopy').onclick=()=>{ copyText(curGame); };
+$('#waitCancel').onclick=goHome;
+$('#homeBtn').onclick=goHome;
 
 /* ---- lobby ---- */
 function getName(){ const n=($('#name').value||'').trim().slice(0,14)||'Player'; myName=n; try{localStorage.setItem('wordlink_name',n);}catch(e){} return n; }
@@ -810,7 +1002,7 @@ function connectHints(el){
   connectTimer=setTimeout(()=>{ if(!connected){ el.className='status err'; el.textContent='Not connected yet. Check: both devices on the same WiFi (not guest network), VPN off, router client isolation off. Then restart from step 1.'; } },20000);
 }
 $('#btnHostManual').onclick=async()=>{
-  mode='manual'; curGame=''; getName(); show('hostScreen');
+  mode='manual'; getName(); show('hostScreen');
   $('#offerOut').value=''; $('#answerIn').value=''; $('#hostStatus').textContent='Generating invite code…'; $('#hostStatus').className='status';
   try{ $('#offerOut').value=await hostStart(); $('#hostStatus').textContent=''; }
   catch(e){ $('#hostStatus').className='status err'; $('#hostStatus').textContent='Failed: '+e.message; }
@@ -823,7 +1015,7 @@ $('#btnConnect').onclick=async()=>{
   try{ await hostAccept($('#answerIn').value); connectHints(st); }
   catch(e){ st.className='status err'; st.textContent=e.message; }
 };
-$('#btnJoinManual').onclick=()=>{ mode='manual'; curGame=''; getName(); show('joinScreen'); $('#offerIn').value=''; $('#answerOut').value=''; $('#joinStatus').textContent=''; };
+$('#btnJoinManual').onclick=()=>{ mode='manual'; getName(); show('joinScreen'); $('#offerIn').value=''; $('#answerOut').value=''; $('#joinStatus').textContent=''; };
 $('#backJoin').onclick=()=>{ if(!connected) closeNet(); show(V?'game':'lobby'); };
 $('#btnMakeAnswer').onclick=async()=>{
   const st=$('#joinStatus'); st.className='status'; st.textContent='Creating reply code…';
@@ -861,6 +1053,8 @@ function syncOrder(){
   for(const id of ids) if(!rackOrder.includes(id)) rackOrder.push(id);
 }
 function onView(){
+  if(CUR){ summarize(); saveSess(CUR); }
+  if(BG) return;
   syncOrder();
   for(const [id,p] of [...pending]) if(!V.rack.some(t=>t.id===id)||V.board[p.r][p.c]) pending.delete(id);
   if(selected!=null&&(!V.rack.some(t=>t.id===selected)||pending.has(selected))) selected=null;
@@ -873,7 +1067,7 @@ function currentPlaced(){
   return out;
 }
 function render(){
-  if(!V) return;
+  if(!V||BG) return;
   const me=V.you, opp=1-me, myTurn=V.turn===me&&!V.over;
   // scores
   for(const [i,pl] of [[0,me],[1,opp]]){
@@ -1029,14 +1223,16 @@ $('#menuBtn').onclick=()=>{
   openModal(`<h3>Menu</h3><p class="small">WordLink ${VERSION}${R?` · game "${esc(R.gn)}"`:''}</p>
     <div class="row"><button id="mReconn">Reconnect</button><button class="ghost" id="mDiag">Diagnostics</button></div>
     ${isHost?'<div class="row"><button class="ghost" id="mNew">Start a new game</button></div>':''}
-    <div class="row"><button class="ghost" id="mLeave">Leave game</button><button class="ghost" id="mClose2">Close</button></div>`);
+    <div class="row"><button class="ghost" id="mHome">Back to games</button><button class="ghost" id="mDel">Delete this game</button></div>
+    <div class="row"><button class="ghost" id="mClose2">Close</button></div>`);
   $('#mReconn').onclick=()=>{ closeModal(); reconnect(); };
   $('#mDiag').onclick=()=>{
     openModal(`<h3>Diagnostics</h3><pre style="text-align:left;white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text">${esc(diagText())}</pre><div class="row"><button id="mCopy">Copy</button><button class="ghost" id="mClose3">Close</button></div>`);
     $('#mCopy').onclick=()=>copyText(diagText()); $('#mClose3').onclick=closeModal;
   };
   const nb=$('#mNew'); if(nb) nb.onclick=()=>{ if(confirm('Start a new game? The current game ends.')){ closeModal(); overShown=false; startRematch(); } };
-  $('#mLeave').onclick=()=>{ if(confirm('Leave? The host can resume a saved game later.')) location.reload(); };
+  $('#mHome').onclick=()=>{ goHome(); };
+  $('#mDel').onclick=()=>{ if(confirm('Delete this game from this phone? Your friend keeps their copy.')){ const s=ACTIVE; goHome(); if(s) deleteSess(s); } };
   $('#mClose2').onclick=closeModal;
 };
 
@@ -1051,7 +1247,12 @@ $('#menuBtn').onclick=()=>{
   if(miss.length) $('#compat').textContent='Browser check: '+miss.join('; ')+'. Open this page in Safari or Chrome.';
 })();
 $('#verLabel').textContent=VERSION;
-try{ $('#name').value=localStorage.getItem('wordlink_name')||''; $('#gameName').value=localStorage.getItem('wordlink_game')||''; }catch(e){}
+try{ $('#name').value=localStorage.getItem('wordlink_name')||''; }catch(e){}
+const nameNow=()=>{ myName=($('#name').value||'').trim().slice(0,14)||'Player'; };
+nameNow(); $('#name').addEventListener('input',nameNow);
+loadSessions();
+for(const s of SESS) inSess(s,()=>{ relayStart(); });
+renderHome(true); updateTitle();
 loadDict().then(ok=>{ const el=$('#dictStatus'); if(ok){ el.textContent=`Dictionary ready (${DICT.size.toLocaleString()} words).`; } else { el.textContent='Dictionary failed to load. Word checking is OFF.'; el.className='small err'; } });
 /* tells you when a newer build of this page is on the server (so both phones can match versions) */
 let lastUpdCheck=0;
@@ -1069,9 +1270,9 @@ async function checkUpdate(){
   }catch(e){}
 }
 checkUpdate();
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(R){ dlog('page visible again'); relayKick(false); } checkUpdate(); } });
-window.addEventListener('online',()=>{ if(R){ dlog('network back online'); relayKick(false); } });
-window.addEventListener('pageshow',e=>{ if(e.persisted&&R){ dlog('page restored'); relayKick(false); } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ if(SESS.length){ dlog('page visible again',''); kickAll(false); } checkUpdate(); } });
+window.addEventListener('online',()=>{ if(SESS.length){ dlog('network back online',''); kickAll(false); } });
+window.addEventListener('pageshow',e=>{ if(e.persisted&&SESS.length){ dlog('page restored',''); kickAll(false); } });
 </script>
 </body>
 </html>
