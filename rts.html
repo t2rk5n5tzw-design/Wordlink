@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="3">
+<meta name="rts-build" content="4">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -34,6 +34,8 @@ button.on{border-color:#fff;background:#1b4458}
 #top .ttl{flex:1;min-width:0;pointer-events:none;text-align:center;display:flex;flex-direction:column;justify-content:center;line-height:1.15;overflow:hidden;text-shadow:0 1px 3px #000,0 0 6px #000}
 #top .ttl b{font-size:11px;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top .ttl i{font-style:normal;font-size:10px;color:#b9cbd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bMusic.off{opacity:.45;text-decoration:line-through}
+#top #bSpeed,#top #bMusic{min-width:34px}
 #bMenu{display:flex;align-items:center;gap:6px;font-weight:600}
 #bMenu .pi{display:inline-block;width:9px;height:11px;border-left:3px solid var(--tx);border-right:3px solid var(--tx)}
 @media (max-width:700px){.res{padding:0 6px;gap:3px}#top{gap:4px}#top button{padding:0 7px}}
@@ -102,6 +104,17 @@ button.on{border-color:#fff;background:#1b4458}
 .card .row.seg button{height:34px}
 .card #bResume{height:auto;min-height:42px;padding:5px 8px;line-height:1.2}
 .card .warn{color:var(--warn);margin:2px 0;font-size:12px}
+.card.one{grid-template-columns:1fr}
+.card .pts{color:var(--good);margin:4px 0;font-size:12px}
+.pk{display:block;width:100%;text-align:left;padding:6px 9px;margin:4px 0;font-size:12px;line-height:1.25}
+.pk b{display:block;font-size:13px}
+.pk.on,.tn.on{border-color:var(--good);background:#12382a}
+.dim{opacity:.5}
+#treeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.tn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:5px 7px;margin-bottom:6px;text-align:left;min-height:56px}
+.tn span{font-size:11px;color:#c5d6dc}
+.tn i{font-style:normal;font-size:10px;color:var(--warn)}
+.tn.on i{color:var(--good)}
 .card button.pri{background:#17506b;border-color:var(--ac)}
 .card ul{margin:0;padding-left:16px;color:#c5d6dc;font-size:12px}
 .card li{margin:3px 0}
@@ -123,10 +136,11 @@ button.on{border-color:#fff;background:#1b4458}
     <span class="res ore"><i>◆</i><b id="rOre">0</b></span>
     <span class="res flux"><i>●</i><b id="rFlux">0</b></span>
     <span class="res sup" id="supBox"><i>Supply</i><b id="rSup">0/0</b></span>
-    <span class="res wrk"><i>Workers</i><b id="rWrk">0</b></span>
+    <span class="res wrk"><i id="wLab">Workers</i><b id="rWrk">0</b></span>
     <span class="ttl"><b id="ttlA"></b><i id="ttlB"></i></span>
     <span class="res"><b id="clock">0:00</b></span>
     <button id="bSpeed" aria-label="Game speed">1x</button>
+    <button id="bMusic" aria-label="Music on or off">♪</button>
     <button id="bMenu" aria-label="Pause"><span class="pi"></span>Pause</button>
   </div>
   <div id="squads"></div>
@@ -150,9 +164,11 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v0.3 · you play the Builders</small></h1>
+      <h1>RTS Roguelite<small>working title · v0.4</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
+      <p id="runLine"></p>
+      <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
       <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
       <div class="row" id="diffRow"><span class="lab">New battle</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
       <p id="newWarn" class="warn hidden"></p>
@@ -167,7 +183,8 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>Army</b>: tap squad 1, 2 or 3 (or ALL), then tap the map to move there. Tap an enemy to attack it.</li>
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
         <li><b>Pause</b> is top right. The battle is saved and paused when you leave the app.</li>
-        <li>Bloom enemy: its buildings live on roots. Kill its Seeds and Heart and the rest withers.</li>
+        <li><b>Bloom</b>: no workers. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
+        <li>Win: pick 1 of 3 upgrades for the run. Lose: the run ends. Every battle earns skill points.</li>
       </ul>
     </div>
   </div>
@@ -201,9 +218,19 @@ button.on{border-color:#fff;background:#1b4458}
     <div>
       <h1 id="endTitle">Victory</h1>
       <p id="endSub"></p>
+      <div id="picks"></div>
       <div class="row"><button id="eNew" class="pri">New battle</button></div>
     </div>
     <div id="endStats"></div>
+  </div>
+</div>
+
+<div id="tree" class="screen hidden">
+  <div class="card one">
+    <h1>Skills<small id="treePts"></small></h1>
+    <div id="treeGrid"></div>
+    <p id="treeMsg" class="warn"></p>
+    <div class="row"><button id="tClose" class="pri">Done</button></div>
   </div>
 </div>
 
@@ -212,7 +239,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='0.3', BUILD=3;
+const VERSION='0.4', BUILD=4;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -293,6 +320,28 @@ const AI_LEVELS={
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'workshop',n:2,at:320}]}
 };
 
+// Run upgrades: pick 1 of 3 after every win; they last until the run ends with a defeat.
+// Fields add to the player's modifiers: inc income, dmg unit damage, hp unit HP, ts training speed, spd unit speed (all shares), ore starting ore, sup supply.
+const UPGRADES={
+  rich: {name:'Rich veins', text:'+20% ore and flux income',inc:0.2},
+  sharp:{name:'Sharp edge', text:'+15% damage for your units',dmg:0.15},
+  tough:{name:'Thick hides',text:'+20% HP for your units',hp:0.2},
+  quick:{name:'Fast lines', text:'Units are made 25% faster',ts:0.25},
+  stock:{name:'Stockpile',  text:'Start with 200 more ore',ore:200},
+  room: {name:'Deep bunkers',text:'+6 supply from the start',sup:6}
+};
+// Permanent skills, bought with skill points (2 per win, 1 per defeat). need = the skill that must be owned first.
+const TREE={
+  e1:{path:'Economy', name:'Prospector',  text:'+10% income',cost:2,inc:0.1},
+  e2:{path:'Economy', name:'Head start',  text:'+100 starting ore',cost:4,need:'e1',ore:100},
+  a1:{path:'Arsenal', name:'Hard rounds', text:'+10% unit damage',cost:2,dmg:0.1},
+  a2:{path:'Arsenal', name:'Plating',     text:'+10% unit HP',cost:4,need:'a1',hp:0.1},
+  d1:{path:'Doctrine',name:'Drill',       text:'Units made 15% faster',cost:2,ts:0.15},
+  d2:{path:'Doctrine',name:'Logistics',   text:'+4 supply from the start',cost:4,need:'d1',sup:4},
+  c1:{path:'Command', name:'Forced march',text:'+10% unit speed',cost:2,spd:0.1},
+  c2:{path:'Command', name:'Veterans',    text:'+5% damage and HP',cost:4,need:'c1',dmg:0.05,hp:0.05}
+};
+
 /* ================= SIMULATION (no DOM; runs in the browser and in Node tests) =================
    State S is plain data. Entities refer to each other by id, so S can be saved as JSON.
    Fields that start with "_" plus byId/occ/solid/blk/wallOf/fx/events are caches and are rebuilt on load. */
@@ -322,7 +371,8 @@ function genTiles(seed){
   return t;
 }
 function mkPlayer(id,fac){ const home={}; for(const t of FACTIONS[fac].army) home[t]=1;   // home = the squad a new unit of that type joins
-  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,
+  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0},   // m = modifiers from run upgrades and skills
+   
     squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:home,
     stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
 function newState(opt){
@@ -330,6 +380,7 @@ function newState(opt){
   const S={v:3,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',battle:opt.battle||0,
     players:[mkPlayer(0,opt.fac0||'builders'),mkPlayer(1,opt.fac1||'builders')],ai:{},units:[],blds:[],res:[]};
   S.tiles=genTiles(seed); S.root=new Uint8Array(S.W*S.H); initCaches(S);
+  if(opt.mods0){ const p=S.players[0]; Object.assign(p.m,opt.mods0); p.inc=p.m.inc; p.ore+=p.m.ore; }
   for(let side=0;side<2;side++) for(const st of SITES){
     for(const o of ORE_OFF){ const x=st.hub[0]+o[0], y=st.hub[1]+o[1]; addRes(S,'ore',side?S.W-1-x:x,y); }
     addRes(S,'vent',side?S.W-2-st.vent[0]:st.vent[0],st.vent[1]);
@@ -362,6 +413,7 @@ function loadState(str){
   if(S.v===2){   // a battle saved by version 0.2: Builders on both sides, no roots
     S.v=3; S.battle=S.battle||0; for(const p of S.players){ p.fac='builders'; p.tapped=0; p.touched=0; p.feed=0; }
     for(const b of S.blds){ b.rep=0; b.off=0; b.nr=0; } for(const r of S.res) r.tap=0; }
+  for(const p of S.players) if(!p.m) p.m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0};
   S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); initCaches(S); return S;
 }
 
@@ -380,7 +432,7 @@ function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
   if(d.onVent){ const v=ventAt(S,tx,ty); e.vent=v.id; v.ref=e.id; }
   S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
-  const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
+  const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp*S.players[pid].m.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
     job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0};
   S.units.push(e); S.byId.set(e.id,e); if(!d.worker) joinSquad(S,e); return e; }
 function rectDist(e,x,y){ const dx=Math.max(e.tx-x,0,x-(e.tx+e.w)), dy=Math.max(e.ty-y,0,y-(e.ty+e.h)); return Math.hypot(dx,dy); }
@@ -553,9 +605,9 @@ function acquire(S,owner,x,y,R){   // nearest enemy unit in range, else nearest 
 }
 function fire(S,src,d,t){
   S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:0.12,o:src.owner,b:d.splash||0}); if(S.fx.length>300) S.fx.splice(0,100);
-  const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1; src.fx=dx/l; src.fy=dy/l;
-  if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k),src.owner); }); }
-  damage(S,t,dmgVs(d,t),src.owner);
+  const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1, km=S.players[src.owner].m.dmg; src.fx=dx/l; src.fy=dy/l;
+  if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k)*km,src.owner); }); }
+  damage(S,t,dmgVs(d,t)*km,src.owner);
 }
 function damage(S,e,amt,by){
   if(e.dead) return; e.hp-=amt; e.hit=S.tick;
@@ -576,7 +628,7 @@ function checkOver(S){   // a side is beaten when it has no buildings left; wall
   if(!a||!b){ S.over={winner:a?0:1,tick:S.tick}; S.events.push({t:'over',winner:S.over.winner}); } }
 function tickFighter(S,u,d){
   if(u.cd>0) u.cd-=DT;
-  const o=u.o, acq=Math.max(d.range+ACQ_EXTRA,ACQ_MIN); let t=u.tgt?S.byId.get(u.tgt):null;
+  const o=u.o, acq=Math.max(d.range+ACQ_EXTRA,ACQ_MIN), spd=d.speed*S.players[u.owner].m.spd; let t=u.tgt?S.byId.get(u.tgt):null;
   if(t&&t.dead) t=null;
   if(o.t==='move') t=null;
   else {
@@ -590,10 +642,10 @@ function tickFighter(S,u,d){
   u.tgt=t?t.id:0;
   if(t){
     if(entDist(u.x,u.y,t)<=d.range){ if(u.cd<=0){ fire(S,u,d,t); u.cd=d.cd; if(d.burst) kill(S,u,-1); } }
-    else if(o.t!=='hold') chase(S,u,t,d.speed,d.range<1.5);
+    else if(o.t!=='hold') chase(S,u,t,spd,d.range<1.5);
     return; }
-  if(o.t==='amove'||o.t==='move'){ if(travel(S,u,o,d.speed,o.t==='amove'?d.range:0)) u.o={t:'idle',x:u.x,y:u.y}; }
-  else if(o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,d.speed,0)){ o.x=u.x; o.y=u.y; } }
+  if(o.t==='amove'||o.t==='move'){ if(travel(S,u,o,spd,o.t==='amove'?d.range:0)) u.o={t:'idle',x:u.x,y:u.y}; }
+  else if(o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,spd,0)){ o.x=u.x; o.y=u.y; } }
 }
 function tickTurret(S,b,d){
   if(b.cd>0) b.cd-=DT; let t=b.tgt?S.byId.get(b.tgt):null;
@@ -785,7 +837,7 @@ function tickBld(S,b){
   if(b.off){ b.stall=2; return; }                 // a Bloom building off its roots hatches nothing
   const it=b.q[0], ud=UNITS[it.u], need=usup(ud);
   if(!it.s){ if(p.supUsed+need<=p.supCap){ it.s=1; p.supUsed+=need; b.stall=0; } else { b.stall=1; if(S.tick%200===0) S.events.push({t:'supply',pid:b.owner}); return; } }
-  it.t-=DT; if(it.t<=0){ b.q.shift(); for(let i=0;i<(ud.batch||1);i++) spawnUnit(S,b,it.u); }
+  it.t-=DT*p.m.ts; if(it.t<=0){ b.q.shift(); for(let i=0;i<(ud.batch||1);i++) spawnUnit(S,b,it.u); }
 }
 function growBld(S,b){   // Bloom buildings build themselves, as long as they stand on roots
   const d=BUILDINGS[b.type]; if(!d.grow||b.off) return;
@@ -805,7 +857,7 @@ function recalcSupply(S){
   for(const p of S.players){ p.supUsed=0; p.supCap=0; p.nWorkers=0; p.armySup=0; }
   for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else p.armySup+=d.sup; }
   for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built) p.supCap+=BUILDINGS[b.type].supply||0; if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
-  for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap);
+  for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap+p.m.sup);
 }
 
 /* ---------- one step of the game: 1/20 s ---------- */
@@ -958,6 +1010,39 @@ function aiTactics(S,pid,A,L,p,t){
   }
 }
 
+/* ================= MUSIC: a small 8-bit style loop made with the Web Audio API (no audio files) ================= */
+const Music=(function(){
+  let ctx=null, out=null, timer=0, step=0, nextT=0, on=false, noise=null;
+  const BPM=126, ST=60/BPM/4, f=n=>440*Math.pow(2,(n-69)/12);              // n = MIDI note number; ST = one sixteenth note
+  // 16 bars. Chords: Am Am F G Am Am F E, then C G Am Em F C Dm E.
+  const ROOT=[45,45,41,43,45,45,41,40, 48,43,45,40,41,48,38,40], THIRD=[3,3,4,4,3,3,4,4, 4,4,3,3,4,4,3,4];
+  const LEAD=[   // melody: [step in the bar, note, length in steps]
+    [[0,69,3],[4,72,2],[6,76,2],[8,74,2],[10,72,2],[12,69,4]], [[0,76,3],[4,74,2],[6,72,2],[8,71,3],[12,72,2],[14,71,2]],
+    [[0,69,3],[4,72,2],[6,77,4],[10,76,2],[12,72,4]], [[0,71,3],[4,74,2],[6,79,4],[10,77,2],[12,74,4]],
+    [[0,76,2],[2,76,2],[4,81,4],[8,79,2],[10,76,2],[12,72,4]], [[0,74,2],[2,76,2],[4,72,4],[8,69,4],[12,64,2],[14,69,2]],
+    [[0,72,4],[4,69,2],[6,65,2],[8,69,2],[10,72,2],[12,77,4]], [[0,76,4],[4,68,2],[6,71,2],[8,76,4],[12,74,2],[14,71,2]],
+    [[0,79,2],[2,76,2],[4,72,2],[6,76,2],[8,79,4],[12,76,2],[14,79,2]], [[0,74,2],[2,71,2],[4,67,2],[6,71,2],[8,74,4],[12,79,4]],
+    [[0,81,3],[4,79,2],[6,76,2],[8,72,2],[10,76,2],[12,69,4]], [[0,71,2],[2,76,2],[4,79,4],[8,76,2],[10,71,2],[12,76,4]],
+    [[0,77,2],[2,81,2],[4,77,2],[6,72,2],[8,69,2],[10,72,2],[12,77,4]], [[0,76,2],[2,79,2],[4,76,2],[6,72,2],[8,67,2],[10,72,2],[12,76,4]],
+    [[0,74,2],[2,77,2],[4,81,4],[8,79,2],[10,77,2],[12,74,4]], [[0,76,2],[2,80,2],[4,83,4],[8,80,2],[10,76,2],[12,71,2],[14,76,2]] ];
+  function tone(type,freq,t,dur,vol){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.setValueAtTime(vol,t+dur*0.6); g.gain.linearRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(out); o.start(t); o.stop(t+dur+0.02); }
+  function hit(t,dur,vol,hp){ const s=ctx.createBufferSource(), g=ctx.createGain(), fl=ctx.createBiquadFilter(); s.buffer=noise; fl.type='highpass'; fl.frequency.value=hp; g.gain.setValueAtTime(vol,t); g.gain.linearRampToValueAtTime(0.0001,t+dur); s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t+dur+0.02); }
+  function sched(i,t){ const bar=Math.floor(i/16)%16, s=i%16, r=ROOT[bar], B=bar>=8;
+    if(s%2===0) tone('triangle',f(s%8===4?r+12:(s===14?r+7:r)),t,ST*1.8,0.22);                                  // bass, in eighth notes
+    if(B||s%2===0) tone('square',f(r+12+[0,THIRD[bar],7,12][(B?s:s>>1)%4]),t,ST*0.9,0.035);                      // chord notes
+    for(const n of LEAD[bar]) if(n[0]===s) tone('square',f(n[1]),t,ST*n[2]*0.95,0.07);                           // melody
+    if(s%8===0) tone('sine',55,t,0.12,0.3); if(s%8===4) hit(t,0.09,0.12,1500); if(B&&s%2===1) hit(t,0.03,0.04,6000); }   // drums
+  function tick(){ if(!ctx||ctx.state!=='running') return; if(nextT<ctx.currentTime) nextT=ctx.currentTime+0.05; while(nextT<ctx.currentTime+0.3){ sched(step,nextT); step++; nextT+=ST; } }
+  function start(){   // must be called from a tap at least once: phones only allow sound after a touch
+    if(!on) return;
+    try{ if(!ctx){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; ctx=new AC(); out=ctx.createGain(); out.gain.value=0.5; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5200; out.connect(lp); lp.connect(ctx.destination);
+        noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.2),ctx.sampleRate); const d=noise.getChannelData(0); let x=12345; for(let i=0;i<d.length;i++){ x=(x*1103515245+12345)&0x7fffffff; d[i]=x/0x3fffffff-1; } }
+      if(ctx.state!=='running') ctx.resume(); if(!timer) timer=setInterval(tick,60); }catch(e){}
+  }
+  function stop(){ if(timer){ clearInterval(timer); timer=0; } if(ctx&&ctx.state==='running'){ try{ ctx.suspend(); }catch(e){} } }
+  return {start:start,stop:stop,set:function(v){ on=!!v; if(on) start(); else stop(); },isOn:function(){ return on; },info:function(){ return {on:on,state:ctx?ctx.state:'none',step:step,timer:!!timer}; }};
+})();
+
 /* ================= UI: canvas drawing, touch input, HUD. The player is always player 0. ================= */
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d'), mini=$('mini'), mctx=mini.getContext('2d');
@@ -968,9 +1053,13 @@ const TCOL=[{worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff'
   {worker:'#e2bdb5',trooper:'#ff8a75',lancer:'#ffb547',rover:'#ff6fb0',tank:'#d9352c',mite:'#ff8a75',spitter:'#ffb547',burster:'#ff6fb0',behemoth:'#d9352c'}];
 const ROOTCOL=[['rgba(46,150,110,.5)','rgba(120,235,175,.55)','#2e966e'],['rgba(170,60,105,.5)','rgba(245,130,170,.55)','#aa3c69']];   // roots: fill, vein, minimap
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1;
-let prefs={n:0,won:0,lost:0,enemy:'builders'};
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:{wins:0,ups:[]},pts:0,tree:{},music:true};   // run = the current string of wins and its upgrades; tree = skills owned
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
-if(!FACTIONS[prefs.enemy]) prefs.enemy='builders';
+if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!prefs.run||!Array.isArray(prefs.run.ups)) prefs.run={wins:0,ups:[]}; if(!prefs.tree) prefs.tree={};
+function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
+  const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
+  for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
+}
 function savePrefs(){ try{ localStorage.setItem(PREF_KEY,JSON.stringify(prefs)); }catch(e){} }
 const cam={x:11,y:21.5,z:26};
 const ui={sel:new Set(),selAll:false,mode:'move',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0,ended:false};
@@ -1071,6 +1160,10 @@ function unitIcon(t){   // the same shape and colour as on the map, for the Trai
   if(t==='worker') s='<circle cx="9" cy="9" r="5" fill="'+c+'" stroke="'+o+'"/><circle cx="9" cy="9" r="2.2" fill="'+COL[0].d+'"/>';
   else if(t==='trooper') s='<circle cx="8" cy="9" r="6" fill="'+c+'" stroke="'+o+'"/><line x1="9" y1="9" x2="17" y2="9" stroke="'+o+'" stroke-width="2"/>';
   else if(t==='lancer') s='<path d="M17 9 L2.5 16 L2.5 2 Z" fill="'+c+'" stroke="'+o+'"/><line x1="5" y1="9" x2="13" y2="9" stroke="#fff" stroke-width="1.5"/>';
+  else if(t==='mite') s='<path d="M17 9 L9 14 L2 9 L9 4 Z" fill="'+c+'" stroke="'+o+'"/>';
+  else if(t==='spitter') s='<path d="M6 13 L0.5 9 L6 5 Z" fill="'+c+'" stroke="'+o+'"/><circle cx="10" cy="9" r="5.5" fill="'+c+'" stroke="'+o+'"/><circle cx="12.5" cy="9" r="1.8" fill="#fff"/>';
+  else if(t==='burster') s='<circle cx="9" cy="9" r="6" fill="'+c+'" stroke="'+o+'"/><circle cx="9" cy="9" r="3" fill="none" stroke="#fff" stroke-width="1.4"/>';
+  else if(t==='behemoth') s='<path d="M15 9 L12 14.2 L6 14.2 L3 9 L6 3.8 L12 3.8 Z" fill="'+c+'" stroke="'+o+'"/><circle cx="8.5" cy="9" r="2" fill="'+COL[0].s+'"/><path d="M12 6.5 L17 7.5 M12 11.5 L17 10.5" stroke="'+COL[0].s+'" stroke-width="1.5"/>';
   else if(t==='rover') s='<rect x="1.5" y="4" width="15" height="10" rx="3" fill="'+c+'" stroke="'+o+'"/><rect x="10" y="6" width="3" height="6" fill="#fff"/>';
   else s='<rect x="1.5" y="2" width="14" height="14" fill="'+c+'" stroke="'+o+'"/><circle cx="8.5" cy="9" r="3.6" fill="'+COL[0].s+'"/><line x1="8.5" y1="9" x2="18" y2="9" stroke="'+o+'" stroke-width="2.4"/>';
   return '<svg class="ic" viewBox="0 0 18 18" width="22" height="22">'+s+'</svg>';
@@ -1095,7 +1188,7 @@ function drawGhost(){
   ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=0.03; ctx.beginPath(); for(let x=x0;x<=x1;x++){ ctx.moveTo(x,y0); ctx.lineTo(x,y1); } for(let y=y0;y<=y1;y++){ ctx.moveTo(x0,y); ctx.lineTo(x1,y); } ctx.stroke();
   ctx.lineWidth=0.08;
   for(const c of cells){ const ok=g.line?canPlace(S,g.type,c[0],c[1],0):g.ok; ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
-  if(d.range){ ctx.globalAlpha=0.45; ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,d.range,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }
+  const ring=d.range||d.root; if(ring&&!g.line){ ctx.globalAlpha=0.45; ctx.strokeStyle=d.root?'#7dffa8':'#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,ring,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }   // turret range, or how far a Seed's roots will spread
 }
 function render(alpha){
   const cw=cv.width, ch=cv.height, sc=cam.z*DPR, ox=cw/2-cam.x*sc, oy=ch/2-cam.y*sc;
@@ -1181,7 +1274,7 @@ function costHtml(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span
 function toast(m){ const t=$('toast'); t.textContent=m||''; t.classList.toggle('show',!!m); clearTimeout(ui.toastT); if(m) ui.toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 function hudRefresh(){
   if(!S) return; const p=S.players[0];
-  setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); setTxt('rWrk',p.nWorkers); setTxt('clock',fmtTime(S.tick/TICK_RATE));
+  setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); if(p.fac==='bloom'){ setTxt('wLab','Crystals'); setTxt('rWrk',p.tapped+'/'+p.touched); } else { setTxt('wLab','Workers'); setTxt('rWrk',p.nWorkers); } setTxt('clock',fmtTime(S.tick/TICK_RATE));
   $('supBox').classList.toggle('warn',p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=1);
   renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo();
   $('tRally').classList.toggle('on',ui.rally); $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
@@ -1242,9 +1335,9 @@ function matchNote(t){   // "Beats / Loses to" against the units of the race you
 function renderPanel(rebuild){
   const p=S.players[0], box=$('panel');
   if(rebuild){ let h='';
-    if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.supply?' · +'+d.supply+' supply':'')+(d.wall?' each':'')+'</span><span class="rq"></span></button>'; } }
+    if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.tag?' · '+d.tag:'')+'</span><span class="rq"></span></button>'; } }
     else { for(const t of FACTIONS[p.fac].units){ const d=UNITS[t], L=unitLines(t);
-      h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+d.sup+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
+      h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+(d.batch>1?' ×'+d.batch:'')+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+usup(d)+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
         (d.worker?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
     box.innerHTML=h; }
   const queued={}; for(const b of S.blds) if(b.owner===0&&!b.dead) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+1;
@@ -1287,7 +1380,7 @@ function updatePlace(){
   if(g.line){ g.good=g.cells.filter(c=>canPlace(S,g.type,c[0],c[1],0)); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
     setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
   const can=canPlace(S,g.type,g.tx,g.ty,0), money=canAfford(p,d.cost); g.ok=can;
-  setTxt('placeMsg',d.name+': '+(!can?(d.onVent?'tap a free flux vent':'cannot build there, tap another spot'):(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
+  setTxt('placeMsg',d.name+': '+(!can?whyNoPlace(S,g.type,g.tx,g.ty,0)+'. Tap another spot':(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
   $('pOk').classList.toggle('dim',!(can&&money));
 }
 function cancelPlace(){ ui.place=null; $('place').classList.add('hidden'); }
@@ -1311,6 +1404,7 @@ function renderInfo(){
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
   setTxt('iSt',!b.built?(b.off?'No roots: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No roots: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No roots: withering':(d.range?'Range '+d.range+' tiles':(d.gate?'Your units pass':''))))));
+  if(mine&&b.built&&d.feed&&!b.q.length){ const p0=S.players[0]; setTxt('iSt','Roots touch '+p0.touched+' crystals, '+p0.tapped+' harvested'+(p0.touched>p0.tapped?'. Plant Seeds for more':'')); }
   if(mine&&b.built){ const r=refundOf(b); setTxt('iRep','Repair ◆'+Math.max(1,Math.ceil(repairCost(b)))); setTxt('iDemo','Remove (◆'+r[0]+(r[1]?' ●'+r[1]:'')+' back)'); }
   setTxt('iW',b.want+' workers');
 }
@@ -1336,7 +1430,7 @@ function handleEvents(){
   for(const e of S.events){
     if(e.t==='attack'&&e.pid===0){ ui.alert={x:e.x,y:e.y,t:performance.now()}; const el=$('alert'); el.classList.remove('hidden'); clearTimeout(ui.alertT); ui.alertT=setTimeout(()=>el.classList.add('hidden'),7000); }
     else if(e.t==='built'&&e.pid===0) toast(BUILDINGS[e.type].name+' ready');
-    else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a Depot.');
+    else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
     else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no roots':' destroyed'));
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
     else if(e.t==='over') showEnd();
@@ -1350,13 +1444,13 @@ function begin(){
   cam.z=26; if(core){ cam.x=core.x+3; cam.y=core.y; }
   ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
   for(const id of ['title','pause','end','panel','place','info','alert']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden');
-  setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine());      // the title strip: which battle this is
+  setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.start();      // the title strip: which battle this is
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
 function newBattle(diff){
   prefs.n++; savePrefs(); clearSave();
-  S=newState({seed:7,diff:diff,fac0:'builders',fac1:prefs.enemy,battle:prefs.n}); begin(); save();
-  toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. Tap Build to place a Depot.');
+  S=newState({seed:7,diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods()}); begin(); save();
+  toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build: plant a Seed on your roots, then a Nursery.':'Tap Build to place a Depot.'));
 }
 function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} ui.savedTick=S.tick; }
 function hasSave(){ try{ return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)); }catch(e){ return false; } }
@@ -1377,6 +1471,8 @@ function showTitle(){
   ui.savedBattle=T?(T.battle||1):0;
   for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&b.dataset.d==='normal');
   for(const b of $('enemyRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
+  for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
+  $('runLine').textContent='Run: '+prefs.run.wins+' win'+(prefs.run.wins===1?'':'s')+(prefs.run.ups.length?' · '+prefs.run.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet'); $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
 }
 function setPaused(v,kind){   // kind 'back' = paused because the app was left or the page was reloaded
@@ -1389,7 +1485,12 @@ function setPaused(v,kind){   // kind 'back' = paused because the app was left o
 function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
 function showEnd(){
   ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0];
-  if(win) prefs.won++; else prefs.lost++; savePrefs();
+  if(win) prefs.won++; else prefs.lost++;
+  let h=''; ui.picked=false;
+  if(win){ prefs.run.wins++; prefs.pts+=2; const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
+    h='<h2>Win '+prefs.run.wins+' of this run. Pick one upgrade:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+'<p class="pts">+2 skill points (you have '+prefs.pts+')</p>'; }
+  else { prefs.pts+=1; h='<p>Run over after '+prefs.run.wins+' win'+(prefs.run.wins===1?'':'s')+'. Run upgrades are gone. Skills stay.</p><p class="pts">+1 skill point (you have '+prefs.pts+')</p>'; prefs.run={wins:0,ups:[]}; }
+  $('picks').innerHTML=h; $('eNew').textContent=win?'Next battle':'New run'; savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
   $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
@@ -1401,13 +1502,29 @@ $('diffRow').addEventListener('click',e=>{
   newBattle(d);
 });
 $('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
+$('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.you=b.dataset.f; savePrefs(); for(const x of $('youRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.f===prefs.you); });
+$('picks').addEventListener('click',e=>{ const b=e.target.closest('.pk'); if(!b||ui.picked) return; ui.picked=true; prefs.run.ups.push(b.dataset.k); savePrefs(); for(const x of $('picks').querySelectorAll('.pk')) x.classList.toggle('dim',x!==b); b.classList.add('on'); });
+function renderTree(msg){
+  let h=''; for(const pa of ['Economy','Arsenal','Doctrine','Command']){ h+='<div class="tp"><h2>'+pa+'</h2>';
+    for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
+      h+='<button class="tn'+(own?' on':'')+(!own&&(lock||prefs.pts<n.cost)?' dim':'')+'" data-t="'+id+'"><b>'+n.name+'</b><span>'+n.text+'</span><i>'+(own?'Owned':(lock?'Needs '+TREE[n.need].name:n.cost+' points'))+'</i></button>'; }
+    h+='</div>'; }
+  $('treeGrid').innerHTML=h; $('treePts').textContent='Skill points: '+prefs.pts+'. A win gives 2, a defeat 1. Skills apply to new battles.'; $('treeMsg').textContent=msg||'';
+}
+$('bSkills').onclick=()=>{ renderTree(''); $('tree').classList.remove('hidden'); };
+$('tClose').onclick=()=>{ $('tree').classList.add('hidden'); showTitle(); };
+$('treeGrid').addEventListener('click',e=>{ const b=e.target.closest('.tn'); if(!b) return; const id=b.dataset.t, n=TREE[id];
+  if(prefs.tree[id]) return renderTree(n.name+' is already yours.'); if(n.need&&!prefs.tree[n.need]) return renderTree('Buy '+TREE[n.need].name+' first.'); if(prefs.pts<n.cost) return renderTree('Not enough points: '+n.name+' costs '+n.cost+'.');
+  prefs.pts-=n.cost; prefs.tree[id]=1; savePrefs(); renderTree(n.name+' bought.'); });
+$('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music); };
+document.addEventListener('pointerup',()=>{ if(prefs.music&&!document.hidden) Music.start(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
 $('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } const e=S.players[1].fac; $('pause').classList.add('hidden'); prefs.enemy=e; newBattle(S.diff); };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ save(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
+  if(document.hidden){ save(); Music.stop(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
   else if(autoPaused){ autoPaused=false; if(Date.now()-hiddenAt<2000){ paused=false; lastTs=performance.now(); acc=0; } else setPaused(true,'back'); }   // back after more than 2 s: stay paused and say which battle this is
 });
 window.addEventListener('pagehide',save);
@@ -1423,6 +1540,7 @@ function frame(ts){
 }
 try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version 0.1 cannot be read
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250));
+Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music);
 resize(); if(hasSave()) resume(true); else showTitle();   // after a reload, go straight back into the saved battle
 requestAnimationFrame(frame);
 
