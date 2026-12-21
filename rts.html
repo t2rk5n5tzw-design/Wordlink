@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="1">
+<meta name="rts-build" content="2">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -33,35 +33,49 @@ button.on{border-color:#fff;background:#1b4458}
 .res.warn{border-color:var(--warn)}.res.warn b{color:var(--warn)}
 #top .sp{flex:1;pointer-events:none}
 #top button{height:28px;min-width:40px;padding:0 9px}
-#squads{left:calc(var(--sl) + 6px);top:calc(var(--st) + 40px);bottom:calc(var(--sb) + 94px);width:68px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+#squads{left:calc(var(--sl) + 6px);top:calc(var(--st) + 40px);bottom:calc(var(--sb) + 94px);width:74px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 #squads::-webkit-scrollbar{display:none}
-.chip{height:38px;min-height:38px;display:flex;align-items:center;gap:6px;padding:0 7px 4px;position:relative;width:100%}
-.chip b{font-size:15px;font-variant-numeric:tabular-nums}
-.chip .g{width:23px;height:23px;border-radius:50%;background:#1d5f85;border:1px solid var(--ac);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;position:relative;flex:none}
-.chip.all .g{width:auto;padding:0 5px;border-radius:7px;font-size:11px}
-.chip .g i{position:absolute;right:-6px;top:-6px;font-size:9px;font-style:normal;background:#0b1114;border:1px solid var(--ln);border-radius:6px;padding:0 3px}
-.chip em{position:absolute;left:7px;right:7px;bottom:3px;height:3px;background:rgba(0,0,0,.55);border-radius:2px}
+.chip{height:40px;min-height:40px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:21px 11px;align-items:center;column-gap:6px;padding:2px 6px 6px;position:relative;width:100%;text-align:left}
+.chip *{pointer-events:none}
+.chip .g{width:21px;height:21px;border-radius:6px;background:#1d5f85;border:1px solid var(--ac);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.chip b{font-size:15px;font-variant-numeric:tabular-nums;line-height:1}
+.chip small{grid-column:1/3;font-size:9px;line-height:1;display:flex;gap:4px;font-weight:700;white-space:nowrap;overflow:hidden;min-height:9px}
+.chip small u{text-decoration:none}
+.chip.all{grid-template-rows:32px}
+.chip.all .g{width:auto;padding:0 5px;font-size:11px}
+.chip.empty{opacity:.45}
+.chip em{position:absolute;left:6px;right:6px;bottom:2px;height:3px;background:rgba(0,0,0,.55);border-radius:2px}
 .chip em s{display:block;height:100%;background:#6fe08a;border-radius:2px}
 #mini{left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + 6px);width:138px;height:80px;border:1px solid var(--ln);border-radius:6px;background:#0b1114;touch-action:none}
 #orders{right:calc(var(--sr) + 6px);top:calc(var(--st) + 40px);width:80px;display:flex;flex-direction:column;gap:4px}
-#orders button{height:34px}
+#orders button{height:32px}
 #orders .half{display:flex;gap:4px}
 #orders .half button{flex:1;font-size:11px}
 #tabs{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 6px);display:flex;gap:6px}
 #tabs button{width:64px;height:40px;font-weight:600}
-#panel{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 52px);width:316px;max-height:calc(100% - 96px);overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;touch-action:pan-y;z-index:5}
+#panel{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 52px);width:min(486px,calc(100% - 12px - var(--sl) - var(--sr)));max-height:calc(100% - 96px);overflow-y:auto;display:grid;gap:6px;padding:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;touch-action:pan-y;z-index:5}
+#panel.pb{grid-template-columns:repeat(3,1fr)}
+#panel.pt{grid-template-columns:1fr;gap:4px}
 .it{height:46px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 9px;text-align:left;width:100%;min-width:0}
+.it *{pointer-events:none}
 .it .nm{font-weight:600;white-space:nowrap}
 .it .nm i{font-style:normal;color:var(--good);font-weight:400}
 .it .cs{font-size:11px;color:var(--mu);white-space:nowrap}
 .it .rq{font-size:10px;color:var(--warn);white-space:nowrap}
 .it .rq:empty{display:none}
-.it.lock{opacity:.55}.it.lock .cs{display:none}
+.it.lock{opacity:.6}.it.lock .cs{display:none}
 .it.poor .co,.it.poor .cf{color:var(--bad)}
 .co{color:var(--ore)}.cf{color:var(--flux)}
 .tr{display:flex;gap:4px;min-width:0}
-.tr .it{flex:1}
-.rep{width:38px;height:46px;font-size:18px;flex:none}
+.tr .it{flex:1;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;height:42px;padding:0 8px}
+.tr .ic{flex:none}
+.tr .a{display:flex;flex-direction:column;width:98px;flex:none}
+.tr .st{display:flex;flex-direction:column;font-size:10px;line-height:1.22;color:#aebfc6;min-width:0;flex:1}
+.tr .st span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .st span:last-child{color:var(--tx)}
+.hm{width:44px;height:42px;font-size:11px;flex:none}
+.hm.sp{visibility:hidden}
+.rep{width:36px;height:42px;font-size:18px;flex:none}
 .rep.on{background:#1c5a3a;border-color:#4cd27a;color:#b9ffd2}
 #place,#info{left:calc(var(--sl) + 152px);right:calc(var(--sr) + 218px);bottom:calc(var(--sb) + 6px);min-height:40px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:4px 8px;text-align:center}
 #place button,#info button{height:30px;padding:0 10px}
@@ -108,11 +122,12 @@ button.on{border-color:#fff;background:#1b4458}
   <div id="squads"></div>
   <canvas id="mini"></canvas>
   <div id="orders" class="hidden">
-    <button data-o="amove" class="on">Attack</button>
-    <button data-o="move">Move</button>
+    <button data-o="move" class="on">Move</button>
+    <button data-o="amove">Attack</button>
     <button data-o="hold">Hold</button>
     <button data-o="retreat">Retreat</button>
-    <div class="half"><button data-o="split">Split</button><button data-o="merge">Merge</button></div>
+    <div class="half" id="xferH"><button data-x="h0"></button><button data-x="h1"></button></div>
+    <div class="half" id="xferA"><button data-x="a0"></button><button data-x="a1"></button></div>
   </div>
   <div id="panel" class="hidden"></div>
   <div id="tabs"><button id="tRally">Rally</button><button id="tBuild">Build</button><button id="tTrain">Train</button></div>
@@ -125,7 +140,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v0.1 · phase 1: one battle</small></h1>
+      <h1>RTS Roguelite<small>working title · v0.2 · one battle, Builders faction</small></h1>
       <p>Build a base, raise an army and destroy every enemy building.</p>
       <div class="row" id="diffRow"><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
       <div class="row"><button id="bResume" class="hidden">Resume saved battle</button></div>
@@ -134,10 +149,10 @@ button.on{border-color:#fff;background:#1b4458}
       <h2>How to play</h2>
       <ul>
         <li>Drag to move the view. Pinch to zoom. Tap the small map to jump.</li>
-        <li><b>Build</b>: pick a building, tap the map to position it, then Place.</li>
-        <li><b>Train</b>: tap a unit. The ∞ button keeps training it.</li>
+        <li><b>Build</b>: pick a building, tap the map, then Place. For walls and gates, tap the start, then the end.</li>
+        <li><b>Train</b>: tap a unit. ∞ keeps training it. Sq picks the squad its new units join.</li>
         <li>Workers gather and build on their own.</li>
-        <li>Army: tap a squad on the left (or ALL), then tap the map to attack there.</li>
+        <li><b>Army</b>: tap squad 1, 2 or 3 (or ALL), then tap the map to move there. Tap an enemy to attack it.</li>
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
       </ul>
     </div>
@@ -154,12 +169,12 @@ button.on{border-color:#fff;background:#1b4458}
     <div>
       <h2>Controls</h2>
       <ul>
-        <li><b>Attack</b>: units fight what they meet on the way.</li>
-        <li><b>Move</b>: units walk without stopping to fight.</li>
-        <li><b>Hold</b>: units stay put and shoot what comes in range.</li>
-        <li><b>Retreat</b>: units run to the rally flag.</li>
-        <li><b>Split / Merge</b>: cut a squad in two, or join squads of one type.</li>
-        <li>Tap a squad twice to jump the view to it.</li>
+        <li><b>Move</b>: units walk there and do not stop to fight.</li>
+        <li><b>Attack</b>: tap it, then the map. Units fight what they meet.</li>
+        <li><b>Hold</b>: stay put and shoot. <b>Retreat</b>: run to the rally flag.</li>
+        <li><b>½ ▸</b> and <b>All ▸</b> send half or all of a squad to another squad.</li>
+        <li>Your units pass your gates. Enemies must break walls and gates.</li>
+        <li>Tap a squad twice to jump the view to it. Tap a turret to see its range.</li>
       </ul>
     </div>
   </div>
@@ -181,7 +196,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the Builders faction lives here ================= */
-const VERSION='0.1', BUILD=1;
+const VERSION='0.2', BUILD=2;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -189,12 +204,14 @@ const ORE_AMT=1200, VENT_AMT=2500, ORE_CARRY=6, FLUX_CARRY=4, ORE_TIME=2.0, FLUX
 const START_ORE=100, START_WORKERS=6, BLD_ARMOR=1;
 
 // cost = [ore, flux]; time in seconds; speed in tiles per second; range in tiles; cd = seconds between shots
+// arm = armor class: light (Troopers, Workers), medium (Lancers), heavy (vehicles and buildings). bonus = extra damage against one class.
+// vs / note = text for the Train list. The "beats / loses to" claims are checked by test/t_matrix.js.
 const UNITS={
-  worker: {name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true},
-  trooper:{name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8},
-  lancer: {name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:70, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:14},range:5.0,cd:1.6},
-  rover:  {name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:110,arm:'heavy',armor:0,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7},
-  tank:   {name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:30,bonus:{heavy:15},range:6.5,cd:2.2,splash:0.9}
+  worker: {name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers ore and flux. Builds everything.'},
+  trooper:{name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8,note:'Beats Lancers. Loses to Rovers, Tanks.'},
+  lancer: {name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:70, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:20},range:5.0,cd:1.6,vs:'vehicles, buildings',note:'Beats Rovers, Tanks. Loses to Troopers.'},
+  rover:  {name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:130,arm:'heavy',armor:1,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7,vs:'Troopers, Workers',note:'Beats Troopers. Loses to Lancers, Tanks.'},
+  tank:   {name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',note:'Beats Troopers, Rovers. Loses to Lancers.'}
 };
 const BUILDINGS={
   hub:     {name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12},
@@ -203,7 +220,9 @@ const BUILDINGS={
   barracks:{name:'Barracks',   abbr:'BAR',cost:[150,0], time:28,hp:700, w:3,h:2,req:'depot'},
   workshop:{name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks'},
   lab:     {name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks'},
-  turret:  {name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:6,cd:1.0}
+  turret:  {name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
+  wall:    {name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true},
+  gate:    {name:'Gate',       abbr:'',   cost:[40,0],  time:8, hp:450, w:1,h:1,req:'depot',wall:true,gate:true}
 };
 
 // Enemy AI settings. income = multiplier on everything its workers deliver. waves = army supply needed to launch attack 1, 2, 3...
@@ -220,13 +239,13 @@ const AI_LEVELS={
 
 /* ================= SIMULATION (no DOM; runs in the browser and in Node tests) =================
    State S is plain data. Entities refer to each other by id, so S can be saved as JSON.
-   Fields that start with "_" plus byId/occ/block/fx/events are caches and are rebuilt on load. */
+   Fields that start with "_" plus byId/occ/solid/blk/wallOf/fx/events are caches and are rebuilt on load. */
 const DX8=[1,-1,0,0,1,1,-1,-1], DY8=[0,0,1,-1,1,-1,1,-1];
-const ACQ_EXTRA=2.5, FF_INF=65535;
+const ACQ_EXTRA=2.5, FF_INF=65535, WALL_COST=250, WALL_BUILDERS=2;
 const ORE_OFF=[[-4,-4],[-5,-3],[-5,-1],[-6,0],[-6,2],[-5,3],[-5,5],[-4,6]];
 const SITES=[{hub:[9,20],vent:[10,15]},{hub:[9,4],vent:[16,3]},{hub:[9,36],vent:[16,39]}];   // left side; mirrored for the right side
 const SQ_ORDER=['trooper','lancer','rover','tank'];
-let _dx=0,_dy=0;
+let _dx=0,_dy=0,_bi=0;
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function fail(err){ return {ok:false,err:err}; }
 function rnd(S){ S.rng=(S.rng+0x6D2B79F5)|0; let t=Math.imul(S.rng^(S.rng>>>15),S.rng|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
@@ -246,11 +265,12 @@ function genTiles(seed){
   for(let i=0;i<12;i++){ const x=24+Math.floor(rr()*13), y=1+Math.floor(rr()*42); if(x<=28&&y>=16&&y<=27) continue; rock(x,y); if(rr()<0.4) rock(x+1,y); }
   return t;
 }
-function mkPlayer(id){ return {id:id,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},squads:[],nextSq:1,
+function mkPlayer(id){ return {id:id,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},
+  squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:{trooper:1,lancer:1,rover:1,tank:1},   // three fixed squads; home = the squad a new unit of that type joins
   stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
 function newState(opt){
   opt=opt||{}; const seed=(opt.seed==null?7:opt.seed)>>>0;
-  const S={v:1,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',
+  const S={v:2,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',
     players:[mkPlayer(0),mkPlayer(1)],ai:{},units:[],blds:[],res:[]};
   S.tiles=genTiles(seed); initCaches(S);
   for(let side=0;side<2;side++) for(const st of SITES){
@@ -268,8 +288,8 @@ function newState(opt){
   recalcSupply(S); return S;
 }
 function initCaches(S){
-  const N=S.W*S.H; S.byId=new Map(); S.occ=new Int32Array(N); S.block=new Uint8Array(N);
-  for(let i=0;i<N;i++) S.block[i]=S.tiles[i]===T_ROCK?1:0;
+  const N=S.W*S.H; S.byId=new Map(); S.occ=new Int32Array(N); S.solid=new Uint8Array(N); S.blk=[new Uint8Array(N),new Uint8Array(N)]; S.wallOf=new Int8Array(N).fill(-1);
+  for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
   S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false;
   const mv=S.mapVer;
@@ -278,11 +298,17 @@ function initCaches(S){
   for(const e of S.units) S.byId.set(e.id,e);
   S.mapVer=mv+1;
 }
-function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='block'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); return JSON.stringify(o); }
+function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); return JSON.stringify(o); }
 function loadState(str){ const S=JSON.parse(str); S.tiles=Uint8Array.from(S.tiles); initCaches(S); return S; }
 
 /* ---------- entities ---------- */
-function setOcc(S,e,val){ for(let y=e.ty;y<e.ty+e.h;y++) for(let x=e.tx;x<e.tx+e.w;x++){ const i=y*S.W+x; S.occ[i]=val; S.block[i]=(val!==0||S.tiles[i]===T_ROCK)?1:0; } S.mapVer++; }
+// occ = id of the building or resource on a tile. solid = nothing can be built there. blk[p] = player p cannot walk there (a gate lets its owner through).
+function setOcc(S,e,val){
+  const o=val?S.byId.get(val):null, bd=o&&o.k==='b'?BUILDINGS[o.type]:null, wallOwner=bd&&bd.wall?o.owner:-1, gateOwner=bd&&bd.gate?o.owner:-1;
+  for(let y=e.ty;y<e.ty+e.h;y++) for(let x=e.tx;x<e.tx+e.w;x++){ const i=y*S.W+x, rock=S.tiles[i]===T_ROCK;
+    S.occ[i]=val; S.solid[i]=(val!==0||rock)?1:0; S.blk[0][i]=(rock||(val!==0&&gateOwner!==0))?1:0; S.blk[1][i]=(rock||(val!==0&&gateOwner!==1))?1:0; S.wallOf[i]=wallOwner; }
+  S.mapVer++;
+}
 function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
 function ventAt(S,tx,ty){ for(const r of S.res) if(r.type==='vent'&&r.tx===tx&&r.ty===ty) return r; return null; }
 function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
@@ -295,70 +321,90 @@ function addUnit(S,pid,type,x,y){ const d=UNITS[type];
   S.units.push(e); S.byId.set(e.id,e); if(!d.worker) joinSquad(S,e); return e; }
 function rectDist(e,x,y){ const dx=Math.max(e.tx-x,0,x-(e.tx+e.w)), dy=Math.max(e.ty-y,0,y-(e.ty+e.h)); return Math.hypot(dx,dy); }
 function entDist(x,y,e){ return e.k==='u'?Math.max(0,Math.hypot(e.x-x,e.y-y)-e.r):rectDist(e,x,y); }
-function adjCells(S,e){ const out=[],W=S.W,H=S.H; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!S.block[i]) out.push(i); } return out; }
-function passable(S,x,y){ const tx=Math.floor(x), ty=Math.floor(y); return tx>=0&&ty>=0&&tx<S.W&&ty<S.H&&!S.block[ty*S.W+tx]; }
+function adjCells(S,e,pid){ const out=[],W=S.W,H=S.H,blk=S.blk[pid]; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!blk[i]) out.push(i); } return out; }
+function passable(S,x,y,pid){ const tx=Math.floor(x), ty=Math.floor(y); return tx>=0&&ty>=0&&tx<S.W&&ty<S.H&&!S.blk[pid][ty*S.W+tx]; }
 
-/* ---------- flow fields: one distance map per destination, shared by every unit going there ---------- */
-function computeFF(S,seeds){
-  const W=S.W,H=S.H,blk=S.block; const dist=new Uint16Array(W*H); dist.fill(FF_INF);
+/* ---------- flow fields: one distance map per destination and player, shared by every unit going there ---------- */
+// breach = also allow a route through enemy walls and gates at a high cost, for an army whose target is walled off
+function computeFF(S,seeds,pid,breach){
+  const W=S.W,H=S.H,blk=S.blk[pid],wallOf=S.wallOf; const dist=new Uint16Array(W*H); dist.fill(FF_INF);
   const hd=[],hi=[];
   const push=(d,i)=>{ let n=hd.length; hd.push(d); hi.push(i); while(n>0){ const p=(n-1)>>1; if(hd[p]<=d) break; hd[n]=hd[p]; hi[n]=hi[p]; n=p; } hd[n]=d; hi[n]=i; };
   const pop=()=>{ const top=hi[0]; const d=hd.pop(), i=hi.pop(); const len=hd.length; if(len){ let n=0; for(;;){ let c=2*n+1; if(c>=len) break; if(c+1<len&&hd[c+1]<hd[c]) c++; if(hd[c]>=d) break; hd[n]=hd[c]; hi[n]=hi[c]; n=c; } hd[n]=d; hi[n]=i; } return top; };
   for(const s of seeds){ if(dist[s]!==0){ dist[s]=0; push(0,s); } }
   while(hd.length){ const d=hd[0], i=pop(); if(d>dist[i]) continue; const x=i%W, y=(i-x)/W;
-    for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(blk[j]) continue;
+    for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; let c=k<4?10:14;
+      if(blk[j]){ if(!breach||wallOf[j]<0||wallOf[j]===pid) continue; c+=WALL_COST; }
       if(k>=4&&(blk[y*W+nx]||blk[ny*W+x])) continue;
-      const nd=d+(k<4?10:14); if(nd<dist[j]){ dist[j]=nd; push(nd,j); } } }
+      const nd=d+c; if(nd<dist[j]&&nd<FF_INF){ dist[j]=nd; push(nd,j); } } }
   return dist;
 }
-function getFF(S,key,seedFn){
+function getFF(S,key,seedFn,pid,breach){
   let e=S._ff.get(key);
   if(e&&e.ver===S.mapVer){ e.used=S.tick; return e.d; }
   if(S._ffBudget<=0) return e?e.d:null;          // over budget this tick: use the old map if there is one
-  S._ffBudget--; const d=computeFF(S,seedFn());
+  S._ffBudget--; const d=computeFF(S,seedFn(),pid,breach);
   if(e){ e.d=d; e.ver=S.mapVer; e.used=S.tick; }
-  else { S._ff.set(key,{d:d,ver:S.mapVer,used:S.tick}); if(S._ff.size>90){ const arr=[...S._ff.entries()].sort((a,b)=>a[1].used-b[1].used); for(let i=0;i<30;i++) S._ff.delete(arr[i][0]); } }
+  else { S._ff.set(key,{d:d,ver:S.mapVer,used:S.tick}); if(S._ff.size>120){ const arr=[...S._ff.entries()].sort((a,b)=>a[1].used-b[1].used); for(let i=0;i<40;i++) S._ff.delete(arr[i][0]); } }
   return d;
 }
-function nearCell(S,x,y){   // nearest passable cell to a world point, -1 if none within 6 tiles
-  const W=S.W,H=S.H; const tx=clamp(Math.floor(x),0,W-1), ty=clamp(Math.floor(y),0,H-1); if(!S.block[ty*W+tx]) return ty*W+tx;
+function nearCell(S,x,y,pid){   // nearest cell this player can stand on, -1 if none within 6 tiles
+  const W=S.W,H=S.H,blk=S.blk[pid]; const tx=clamp(Math.floor(x),0,W-1), ty=clamp(Math.floor(y),0,H-1); if(!blk[ty*W+tx]) return ty*W+tx;
   let best=-1,bd=1e9;
   for(let r=1;r<=6&&best<0;r++) for(let yy=ty-r;yy<=ty+r;yy++) for(let xx=tx-r;xx<=tx+r;xx++){
-    if(xx<0||yy<0||xx>=W||yy>=H||Math.max(Math.abs(xx-tx),Math.abs(yy-ty))!==r) continue; const i=yy*W+xx; if(S.block[i]) continue;
+    if(xx<0||yy<0||xx>=W||yy>=H||Math.max(Math.abs(xx-tx),Math.abs(yy-ty))!==r) continue; const i=yy*W+xx; if(blk[i]) continue;
     const d=(xx+0.5-x)*(xx+0.5-x)+(yy+0.5-y)*(yy+0.5-y); if(d<bd){ bd=d; best=i; } }
   return best;
 }
-function ffToCell(S,x,y){ const i=nearCell(S,x,y); if(i<0) return null; return getFF(S,'c'+i,()=>[i]); }
-function ffToEnt(S,e){ return getFF(S,'e'+e.id,()=>adjCells(S,e)); }
-function ffDir(S,ff,u){   // sets _dx,_dy toward the neighbour cell that is closest to the destination
-  const W=S.W,H=S.H,blk=S.block; const tx=Math.floor(u.x), ty=Math.floor(u.y); let best=ff[ty*W+tx], bx=-1, by=-1;
+function ffToCell(S,x,y,pid){ const i=nearCell(S,x,y,pid); if(i<0) return null; return getFF(S,'c'+pid+':'+i,()=>[i],pid,false); }
+function ffBreach(S,x,y,pid){ const i=nearCell(S,x,y,pid); if(i<0) return null; return getFF(S,'b'+pid+':'+i,()=>[i],pid,true); }
+function ffToEnt(S,e,pid){ return getFF(S,'e'+pid+':'+e.id,()=>adjCells(S,e,pid),pid,false); }
+function ffDir(S,ff,u){   // sets _dx,_dy toward the neighbour cell that is closest to the destination, and _bi to that cell
+  const W=S.W,H=S.H,blk=S.blk[u.owner]; const tx=Math.floor(u.x), ty=Math.floor(u.y); let best=ff[ty*W+tx], bx=-1, by=-1;
   for(let k=0;k<8;k++){ const nx=tx+DX8[k], ny=ty+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const v=ff[ny*W+nx]; if(v>=best) continue; if(k>=4&&(blk[ty*W+nx]||blk[ny*W+tx])) continue; best=v; bx=nx; by=ny; }
-  if(bx<0) return false; const dx=bx+0.5-u.x, dy=by+0.5-u.y, l=Math.hypot(dx,dy)||1; _dx=dx/l; _dy=dy/l; return true;
+  if(bx<0) return false; const dx=bx+0.5-u.x, dy=by+0.5-u.y, l=Math.hypot(dx,dy)||1; _dx=dx/l; _dy=dy/l; _bi=by*W+bx; return true;
 }
 
 /* ---------- movement ---------- */
-function moveTo(S,u,nx,ny){ if(passable(S,nx,ny)){ u.x=nx; u.y=ny; } else if(passable(S,nx,u.y)) u.x=nx; else if(passable(S,u.x,ny)) u.y=ny; }
+function moveTo(S,u,nx,ny){   // slide along obstacles; a diagonal step is refused when a side cell is blocked, so units cannot squeeze between two corners
+  const W=S.W,H=S.H,blk=S.blk[u.owner], cx=Math.floor(u.x), cy=Math.floor(u.y), tx=Math.floor(nx), ty=Math.floor(ny);
+  const fx=tx===cx||(tx>=0&&tx<W&&!blk[cy*W+tx]), fy=ty===cy||(ty>=0&&ty<H&&!blk[ty*W+cx]);
+  if(fx&&fy&&(tx===cx||ty===cy||!blk[ty*W+tx])){ u.x=nx; u.y=ny; } else if(fx) u.x=nx; else if(fy) u.y=ny;
+}
 function stepDir(S,u,dx,dy,spd){ u.fx=dx; u.fy=dy; moveTo(S,u,u.x+dx*spd*DT,u.y+dy*spd*DT); }
 function stepToward(S,u,gx,gy,spd){ const dx=gx-u.x, dy=gy-u.y, d=Math.hypot(dx,dy); if(d<1e-6) return; const st=Math.min(d,spd*DT); u.fx=dx/d; u.fy=dy/d; moveTo(S,u,u.x+dx/d*st,u.y+dy/d*st); }
-function losClear(S,x0,y0,x1,y1){ const dx=x1-x0, dy=y1-y0, n=Math.ceil(Math.hypot(dx,dy)/0.4); for(let i=1;i<=n;i++){ const t=i/n; if(!passable(S,x0+dx*t,y0+dy*t)) return false; } return true; }
+function losClear(S,x0,y0,x1,y1,pid){   // is the straight walk free, with the same no-corner-squeezing rule as moveTo
+  const W=S.W,H=S.H,blk=S.blk[pid], dx=x1-x0, dy=y1-y0, n=Math.ceil(Math.hypot(dx,dy)/0.25); let cx=Math.floor(x0), cy=Math.floor(y0);
+  for(let i=1;i<=n;i++){ const t=i/n, tx=Math.floor(x0+dx*t), ty=Math.floor(y0+dy*t); if(tx===cx&&ty===cy) continue;
+    if(tx<0||ty<0||tx>=W||ty>=H||blk[ty*W+tx]) return false; if(tx!==cx&&ty!==cy&&(blk[cy*W+tx]||blk[ty*W+cx])) return false; cx=tx; cy=ty; }
+  return true;
+}
 function approachEnt(S,u,e,spd,reach){   // walk to a building or resource; true once within reach of its edge
   const d=rectDist(e,u.x,u.y); if(d<=reach) return true;
-  const ff=ffToEnt(S,e);
+  const ff=ffToEnt(S,e,u.owner);
   if(!ff||d<1.0||ff[Math.floor(u.y)*S.W+Math.floor(u.x)]===0){ stepToward(S,u,clamp(u.x,e.tx,e.tx+e.w),clamp(u.y,e.ty,e.ty+e.h),spd); return false; }
   if(ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,e.x,e.y,spd*0.5);
   return false;
 }
-function travel(S,u,o,spd){   // follow an order to (o.x,o.y); true when arrived or when it cannot get closer
-  const d=Math.hypot(o.x-u.x,o.y-u.y); if(d<0.12) return true;
-  if(d<3&&losClear(S,u.x,u.y,o.x,o.y)) stepToward(S,u,o.x,o.y,spd);
-  else { const ff=ffToCell(S,o.gx,o.gy); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,o.x,o.y,spd); }
+function wallInRange(S,u,R){ let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===u.owner||b.dead||!BUILDINGS[b.type].wall) continue; const d=rectDist(b,u.x,u.y); if(d<=R&&d<bd){ bd=d; best=b; } } return best; }
+function travel(S,u,o,spd,range){   // follow an order to (o.x,o.y); true when arrived or when it cannot get closer. range>0 lets the unit break enemy walls in its way
+  const d=Math.hypot(o.x-u.x,o.y-u.y); if(d<0.12) return true; const pid=u.owner;
+  if(d<3&&losClear(S,u.x,u.y,o.x,o.y,pid)) stepToward(S,u,o.x,o.y,spd);
+  else { const ff=ffToCell(S,o.gx,o.gy,pid);
+    if(ff&&range>0&&ff[Math.floor(u.y)*S.W+Math.floor(u.x)]===FF_INF){          // the target is walled off
+      const w=wallInRange(S,u,range); if(w){ u.tgt=w.id; return false; }
+      const bf=ffBreach(S,o.gx,o.gy,pid);
+      if(bf&&ffDir(S,bf,u)){ if(S.blk[pid][_bi]){ const w2=S.byId.get(S.occ[_bi]); if(w2&&!w2.dead){ u.tgt=w2.id; return false; } } else stepDir(S,u,_dx,_dy,spd); }
+      else stepToward(S,u,o.x,o.y,spd); }
+    else if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,o.x,o.y,spd); }
   if((S.tick+u.id)%10===0){ const m=Math.hypot(u.x-u.sx,u.y-u.sy); u.sx=u.x; u.sy=u.y; if(m<spd*0.075) u.stk++; else u.stk=0; if((u.stk>=2&&d<4)||u.stk>=8) return true; }
   return false;
 }
 function chase(S,u,t,spd){
-  if(t.k!=='u'){ const ff=ffToEnt(S,t); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,clamp(u.x,t.tx,t.tx+t.w),clamp(u.y,t.ty,t.ty+t.h),spd); return; }
-  if(losClear(S,u.x,u.y,t.x,t.y)) stepToward(S,u,t.x,t.y,spd);
-  else { const ff=ffToCell(S,t.x,t.y); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,t.x,t.y,spd); }
+  const pid=u.owner;
+  if(t.k!=='u'){ const ff=ffToEnt(S,t,pid); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,clamp(u.x,t.tx,t.tx+t.w),clamp(u.y,t.ty,t.ty+t.h),spd); return; }
+  if(losClear(S,u.x,u.y,t.x,t.y,pid)) stepToward(S,u,t.x,t.y,spd);
+  else { const ff=ffToCell(S,t.x,t.y,pid); if(ff&&ffDir(S,ff,u)) stepDir(S,u,_dx,_dy,spd); else stepToward(S,u,t.x,t.y,spd); }
 }
 function buildGrid(S){ const g=S._grid, gc=S._gc; for(let i=0;i<g.length;i++) g[i].length=0; for(const u of S.units){ if(!u.dead) g[(u.y>>1)*gc+(u.x>>1)].push(u); } }
 function forNear(S,x,y,R,fn){ const gc=S._gc, gr=S._gr; const x0=Math.max(0,(x-R)>>1), x1=Math.min(gc-1,(x+R)>>1), y0=Math.max(0,(y-R)>>1), y1=Math.min(gr-1,(y+R)>>1);
@@ -372,11 +418,11 @@ function separate(S){   // fighters push each other apart; workers pass through 
 
 /* ---------- combat ---------- */
 function dmgVs(d,t){ const arm=t.k==='b'?'heavy':UNITS[t.type].arm, armor=t.k==='b'?BLD_ARMOR:UNITS[t.type].armor; return Math.max(1,d.dmg+(d.bonus[arm]||0)-armor); }
-function acquire(S,owner,x,y,R){   // nearest enemy unit in range, else nearest enemy building in range
+function acquire(S,owner,x,y,R){   // nearest enemy unit in range, else nearest enemy building in range. Walls are never picked: they are only attacked when they block the way
   let best=null,bd=1e9;
   forNear(S,x,y,R+0.6,v=>{ if(v.owner===owner||v.dead) return; const d=Math.hypot(v.x-x,v.y-y)-v.r; if(d<=R&&d<bd){ bd=d; best=v; } });
   if(best) return best;
-  for(const b of S.blds){ if(b.owner===owner||b.dead) continue; const d=rectDist(b,x,y); if(d<=R&&d<bd){ bd=d; best=b; } }
+  for(const b of S.blds){ if(b.owner===owner||b.dead||BUILDINGS[b.type].wall) continue; const d=rectDist(b,x,y); if(d<=R&&d<bd){ bd=d; best=b; } }
   return best;
 }
 function fire(S,src,d,t){
@@ -398,7 +444,9 @@ function kill(S,e,by){
   if(e.k==='u'){ p.stats.lost++; if(kp) kp.stats.kills++; if(e.job) releaseNode(S,e); }
   else { p.stats.blost++; if(kp) kp.stats.razed++; freeBld(S,e); S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y}); checkOver(S); }
 }
-function checkOver(S){ if(S.over) return; let a=0,b=0; for(const x of S.blds){ if(x.dead) continue; if(x.owner===0) a++; else b++; } if(!a||!b){ S.over={winner:a?0:1,tick:S.tick}; S.events.push({t:'over',winner:S.over.winner}); } }
+function checkOver(S){   // a side is beaten when it has no buildings left; walls and gates do not count
+  if(S.over) return; let a=0,b=0; for(const x of S.blds){ if(x.dead||BUILDINGS[x.type].wall) continue; if(x.owner===0) a++; else b++; }
+  if(!a||!b){ S.over={winner:a?0:1,tick:S.tick}; S.events.push({t:'over',winner:S.over.winner}); } }
 function tickFighter(S,u,d){
   if(u.cd>0) u.cd-=DT;
   const o=u.o; let t=u.tgt?S.byId.get(u.tgt):null;
@@ -407,12 +455,15 @@ function tickFighter(S,u,d){
   else {
     if(t&&entDist(u.x,u.y,t)>(o.t==='hold'?d.range:d.range+ACQ_EXTRA+2)) t=null;
     if(t&&o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>7){ t=null; u.calm=S.tick+40; }    // do not chase far from the post
-    if(!t&&((S.tick+u.id)&3)===0&&u.calm<=S.tick) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?d.range:d.range+ACQ_EXTRA);
+    if(((S.tick+u.id)&3)===0&&u.calm<=S.tick){
+      if(!t) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?d.range:d.range+ACQ_EXTRA);
+      else if(t.k==='b'&&BUILDINGS[t.type].wall){ const e=acquire(S,u.owner,u.x,u.y,d.range); if(e) t=e; }   // shooting a wall: switch to a real enemy that comes into range
+    }
   }
   u.tgt=t?t.id:0;
   if(t){ if(entDist(u.x,u.y,t)<=d.range){ if(u.cd<=0){ fire(S,u,d,t); u.cd=d.cd; } } else if(o.t!=='hold') chase(S,u,t,d.speed); return; }
-  if(o.t==='amove'||o.t==='move'){ if(travel(S,u,o,d.speed)) u.o={t:'idle',x:u.x,y:u.y}; }
-  else if(o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,d.speed)){ o.x=u.x; o.y=u.y; } }
+  if(o.t==='amove'||o.t==='move'){ if(travel(S,u,o,d.speed,o.t==='amove'?d.range:0)) u.o={t:'idle',x:u.x,y:u.y}; }
+  else if(o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,d.speed,0)){ o.x=u.x; o.y=u.y; } }
 }
 function tickTurret(S,b,d){
   if(b.cd>0) b.cd-=DT; let t=b.tgt?S.byId.get(b.tgt):null;
@@ -425,7 +476,7 @@ function tickTurret(S,b,d){
 function nodeOk(S,owner,n){ if(!n||n.dead||n.amt<=0) return false; if(n.type==='vent'){ const r=n.ref?S.byId.get(n.ref):null; return !!(r&&!r.dead&&r.built&&r.owner===owner); } return true; }
 function nearestHub(S,u){ let best=null,bd=1e9; for(const b of S.blds){ if(b.owner!==u.owner||b.dead||!b.built||b.type!=='hub') continue; const d=Math.hypot(b.x-u.x,b.y-u.y); if(d<bd){ bd=d; best=b; } } return best; }
 function freePatch(S,u,n){ let best=null,bd=1e9; for(const r of S.res){ if(r===n||r.dead||r.type!=='ore'||r.busy||r.amt<=0) continue; if(Math.hypot(r.x-n.x,r.y-n.y)>7) continue; const d=Math.hypot(r.x-u.x,r.y-u.y); if(d<bd){ bd=d; best=r; } } return best; }
-function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
+function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; if(!d.wall) S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
 function tickWorker(S,u,d){
   const spd=d.speed;
   if(u.job==='build'){ const b=S.byId.get(u.bjob); if(!b||b.dead||b.built){ u.job='idle'; u.bjob=0; return; }
@@ -454,11 +505,14 @@ function tickWorker(S,u,d){
 function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
 function setBuilder(S,w,b){ releaseNode(S,w); w.job='build'; w.bjob=b.id; w.gs=0; b.builder=w.id; }
 function setGather(S,w,n){ releaseNode(S,w); w.job='gather'; w.node=n.id; w.gs=w.carry>0?2:0; w.wt=0; }
-function assignWorkers(S,pid){   // once a second: builders for orphan sites, flux crews, idle workers to ore, slow rebalancing between patches
+function assignWorkers(S,pid){   // once a second: builders for sites without one, flux crews, idle workers to ore, slow rebalancing between patches
   const hubs=[], workers=[];
   for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.built&&b.type==='hub') hubs.push(b);
   for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job) workers.push(u);
-  for(const b of S.blds){ if(b.owner!==pid||b.dead||b.built) continue; const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.job==='build'&&w.bjob===b.id) continue; const nw=pickBuilder(S,pid,b.x,b.y); if(nw) setBuilder(S,nw,b); }
+  let wallB=0; for(const w of workers) if(w.job==='build'){ const b=S.byId.get(w.bjob); if(b&&BUILDINGS[b.type].wall) wallB++; }
+  for(const b of S.blds){ if(b.owner!==pid||b.dead||b.built) continue; const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.job==='build'&&w.bjob===b.id) continue;
+    const isW=!!BUILDINGS[b.type].wall; if(isW&&wallB>=WALL_BUILDERS) continue;      // a wall line is built by a small crew, one piece after another
+    const nw=pickBuilder(S,pid,b.x,b.y); if(nw){ setBuilder(S,nw,b); if(isW) wallB++; } }
   if(!hubs.length||!workers.length) return;
   const load=new Map(); for(const w of workers) if(w.job==='gather') load.set(w.node,(load.get(w.node)||0)+1);
   const nearHub=e=>{ for(const h of hubs) if(Math.hypot(h.x-e.x,h.y-e.y)<=11) return true; return false; };
@@ -483,30 +537,33 @@ function workerTarget(S,pid){   // how many workers this player's bases can use
   return Math.min(n,60);
 }
 
-/* ---------- squads ---------- */
-function sortSquads(p){ p.squads.sort((a,b)=>(SQ_ORDER.indexOf(a.type)-SQ_ORDER.indexOf(b.type))||(a.id-b.id)); }
-function joinSquad(S,u){ const p=S.players[u.owner]; let s=null; for(const q of p.squads) if(q.type===u.type&&(!s||q.id<s.id)) s=q;
-  if(!s){ s={id:p.nextSq++,type:u.type,ord:'idle',n:0}; p.squads.push(s); sortSquads(p); } u.sq=s.id; s.n++; }
+/* ---------- squads: every fighter is in squad 1, 2 or 3 ---------- */
+function joinSquad(S,u){ const p=S.players[u.owner]; u.sq=p.home[u.type]||1; }
 function squadUnits(S,pid,id){ const out=[]; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.sq===id) out.push(u); return out; }
-function pruneSquads(S){ for(const p of S.players){ if(!p.squads.length) continue; const n=new Map(); for(const u of S.units) if(u.owner===p.id&&!u.dead&&u.sq) n.set(u.sq,(n.get(u.sq)||0)+1); for(const s of p.squads) s.n=n.get(s.id)||0; p.squads=p.squads.filter(s=>s.n>0); } }
+function pruneSquads(S){ for(const p of S.players){ for(const s of p.squads) s.n=0; for(const u of S.units) if(u.owner===p.id&&!u.dead&&u.sq) p.squads[u.sq-1].n++; } }
 function assignSlots(S,us,gx,gy,t){   // each unit gets its own spot in a block around the target
   const n=us.length, cols=Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols), sp=0.85; us.sort((a,b)=>a.id-b.id);
-  for(let i=0;i<n;i++){ const u=us[i]; let x=gx+((i%cols)-(cols-1)/2)*sp, y=gy+(Math.floor(i/cols)-(rows-1)/2)*sp; if(!passable(S,x,y)){ x=gx; y=gy; } u.o={t:t,x:x,y:y,gx:gx,gy:gy}; u.stk=0; u.sx=u.x; u.sy=u.y; if(t==='move') u.tgt=0; }
+  for(let i=0;i<n;i++){ const u=us[i]; let x=gx+((i%cols)-(cols-1)/2)*sp, y=gy+(Math.floor(i/cols)-(rows-1)/2)*sp; if(!passable(S,x,y,u.owner)){ x=gx; y=gy; } u.o={t:t,x:x,y:y,gx:gx,gy:gy}; u.stk=0; u.sx=u.x; u.sy=u.y; if(t==='move') u.tgt=0; }
 }
 
 /* ---------- commands: the only way the player UI and the AI change the game ---------- */
 function hasBuilt(S,pid,type){ for(const b of S.blds) if(b.owner===pid&&b.type===type&&b.built&&!b.dead) return true; return false; }
 function canAfford(p,c){ return p.ore>=c[0]&&p.flux>=c[1]; }
 function whyCant(p,c){ return p.ore<c[0]?'Not enough ore':'Not enough flux'; }
-function canPlace(S,type,tx,ty){ const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false; if(d.onVent){ const v=ventAt(S,tx,ty); return !!v&&!v.ref; } for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.block[y*S.W+x]) return false; return true; }
+function canPlace(S,type,tx,ty){ const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false; if(d.onVent){ const v=ventAt(S,tx,ty); return !!v&&!v.ref; } for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) return false; return true; }
 function cmdBuild(S,pid,type,tx,ty){
   const d=BUILDINGS[type], p=S.players[pid]; if(!d) return fail('Unknown building');
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
   if(!canPlace(S,type,tx,ty)) return fail(d.onVent?'Place it on a flux vent':'Cannot build there');
-  const w=pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w) return fail('No worker available');
-  p.ore-=d.cost[0]; p.flux-=d.cost[1]; const b=addBld(S,pid,type,tx,ty,false); setBuilder(S,w,b); return {ok:true,id:b.id};
+  const w=d.wall?null:pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w&&!d.wall) return fail('No worker available');
+  p.ore-=d.cost[0]; p.flux-=d.cost[1]; const b=addBld(S,pid,type,tx,ty,false); if(w) setBuilder(S,w,b); return {ok:true,id:b.id};
 }
+function cmdBuildLine(S,pid,type,cells){   // walls and gates: place as many of the cells as the ore allows
+  let n=0, err=''; for(const c of cells){ const r=cmdBuild(S,pid,type,c[0],c[1]); if(r.ok) n++; else { err=r.err; if(r.err!=='Cannot build there') break; } }
+  return n?{ok:true,n:n,err:err}:fail(err||'Nothing to build');
+}
+function cmdDemolish(S,pid,bid){ const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid||!BUILDINGS[b.type].wall) return fail('Only walls and gates can be removed'); b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
 function cmdTrain(S,pid,type,bid){
   const d=UNITS[type], p=S.players[pid]; if(!d) return fail('Unknown unit');
   if(!hasBuilt(S,pid,d.from)) return fail('Requires '+BUILDINGS[d.from].name);
@@ -522,28 +579,33 @@ function cmdCancel(S,pid,bid){
   if(b.q.length){ const it=b.q.pop(), d=UNITS[it.u]; p.ore+=d.cost[0]; p.flux+=d.cost[1]; return {ok:true}; }
   return fail('Nothing to cancel');
 }
-function cmdRally(S,pid,x,y){ const i=nearCell(S,x,y); if(i<0) return fail('Cannot rally there'); const p=S.players[pid]; p.rally={x:i%S.W+0.5,y:Math.floor(i/S.W)+0.5}; p.rallyN=0; return {ok:true}; }
+function cmdRally(S,pid,x,y){ const i=nearCell(S,x,y,pid); if(i<0) return fail('Cannot rally there'); const p=S.players[pid]; p.rally={x:i%S.W+0.5,y:Math.floor(i/S.W)+0.5}; p.rallyN=0; return {ok:true}; }
 function cmdRefWorkers(S,pid,bid,n){ const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid||b.type!=='refinery') return fail('No refinery'); b.want=clamp(n,0,3); return {ok:true}; }
 function cmdSquadOrder(S,pid,ids,o){
-  const us=[]; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.sq&&ids.indexOf(u.sq)>=0) us.push(u); if(!us.length) return fail('No units');
+  const us=[]; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.sq&&ids.indexOf(u.sq)>=0) us.push(u); if(!us.length) return fail('No units in that squad');
   const p=S.players[pid];
   if(o.t==='hold'){ for(const u of us) u.o={t:'hold',x:u.x,y:u.y}; }
-  else { let x=o.x, y=o.y, t=o.t; if(t==='retreat'){ x=p.rally.x; y=p.rally.y; t='move'; } const i=nearCell(S,x,y); if(i<0) return fail('Cannot go there'); assignSlots(S,us,i%S.W+0.5,Math.floor(i/S.W)+0.5,t); }
+  else { let x=o.x, y=o.y, t=o.t; if(t==='retreat'){ x=p.rally.x; y=p.rally.y; t='move'; } const i=nearCell(S,x,y,pid); if(i<0) return fail('Cannot go there'); assignSlots(S,us,i%S.W+0.5,Math.floor(i/S.W)+0.5,t); }
   for(const s of p.squads) if(ids.indexOf(s.id)>=0) s.ord=o.t;
   return {ok:true,n:us.length};
 }
-function cmdSplit(S,pid,id){ const p=S.players[pid]; const s=p.squads.find(q=>q.id===id); if(!s) return fail('No squad'); const us=squadUnits(S,pid,id).sort((a,b)=>a.id-b.id); if(us.length<2) return fail('A squad needs 2 units to split');
-  const ns={id:p.nextSq++,type:s.type,ord:s.ord,n:0}; p.squads.push(ns); sortSquads(p); for(let i=1;i<us.length;i+=2) us[i].sq=ns.id; pruneSquads(S); return {ok:true,id:ns.id}; }
-function cmdMerge(S,pid,type){ const p=S.players[pid]; const ss=p.squads.filter(q=>q.type===type); if(ss.length<2) return fail('Nothing to merge'); const keep=ss[0].id; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.sq&&u.type===type) u.sq=keep; pruneSquads(S); return {ok:true,id:keep}; }
+function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
+function cmdTransfer(S,pid,from,to,all){   // move half (every second unit of each type) or all of one squad into another
+  if(from===to||!(to>=1&&to<=3)) return fail('Pick another squad'); const seen={}; let n=0;
+  const us=squadUnits(S,pid,from).sort((a,b)=>a.id-b.id); if(!us.length) return fail('That squad is empty'); if(!all&&us.length<2) return fail('A squad needs 2 units to send half');
+  for(const u of us){ const k=seen[u.type]=(seen[u.type]||0)+1; if(all||k%2===0){ u.sq=to; n++; } }
+  if(!n){ us[us.length-1].sq=to; n=1; }     // every type had a single unit: send one
+  pruneSquads(S); return {ok:true,n:n};
+}
 
 /* ---------- production ---------- */
 function spawnUnit(S,b,type){
-  const p=S.players[b.owner], d=UNITS[type]; let tx=p.rally.x, ty=p.rally.y;
+  const p=S.players[b.owner], d=UNITS[type], pid=b.owner; let tx=p.rally.x, ty=p.rally.y;
   if(d.worker){ let bd=1e9; for(const r of S.res){ if(r.dead) continue; const dd=Math.hypot(r.x-b.x,r.y-b.y); if(dd<bd){ bd=dd; tx=r.x; ty=r.y; } } }
-  let bi=-1,b2=1e9; for(const i of adjCells(S,b)){ const cx=i%S.W+0.5, cy=Math.floor(i/S.W)+0.5, dd=(cx-tx)*(cx-tx)+(cy-ty)*(cy-ty); if(dd<b2){ b2=dd; bi=i; } }
+  let bi=-1,b2=1e9; for(const i of adjCells(S,b,pid)){ const cx=i%S.W+0.5, cy=Math.floor(i/S.W)+0.5, dd=(cx-tx)*(cx-tx)+(cy-ty)*(cy-ty); if(dd<b2){ b2=dd; bi=i; } }
   let x=b.x, y=b.y; if(bi>=0){ x=bi%S.W+0.5+(rnd(S)-0.5)*0.4; y=Math.floor(bi/S.W)+0.5+(rnd(S)-0.5)*0.4; }
-  const u=addUnit(S,b.owner,type,x,y); p.stats.made++;
-  if(!d.worker){ const k=p.rallyN++, a=k*2.4, rad=0.5+0.5*Math.sqrt(k%36); let rx=p.rally.x+Math.cos(a)*rad, ry=p.rally.y+Math.sin(a)*rad; if(!passable(S,rx,ry)){ rx=p.rally.x; ry=p.rally.y; } u.o={t:'amove',x:rx,y:ry,gx:p.rally.x,gy:p.rally.y}; }
+  const u=addUnit(S,pid,type,x,y); p.stats.made++;
+  if(!d.worker){ const k=p.rallyN++, a=k*2.4, rad=0.5+0.5*Math.sqrt(k%36); let rx=p.rally.x+Math.cos(a)*rad, ry=p.rally.y+Math.sin(a)*rad; if(!passable(S,rx,ry,pid)){ rx=p.rally.x; ry=p.rally.y; } u.o={t:'amove',x:rx,y:ry,gx:p.rally.x,gy:p.rally.y}; }
   return u;
 }
 function tickBld(S,b){
@@ -574,8 +636,8 @@ function recalcSupply(S){
 /* ---------- one step of the game: 1/20 s ---------- */
 function tickUnit(S,u){
   const W=S.W;
-  if(S.block[Math.floor(u.y)*W+Math.floor(u.x)]){   // something was built on top of this unit: walk out
-    const j=nearCell(S,u.x,u.y); if(j>=0){ const dx=j%W+0.5-u.x, dy=Math.floor(j/W)+0.5-u.y, dd=Math.hypot(dx,dy)||1, st=Math.min(dd,5*DT); u.x+=dx/dd*st; u.y+=dy/dd*st; } return; }
+  if(S.blk[u.owner][Math.floor(u.y)*W+Math.floor(u.x)]){   // something was built on top of this unit: walk out
+    const j=nearCell(S,u.x,u.y,u.owner); if(j>=0){ const dx=j%W+0.5-u.x, dy=Math.floor(j/W)+0.5-u.y, dd=Math.hypot(dx,dy)||1, st=Math.min(dd,5*DT); u.x+=dx/dd*st; u.y+=dy/dd*st; } return; }
   const d=UNITS[u.type]; if(d.worker) tickWorker(S,u,d); else tickFighter(S,u,d);
 }
 function sweep(S){ S._sweep=false; const f=e=>{ if(e.dead){ S.byId.delete(e.id); return false; } return true; }; S.units=S.units.filter(f); S.blds=S.blds.filter(f); S.res=S.res.filter(f); }
@@ -619,7 +681,7 @@ function aiBuild(S,pid,type){
     if(s<bs){ bs=s; best=[tx,ty]; } }
   return best?cmdBuild(S,pid,type,best[0],best[1]):fail('No room');
 }
-function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
+function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
 function aiThink(S,pid){
   const A=S.ai[pid]; if(!A) return; const L=AI_LEVELS[A.lvl], p=S.players[pid], t=S.tick/TICK_RATE;
   const my=[], cnt={}; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; my.push(b); cnt[b.type]=(cnt[b.type]||0)+1; }
@@ -654,7 +716,7 @@ function aiTactics(S,pid,A,L,p,t){
   let threat=null;
   for(const u of S.units){ if(u.owner===pid||u.dead||u.job) continue; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; if(Math.abs(u.x-b.x)<10&&Math.abs(u.y-b.y)<10){ threat=u; break; } } if(threat) break; }
   A.threat=threat?1:0;
-  if(!sq.length){ if(A.mode==='attack') A.mode='build'; return; }
+  if(!army){ if(A.mode==='attack') A.mode='build'; return; }
   if(A.mode==='build'){
     if(threat){ if(S.tick-A.lastOrd>60){ cmdSquadOrder(S,pid,sq,{t:'amove',x:threat.x,y:threat.y}); A.lastOrd=S.tick; A.def=1; } return; }
     if(A.def){ A.def=0; cmdSquadOrder(S,pid,sq,{t:'amove',x:p.rally.x,y:p.rally.y}); }
@@ -671,11 +733,13 @@ function aiTactics(S,pid,A,L,p,t){
 /* ================= UI: canvas drawing, touch input, HUD. The player is always player 0. ================= */
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d'), mini=$('mini'), mctx=mini.getContext('2d');
-const SAVE_KEY='rts_save_v1', TAU=6.2832;
+const SAVE_KEY='rts_save_v2', TAU=6.2832;
 const COL=[{f:'#5cc8ff',d:'#1d5f85',o:'#06202e',s:'#c8ecff'},{f:'#ff7a66',d:'#8a342b',o:'#2e0c07',s:'#ffd6cf'}];
+// one shade per troop type: cool colours for the player, warm colours for the enemy
+const TCOL=[{worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff',tank:'#2f86e8'},{worker:'#e2bdb5',trooper:'#ff8a75',lancer:'#ffb547',rover:'#ff6fb0',tank:'#d9352c'}];
 let S=null, paused=true, autoPaused=false, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0;
 const cam={x:11,y:21.5,z:26};
-const ui={sel:new Set(),selAll:false,mode:'amove',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,sig:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0};
+const ui={sel:new Set(),selAll:false,mode:'move',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0,ended:false};
 
 /* ---------- view ---------- */
 function resize(){
@@ -710,9 +774,17 @@ function diamond(x,y,r){ ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r*0.7,
 function drawOre(r){ ctx.globalAlpha=0.55+0.45*Math.min(1,r.amt/500); ctx.fillStyle='#2fb4cc'; diamond(r.x-0.2,r.y+0.1,0.27); ctx.fillStyle='#7df0ff'; diamond(r.x+0.13,r.y-0.08,0.33); ctx.fillStyle='#e2fcff'; diamond(r.x+0.05,r.y+0.2,0.15); ctx.globalAlpha=1; }
 function drawVent(r,now){ ctx.fillStyle='#2a1f3d'; ctx.beginPath(); ctx.arc(r.x,r.y,0.88,0,TAU); ctx.fill(); ctx.strokeStyle='#a678ff'; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(r.x,r.y,0.56+0.08*Math.sin(now/400),0,TAU); ctx.stroke(); ctx.fillStyle='#c79bff'; ctx.beginPath(); ctx.arc(r.x,r.y,0.2,0,TAU); ctx.fill(); }
 function drawBld(b,labels){
-  const c=COL[b.owner], d=BUILDINGS[b.type], x=b.tx+0.07, y=b.ty+0.07, w=b.w-0.14, h=b.h-0.14;
-  ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=(S.tick-b.hit<3)?'#ffffff':c.d; ctx.strokeStyle=c.f; ctx.lineWidth=0.09; rrect(x,y,w,h,0.2); ctx.fill(); ctx.stroke(); ctx.globalAlpha=1;
-  if(ui.info===b.id){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(x-0.12,y-0.12,w+0.24,h+0.24,0.26); ctx.stroke(); }
+  const c=COL[b.owner], d=BUILDINGS[b.type], flash=S.tick-b.hit<3, seld=ui.info===b.id;
+  if(d.wall){   // walls are plain steel blocks; a gate has a light bar
+    ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=flash?'#ffffff':(d.gate?'#2a6078':'#3a4d57'); ctx.strokeStyle=d.gate?c.s:c.f; ctx.lineWidth=0.07; rrect(b.tx+0.04,b.ty+0.04,0.92,0.92,0.12); ctx.fill(); ctx.stroke();
+    if(d.gate){ ctx.fillStyle=c.s; ctx.fillRect(b.tx+0.2,b.ty+0.41,0.6,0.18); } ctx.globalAlpha=1;
+    if(!b.built) bar(b.tx+0.12,b.ty+0.72,0.76,b.prog,'#ffcf5a'); else if(b.hp<d.hp) bar(b.tx+0.12,b.ty+0.1,0.76,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
+    if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(b.tx-0.06,b.ty-0.06,1.12,1.12,0.16); ctx.stroke(); }
+    return; }
+  const x=b.tx+0.07, y=b.ty+0.07, w=b.w-0.14, h=b.h-0.14;
+  ctx.globalAlpha=b.built?1:0.5; ctx.fillStyle=flash?'#ffffff':c.d; ctx.strokeStyle=c.f; ctx.lineWidth=0.09; rrect(x,y,w,h,0.2); ctx.fill(); ctx.stroke(); ctx.globalAlpha=1;
+  if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(x-0.12,y-0.12,w+0.24,h+0.24,0.26); ctx.stroke();
+    if(d.range){ ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(b.x,b.y,d.range,0,TAU); ctx.stroke(); } }
   if(b.type==='turret'){ ctx.fillStyle=c.f; ctx.beginPath(); ctx.arc(b.x,b.y,0.22,0,TAU); ctx.fill(); ctx.strokeStyle=c.s; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(b.x,b.y); ctx.lineTo(b.x+b.fx*0.42,b.y+b.fy*0.42); ctx.stroke(); }
   else labels.push({x:b.x,y:b.y,t:d.abbr,s:Math.min(b.w,b.h)*0.3,c:c.s});
   if(!b.built) bar(b.tx+0.2,b.ty+b.h-0.36,b.w-0.4,b.prog,'#ffcf5a');
@@ -722,15 +794,24 @@ function drawBld(b,labels){
 function drawUnit(u,x,y,sel){
   const c=COL[u.owner], r=u.r, t=u.type;
   if(sel){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(x,y,r+0.17,0,TAU); ctx.stroke(); }
-  ctx.fillStyle=(S.tick-u.hit<3)?'#ffffff':c.f; ctx.strokeStyle=c.o; ctx.lineWidth=0.06;
+  ctx.fillStyle=(S.tick-u.hit<3)?'#ffffff':TCOL[u.owner][t]; ctx.strokeStyle=c.o; ctx.lineWidth=0.06;
   if(t==='worker'){ ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle=u.carry?(u.ctype==='flux'?'#c79bff':'#7df0ff'):c.d; ctx.beginPath(); ctx.arc(x,y,r*0.45,0,TAU); ctx.fill(); }
   else if(t==='trooper'){ ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth=0.1; ctx.beginPath(); ctx.moveTo(x+u.fx*r*0.1,y+u.fy*r*0.1); ctx.lineTo(x+u.fx*r*1.3,y+u.fy*r*1.3); ctx.stroke(); }
   else { ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(u.fy,u.fx));
-    if(t==='lancer'){ ctx.beginPath(); ctx.moveTo(r*1.3,0); ctx.lineTo(-r*0.9,r); ctx.lineTo(-r*0.9,-r); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    else if(t==='rover'){ rrect(-r*1.15,-r*0.75,r*2.3,r*1.5,r*0.35); ctx.fill(); ctx.stroke(); ctx.fillStyle=c.o; ctx.fillRect(r*0.15,-r*0.42,r*0.6,r*0.84); }
-    else { ctx.fillRect(-r,-r,2*r,2*r); ctx.strokeRect(-r,-r,2*r,2*r); ctx.fillStyle=c.d; ctx.beginPath(); ctx.arc(0,0,r*0.5,0,TAU); ctx.fill(); ctx.lineWidth=0.14; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(r*1.5,0); ctx.stroke(); }
+    if(t==='lancer'){ ctx.beginPath(); ctx.moveTo(r*1.35,0); ctx.lineTo(-r*0.9,r*1.05); ctx.lineTo(-r*0.9,-r*1.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.08; ctx.beginPath(); ctx.moveTo(-r*0.5,0); ctx.lineTo(r*0.9,0); ctx.stroke(); }
+    else if(t==='rover'){ rrect(-r*1.15,-r*0.75,r*2.3,r*1.5,r*0.35); ctx.fill(); ctx.stroke(); ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(r*0.2,-r*0.42,r*0.45,r*0.84); }
+    else { ctx.fillRect(-r,-r,2*r,2*r); ctx.strokeRect(-r,-r,2*r,2*r); ctx.fillStyle=c.s; ctx.beginPath(); ctx.arc(0,0,r*0.52,0,TAU); ctx.fill(); ctx.lineWidth=0.15; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(r*1.5,0); ctx.stroke(); }
     ctx.restore(); }
   const d=UNITS[t]; if(u.hp<d.hp) bar(x-0.35,y-r-0.3,0.7,u.hp/d.hp,u.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
+}
+function unitIcon(t){   // the same shape and colour as on the map, for the Train list
+  const c=TCOL[0][t], o=COL[0].o; let s;
+  if(t==='worker') s='<circle cx="9" cy="9" r="5" fill="'+c+'" stroke="'+o+'"/><circle cx="9" cy="9" r="2.2" fill="'+COL[0].d+'"/>';
+  else if(t==='trooper') s='<circle cx="8" cy="9" r="6" fill="'+c+'" stroke="'+o+'"/><line x1="9" y1="9" x2="17" y2="9" stroke="'+o+'" stroke-width="2"/>';
+  else if(t==='lancer') s='<path d="M17 9 L2.5 16 L2.5 2 Z" fill="'+c+'" stroke="'+o+'"/><line x1="5" y1="9" x2="13" y2="9" stroke="#fff" stroke-width="1.5"/>';
+  else if(t==='rover') s='<rect x="1.5" y="4" width="15" height="10" rx="3" fill="'+c+'" stroke="'+o+'"/><rect x="10" y="6" width="3" height="6" fill="#fff"/>';
+  else s='<rect x="1.5" y="2" width="14" height="14" fill="'+c+'" stroke="'+o+'"/><circle cx="8.5" cy="9" r="3.6" fill="'+COL[0].s+'"/><line x1="8.5" y1="9" x2="18" y2="9" stroke="'+o+'" stroke-width="2.4"/>';
+  return '<svg class="ic" viewBox="0 0 18 18" width="22" height="22">'+s+'</svg>';
 }
 function drawFx(){
   for(const f of S.fx){
@@ -746,11 +827,13 @@ function drawMarks(now){
   ctx.globalAlpha=1;
 }
 function drawGhost(){
-  const g=ui.place, d=BUILDINGS[g.type];
-  const x0=Math.max(0,g.tx-7), x1=Math.min(S.W,g.tx+d.w+7), y0=Math.max(0,g.ty-7), y1=Math.min(S.H,g.ty+d.h+7);
+  const g=ui.place, d=BUILDINGS[g.type], cells=g.line?g.cells:[[g.tx,g.ty]]; if(!cells.length) return;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const c of cells){ x0=Math.min(x0,c[0]); y0=Math.min(y0,c[1]); x1=Math.max(x1,c[0]+d.w); y1=Math.max(y1,c[1]+d.h); }
+  x0=Math.max(0,x0-7); y0=Math.max(0,y0-7); x1=Math.min(S.W,x1+7); y1=Math.min(S.H,y1+7);
   ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=0.03; ctx.beginPath(); for(let x=x0;x<=x1;x++){ ctx.moveTo(x,y0); ctx.lineTo(x,y1); } for(let y=y0;y<=y1;y++){ ctx.moveTo(x0,y); ctx.lineTo(x1,y); } ctx.stroke();
-  ctx.fillStyle=g.ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=g.ok?'#7dffa8':'#ff8a78'; ctx.lineWidth=0.08; rrect(g.tx+0.04,g.ty+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke();
-  if(d.range){ ctx.globalAlpha=0.4; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,d.range,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }
+  ctx.lineWidth=0.08;
+  for(const c of cells){ const ok=g.line?canPlace(S,g.type,c[0],c[1]):g.ok; ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
+  if(d.range){ ctx.globalAlpha=0.45; ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,d.range,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }
 }
 function render(alpha){
   const cw=cv.width, ch=cv.height, sc=cam.z*DPR, ox=cw/2-cam.x*sc, oy=ch/2-cam.y*sc;
@@ -769,7 +852,7 @@ function render(alpha){
 function drawMini(){
   const w=mini.width, h=mini.height, sx=w/S.W, sy=h/S.H; mctx.setTransform(1,0,0,1,0,0); mctx.imageSmoothingEnabled=false; mctx.drawImage(miniTer,0,0,w,h);
   for(const r of S.res){ if(r.dead) continue; mctx.fillStyle=r.type==='ore'?'#2fb4cc':'#a678ff'; mctx.fillRect(r.tx*sx,r.ty*sy,Math.max(2,r.w*sx),Math.max(2,r.h*sy)); }
-  for(const b of S.blds){ if(b.dead) continue; mctx.fillStyle=COL[b.owner].f; mctx.fillRect(b.tx*sx,b.ty*sy,Math.max(3,b.w*sx),Math.max(3,b.h*sy)); }
+  for(const b of S.blds){ if(b.dead) continue; const wl=BUILDINGS[b.type].wall; mctx.fillStyle=wl?COL[b.owner].d:COL[b.owner].f; const m=wl?2:3; mctx.fillRect(b.tx*sx,b.ty*sy,Math.max(m,b.w*sx),Math.max(m,b.h*sy)); }
   const dot=Math.max(2,Math.round(1.5*DPR));
   for(const u of S.units){ if(u.dead) continue; mctx.fillStyle=u.job?COL[u.owner].d:COL[u.owner].s; mctx.fillRect(u.x*sx-dot/2,u.y*sy-dot/2,dot,dot); }
   const vw=VW/cam.z, vh=VH/cam.z; mctx.strokeStyle='#ffffff'; mctx.lineWidth=Math.max(1,DPR); mctx.strokeRect((cam.x-vw/2)*sx,(cam.y-vh/2)*sy,vw*sx,vh*sy);
@@ -805,14 +888,23 @@ mini.addEventListener('pointerdown',e=>{ if(!S) return; miniDown=true; try{ mini
 mini.addEventListener('pointermove',e=>{ if(miniDown&&S) miniJump(e); });
 mini.addEventListener('pointerup',()=>{ miniDown=false; }); mini.addEventListener('pointercancel',()=>{ miniDown=false; });
 
-function selIds(){ if(!S) return []; return ui.selAll?S.players[0].squads.map(s=>s.id):[...ui.sel]; }
+function selIds(){ if(!S) return []; return ui.selAll?[1,2,3]:[...ui.sel]; }
 function ping(x,y,c){ ui.pings.push({x:x,y:y,c:c,t:performance.now()}); }
+function enemyAt(w){   // an enemy unit or building under the finger
+  let hit=null,bd=22/cam.z+0.35; for(const u of S.units){ if(u.dead||u.owner!==1) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; hit=u; } }
+  if(hit) return hit;
+  for(const b of S.blds){ if(b.dead||b.owner!==1) continue; if(w.x>=b.tx-0.3&&w.x<=b.tx+b.w+0.3&&w.y>=b.ty-0.3&&w.y<=b.ty+b.h+0.3) return b; }
+  return null;
+}
 function onTap(sx,sy){
   const w=s2w(sx,sy);
   if(ui.place){ movePlace(w.x,w.y); return; }
   if(ui.rally){ const r=cmdRally(S,0,w.x,w.y); if(r.ok){ ping(S.players[0].rally.x,S.players[0].rally.y,'#ffffff'); toast('Rally point set. New units gather here.'); } else toast(r.err); ui.rally=false; hudRefresh(); return; }
   const ids=selIds();
-  if(ids.length){ const r=cmdSquadOrder(S,0,ids,{t:ui.mode,x:w.x,y:w.y}); if(r.ok) ping(w.x,w.y,ui.mode==='move'?'#7dffa8':'#ff8a78'); else toast(r.err); if(ui.mode==='move'){ ui.mode='amove'; updateOrders(); } return; }
+  if(ids.length){   // a tap moves the squad; a tap on an enemy, or after the Attack button, is an attack-move
+    const t=(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdSquadOrder(S,0,ids,{t:t,x:w.x,y:w.y});
+    if(r.ok) ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); else toast(r.err);
+    ui.mode='move'; ui.force=false; updateOrders(); return; }
   let best=null,bd=22/cam.z+0.3;   // nothing selected: pick what is under the finger
   for(const u of S.units){ if(u.dead||u.owner!==0||!u.sq) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; best=u; } }
   if(best){ ui.sel.clear(); ui.sel.add(best.sq); ui.selAll=false; ui.info=0; closePanel(); hudRefresh(); return; }
@@ -824,7 +916,7 @@ function onTap(sx,sy){
 function setTxt(id,v){ v=String(v); if(ui.txt[id]!==v){ const el=$(id); if(!el) return; ui.txt[id]=v; el.textContent=v; } }
 function fmtTime(t){ t=Math.floor(t); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
 function costHtml(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span class="cf">●'+c[1]+'</span>':''); }
-function toast(m){ const t=$('toast'); t.textContent=m||''; t.classList.toggle('show',!!m); clearTimeout(ui.toastT); if(m) ui.toastT=setTimeout(()=>t.classList.remove('show'),2400); }
+function toast(m){ const t=$('toast'); t.textContent=m||''; t.classList.toggle('show',!!m); clearTimeout(ui.toastT); if(m) ui.toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 function hudRefresh(){
   if(!S) return; const p=S.players[0];
   setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); setTxt('rWrk',p.nWorkers); setTxt('clock',fmtTime(S.tick/TICK_RATE));
@@ -832,47 +924,62 @@ function hudRefresh(){
   renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo();
   $('tRally').classList.toggle('on',ui.rally); $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
 }
+$('squads').innerHTML='<button class="chip all" data-id="all" aria-label="All squads"><span class="g">ALL</span><b></b></button>'+[1,2,3].map(n=>'<button class="chip" data-id="'+n+'" aria-label="Squad '+n+'"><span class="g">'+n+'</span><b></b><small></small><em><s></s></em></button>').join('');
+function squadCount(n){ let k=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===n) k++; return k; }
 function renderSquads(){
-  const p=S.players[0], cnt=new Map(), hp=new Map();
-  for(const u of S.units){ if(u.owner!==0||u.dead||!u.sq) continue; cnt.set(u.sq,(cnt.get(u.sq)||0)+1); hp.set(u.sq,(hp.get(u.sq)||0)+u.hp/UNITS[u.type].hp); }
-  const list=p.squads.filter(s=>cnt.get(s.id)>0), sig=list.map(s=>s.id+s.type).join(','), box=$('squads');
-  if(sig!==ui.sig){ ui.sig=sig; let h=list.length?'<button class="chip all" data-id="all"><span class="g">ALL</span><b></b></button>':''; const seen={};
-    for(const s of list){ seen[s.type]=(seen[s.type]||0)+1; h+='<button class="chip" data-id="'+s.id+'" aria-label="'+UNITS[s.type].name+' squad"><span class="g">'+UNITS[s.type].glyph+(seen[s.type]>1?'<i>'+seen[s.type]+'</i>':'')+'</span><b></b><em><s></s></em></button>'; }
-    box.innerHTML=h; for(const id of [...ui.sel]) if(!list.some(s=>s.id===id)) ui.sel.delete(id); }
-  let total=0;
-  for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=cnt.get(+id)||0; total+=n; el.querySelector('b').textContent=n; el.querySelector('s').style.width=Math.round(100*(hp.get(+id)||0)/Math.max(1,n))+'%'; el.classList.toggle('on',ui.selAll||ui.sel.has(+id)); }
-  const all=box.querySelector('.all'); if(all){ all.querySelector('b').textContent=total; all.classList.toggle('on',ui.selAll); }
+  const cnt=[null,{},{},{}], tot=[0,0,0,0], hp=[0,0,0,0];
+  for(const u of S.units){ if(u.owner!==0||u.dead||!u.sq) continue; const c=cnt[u.sq]; c[u.type]=(c[u.type]||0)+1; tot[u.sq]++; hp[u.sq]+=u.hp/UNITS[u.type].hp; }
+  for(const n of [...ui.sel]) if(!tot[n]) ui.sel.delete(n);
+  let all=0; const box=$('squads');
+  for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=+id; all+=tot[n];
+    let h=''; for(const t of SQ_ORDER) if(cnt[n][t]) h+='<u style="color:'+TCOL[0][t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
+    const b=el.querySelector('b'), sm=el.querySelector('small'); if(b.textContent!==String(tot[n])) b.textContent=tot[n]; if(sm._h!==h){ sm._h=h; sm.innerHTML=h; }
+    el.querySelector('s').style.width=(tot[n]?Math.round(100*hp[n]/tot[n]):0)+'%'; el.classList.toggle('empty',!tot[n]); el.classList.toggle('on',!!tot[n]&&(ui.selAll||ui.sel.has(n))); }
+  const a=box.querySelector('.all'), ab=a.querySelector('b'); if(ab.textContent!==String(all)) ab.textContent=all; a.classList.toggle('on',ui.selAll); a.classList.toggle('empty',!all);
 }
 function centerOnSquad(id){ let x=0,y=0,n=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===id){ x+=u.x; y+=u.y; n++; } if(n){ cam.x=x/n; cam.y=y/n; clampCam(); } }
 $('squads').addEventListener('click',e=>{
   const el=e.target.closest('.chip'); if(!el||!S) return; const id=el.dataset.id, now=performance.now();
   if(id==='all'){ ui.selAll=!ui.selAll; ui.sel.clear(); ui.lastChip=0; }
-  else { const n=+id;
+  else { const n=+id; if(!squadCount(n)){ toast('Squad '+n+' is empty. Send units to it, or set Sq '+n+' on a unit in Train.'); return; }
     if(ui.lastChip===n&&now-ui.lastChipT<400){ centerOnSquad(n); ui.sel.clear(); ui.sel.add(n); ui.selAll=false; }
     else if(!ui.selAll&&ui.sel.has(n)&&ui.sel.size===1) ui.sel.clear();
     else { ui.selAll=false; ui.sel.clear(); ui.sel.add(n); }
     ui.lastChip=n; ui.lastChipT=now; }
-  closePanel(); cancelPlace(); ui.rally=false; ui.info=0; hudRefresh();
+  ui.mode='move'; ui.force=false; closePanel(); cancelPlace(); ui.rally=false; ui.info=0; hudRefresh();
 });
+function otherSquads(){ const s=[...ui.sel][0]; return [1,2,3].filter(n=>n!==s); }
 function updateOrders(){
-  const ids=selIds(), box=$('orders'); box.classList.toggle('hidden',!ids.length); if(!ids.length){ ui.mode='amove'; return; }
-  for(const b of box.querySelectorAll('button')){ const o=b.dataset.o; if(o==='amove'||o==='move') b.classList.toggle('on',ui.mode===o); }
+  const ids=selIds(), box=$('orders'); let any=false; if(ui.selAll){ for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq){ any=true; break; } } else any=ids.length>0;
+  box.classList.toggle('hidden',!any); if(!any){ ui.mode='move'; return; }
+  for(const b of box.querySelectorAll('button[data-o]')){ const o=b.dataset.o; if(o==='amove'||o==='move') b.classList.toggle('on',ui.mode===o); }
+  const one=!ui.selAll&&ui.sel.size===1; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
+  if(one){ const o=otherSquads(); for(const b of box.querySelectorAll('button[data-x]')){ const k=b.dataset.x, lab=(k[0]==='h'?'½ ▸ ':'All ▸ ')+o[+k[1]]; if(b.textContent!==lab) b.textContent=lab; } }
 }
 $('orders').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b||!S) return; const o=b.dataset.o, ids=selIds(); if(!ids.length) return;
-  if(o==='amove'||o==='move'){ ui.mode=o; toast(o==='move'?'Move: tap the map. Units will not stop to fight.':'Attack: tap the map. Units fight what they meet.'); }
+  const b=e.target.closest('button'); if(!b||!S) return; const ids=selIds(); if(!ids.length) return;
+  const o=b.dataset.o, x=b.dataset.x;
+  if(o==='move'){ ui.mode='move'; ui.force=true; toast('Move: tap the map. Units walk there without fighting, even past enemies.'); }     // tapping Move forces a plain move for the next order
+  else if(o==='amove'){ ui.mode=ui.mode==='amove'?'move':'amove'; ui.force=false; if(ui.mode==='amove') toast('Attack: tap the map. Units fight what they meet on the way.'); }
   else if(o==='hold'||o==='retreat'){ const r=cmdSquadOrder(S,0,ids,{t:o}); toast(r.ok?(o==='hold'?'Holding position':'Retreating to the rally flag'):r.err); }
-  else if(o==='split'){ if(ids.length!==1) toast('Select one squad to split'); else { const r=cmdSplit(S,0,ids[0]); toast(r.ok?'Squad split in two':r.err); ui.sig=null; } }
-  else if(o==='merge'){ const types=new Set(); for(const s of S.players[0].squads) if(ids.indexOf(s.id)>=0) types.add(s.type); let any=false; for(const t of types){ const r=cmdMerge(S,0,t); if(r.ok){ any=true; if(!ui.selAll){ ui.sel.clear(); ui.sel.add(r.id); } } } toast(any?'Squads merged':'Nothing to merge'); ui.sig=null; }
+  else if(x&&ui.sel.size===1){ const from=[...ui.sel][0], to=otherSquads()[+x[1]], r=cmdTransfer(S,0,from,to,x[0]==='a'); toast(r.ok?r.n+(r.n===1?' unit':' units')+' sent to squad '+to:r.err); }
   hudRefresh();
 });
 function closePanel(){ ui.panel=''; $('panel').classList.add('hidden'); }
-function togglePanel(k){ cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; $('panel').classList.remove('hidden'); renderPanel(true); } hudRefresh(); }
+function togglePanel(k){ cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; const el=$('panel'); el.classList.remove('hidden'); el.classList.toggle('pb',k==='build'); el.classList.toggle('pt',k==='train'); renderPanel(true); } hudRefresh(); }
+function unitLines(t){   // the stat lines of the Train list, straight from the unit table
+  const d=UNITS[t], spd=d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed'), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
+  if(d.worker) return ['HP '+d.hp+' · no weapon',spd,d.note];
+  let a='HP '+d.hp+' · DPS '+f(d.dmg/d.cd); for(const k in d.bonus) a+=' ('+f((d.dmg+d.bonus[k])/d.cd)+' vs '+d.vs+')';
+  return [a,'Range '+d.range+' · '+spd+(d.splash?' · Area damage':''),d.note];
+}
 function renderPanel(rebuild){
   const p=S.players[0], box=$('panel');
   if(rebuild){ let h='';
-    if(ui.panel==='build'){ for(const t in BUILDINGS){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.supply?' · +'+d.supply+' supply':'')+'</span><span class="rq"></span></button>'; } }
-    else { for(const t in UNITS){ const d=UNITS[t]; h+='<div class="tr"><button class="it" data-u="'+t+'"><span class="nm">'+d.name+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+d.sup+' supply</span><span class="rq"></span></button><button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
+    if(ui.panel==='build'){ for(const t in BUILDINGS){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.supply?' · +'+d.supply+' supply':'')+(d.wall?' each':'')+'</span><span class="rq"></span></button>'; } }
+    else { for(const t in UNITS){ const d=UNITS[t], L=unitLines(t);
+      h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+d.sup+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
+        (d.worker?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
     box.innerHTML=h; }
   const queued={}; for(const b of S.blds) if(b.owner===0&&!b.dead) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+1;
   for(const el of box.querySelectorAll('.it')){ let need='', cost;
@@ -880,28 +987,49 @@ function renderPanel(rebuild){
     else { const t=el.dataset.u, d=UNITS[t]; cost=d.cost; if(!hasBuilt(S,0,d.from)) need='Needs '+BUILDINGS[d.from].name; else if(d.req&&!hasBuilt(S,0,d.req)) need='Needs '+BUILDINGS[d.req].name; const q=queued[t]||0, qe=el.querySelector('i'), qs=q?' ×'+q:''; if(qe.textContent!==qs) qe.textContent=qs; }
     const rq=el.querySelector('.rq'); if(rq.textContent!==need) rq.textContent=need; el.classList.toggle('lock',!!need); el.classList.toggle('poor',!need&&!canAfford(p,cost)); }
   for(const el of box.querySelectorAll('.rep')) el.classList.toggle('on',!!p.repeat[el.dataset.r]);
+  for(const el of box.querySelectorAll('button.hm')){ const lab='Sq '+p.home[el.dataset.h]; if(el.textContent!==lab) el.textContent=lab; }
 }
 $('panel').addEventListener('click',e=>{
-  if(!S) return; const r=e.target.closest('.rep');
-  if(r){ const t=r.dataset.r, p=S.players[0]; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?': keep training is ON':': keep training is off')); renderPanel(false); return; }
+  if(!S) return; const p=S.players[0], r=e.target.closest('.rep'), hm=e.target.closest('button.hm');
+  if(r){ const t=r.dataset.r; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?': keep training is ON':': keep training is off')); renderPanel(false); return; }
+  if(hm){ const t=hm.dataset.h, n=p.home[t]%3+1; cmdHome(S,0,t,n); toast('New '+UNITS[t].name+'s join squad '+n); renderPanel(false); return; }
   const it=e.target.closest('.it'); if(!it) return;
   if(it.dataset.b) startPlace(it.dataset.b); else { const res=cmdTrain(S,0,it.dataset.u); if(!res.ok) toast(res.err); hudRefresh(); }
 });
 function nearVent(x,y){ let best=null,bd=1e9; for(const r of S.res){ if(r.type!=='vent'||r.ref) continue; const d=Math.hypot(r.x-x,r.y-y); if(d<bd){ bd=d; best=r; } } return best; }
+function lineCells(ax,ay,bx,by){   // straight run of tiles that touch side to side, so a wall has no diagonal gaps
+  const out=[[ax,ay]]; let x=ax, y=ay; const dx=Math.abs(bx-ax), dy=Math.abs(by-ay), sx=bx>ax?1:-1, sy=by>ay?1:-1; let err=dx-dy;
+  while((x!==bx||y!==by)&&out.length<40){ if(x!==bx&&(y===by||2*err>-dy)){ err-=dy; x+=sx; } else { err+=dx; y+=sy; } out.push([x,y]); }
+  return out;
+}
 function startPlace(type){
   const d=BUILDINGS[type]; if(d.req&&!hasBuilt(S,0,d.req)) return toast('Requires '+BUILDINGS[d.req].name);
+  if(d.wall){ closePanel(); ui.place={type:type,line:true,a:null,b:null,cells:[],good:[],ok:false,tx:0,ty:0}; hudRefresh(); return; }
   let tx,ty; if(d.onVent){ const v=nearVent(cam.x,cam.y); if(!v) return toast('No free flux vent'); tx=v.tx; ty=v.ty; cam.x=v.x; cam.y=v.y; clampCam(); } else { tx=clamp(Math.round(cam.x-d.w/2),0,S.W-d.w); ty=clamp(Math.round(cam.y-d.h/2),0,S.H-d.h); }
   closePanel(); ui.place={type:type,tx:tx,ty:ty,ok:false}; hudRefresh();
 }
-function movePlace(wx,wy){ const g=ui.place, d=BUILDINGS[g.type]; if(d.onVent){ const v=nearVent(wx,wy); if(v){ g.tx=v.tx; g.ty=v.ty; } } else { g.tx=clamp(Math.round(wx-d.w/2),0,S.W-d.w); g.ty=clamp(Math.round(wy-d.h/2),0,S.H-d.h); } updatePlace(); }
+function movePlace(wx,wy){
+  const g=ui.place, d=BUILDINGS[g.type];
+  if(g.line){ const cx=clamp(Math.floor(wx),0,S.W-1), cy=clamp(Math.floor(wy),0,S.H-1); if(!g.a||g.b){ g.a=[cx,cy]; g.b=null; g.cells=[[cx,cy]]; } else { g.b=[cx,cy]; g.cells=lineCells(g.a[0],g.a[1],cx,cy); } }
+  else if(d.onVent){ const v=nearVent(wx,wy); if(v){ g.tx=v.tx; g.ty=v.ty; } }
+  else { g.tx=clamp(Math.round(wx-d.w/2),0,S.W-d.w); g.ty=clamp(Math.round(wy-d.h/2),0,S.H-d.h); }
+  updatePlace();
+}
 function updatePlace(){
   const g=ui.place, box=$('place'); if(!g){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
-  const d=BUILDINGS[g.type], p=S.players[0], can=canPlace(S,g.type,g.tx,g.ty), money=canAfford(p,d.cost); g.ok=can;
+  const d=BUILDINGS[g.type], p=S.players[0];
+  if(g.line){ g.good=g.cells.filter(c=>canPlace(S,g.type,c[0],c[1])); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
+    setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
+  const can=canPlace(S,g.type,g.tx,g.ty), money=canAfford(p,d.cost); g.ok=can;
   setTxt('placeMsg',d.name+': '+(!can?(d.onVent?'tap a free flux vent':'cannot build there, tap another spot'):(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
   $('pOk').classList.toggle('dim',!(can&&money));
 }
 function cancelPlace(){ ui.place=null; $('place').classList.add('hidden'); }
-$('pOk').onclick=()=>{ const g=ui.place; if(!g||!S) return; const r=cmdBuild(S,0,g.type,g.tx,g.ty); if(r.ok){ toast(BUILDINGS[g.type].name+' started'); cancelPlace(); } else toast(r.err); hudRefresh(); };
+$('pOk').onclick=()=>{
+  const g=ui.place; if(!g||!S) return; const d=BUILDINGS[g.type];
+  if(g.line){ if(!g.good.length){ toast(g.a?'Nothing can be built there':'Tap the map where the '+d.name.toLowerCase()+' starts'); return; } const r=cmdBuildLine(S,0,g.type,g.good); if(r.ok){ toast(d.name+': '+r.n+' piece'+(r.n===1?'':'s')+' started'+(r.n<g.good.length?'. '+r.err:'')); cancelPlace(); } else toast(r.err); hudRefresh(); return; }
+  const r=cmdBuild(S,0,g.type,g.tx,g.ty); if(r.ok){ toast(d.name+' started'); cancelPlace(); } else toast(r.err); hudRefresh();
+};
 $('pCancel').onclick=()=>{ cancelPlace(); hudRefresh(); };
 function renderInfo(){
   const box=$('info'), b=ui.info?S.byId.get(ui.info):null;
@@ -911,15 +1039,18 @@ function renderInfo(){
     if(mine&&!b.built) h+='<button data-a="cancel">Cancel (75% back)</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
     if(mine&&b.built&&b.type==='refinery') h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
+    if(mine&&b.built&&d.wall) h+='<button data-a="demo">Remove</button>';
     box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=null; }
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
-  setTxt('iSt',!b.built?'Building '+Math.floor(b.prog*100)+'%':(b.q.length?(b.stall?'Supply blocked: ':'Training: ')+b.q.map(it=>UNITS[it.u].name).join(', '):''));
+  setTxt('iSt',!b.built?'Building '+Math.floor(b.prog*100)+'%':(b.q.length?(b.stall?'Supply blocked: ':'Training: ')+b.q.map(it=>UNITS[it.u].name).join(', '):(d.range?'Range '+d.range+' tiles':(d.gate?'Your units pass':''))));
   setTxt('iW',b.want+' workers');
 }
 $('info').addEventListener('click',e=>{
   const bt=e.target.closest('button'); if(!bt||!ui.info||!S) return; const a=bt.dataset.a, b=S.byId.get(ui.info);
-  if(a==='close') ui.info=0; else if(a==='cancel'){ const r=cmdCancel(S,0,ui.info); toast(r.ok?'Cancelled':r.err); ui.infoKey=''; } else if(b&&(a==='wm'||a==='wp')) cmdRefWorkers(S,0,ui.info,b.want+(a==='wp'?1:-1));
+  if(a==='close') ui.info=0; else if(a==='cancel'){ const r=cmdCancel(S,0,ui.info); toast(r.ok?'Cancelled':r.err); ui.infoKey=''; }
+  else if(a==='demo'){ const r=cmdDemolish(S,0,ui.info); toast(r.ok?'Removed':r.err); ui.info=0; }
+  else if(b&&(a==='wm'||a==='wp')) cmdRefWorkers(S,0,ui.info,b.want+(a==='wp'?1:-1));
   hudRefresh();
 });
 $('tBuild').onclick=()=>{ if(S) togglePanel('build'); };
@@ -942,7 +1073,7 @@ function handleEvents(){
 function begin(){
   buildTerrain(); let hub=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!hub||b.type==='hub')){ hub=b; if(b.type==='hub') break; }
   cam.z=26; if(hub){ cam.x=hub.x+3; cam.y=hub.y; }
-  ui.sel.clear(); ui.selAll=false; ui.mode='amove'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.sig=null; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false;
+  ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false;
   for(const id of ['title','pause','end','panel','place','info','alert']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden');
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
@@ -950,7 +1081,7 @@ function newBattle(diff){ S=newState({seed:7,diff:diff}); begin(); toast('Tap Bu
 function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); }catch(e){} ui.savedTick=S.tick; }
 function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
 function resume(){
-  let T=null; try{ const s=localStorage.getItem(SAVE_KEY); if(s){ T=loadState(s); if(T.v!==1||T.over||!T.players||!T.units) T=null; } }catch(e){ T=null; }
+  let T=null; try{ const s=localStorage.getItem(SAVE_KEY); if(s){ T=loadState(s); if(T.v!==2||T.over||!T.players||!T.units) T=null; } }catch(e){ T=null; }
   if(!T){ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} showTitle(); return; }
   S=T; begin(); toast('Battle resumed');
 }
@@ -985,6 +1116,7 @@ function frame(ts){
   if(S&&ts-ui.hudAt>200){ ui.hudAt=ts; if(!$('hud').classList.contains('hidden')) hudRefresh(); }
   if(S&&miniTer&&frameN%4===0&&!$('hud').classList.contains('hidden')) drawMini();
 }
+try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version 0.1 do not fit the new squads
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 resize(); showTitle(); requestAnimationFrame(frame);
 
