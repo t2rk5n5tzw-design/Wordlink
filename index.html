@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="wl-build" content="7">
+<meta name="wl-build" content="8">
 <title>WordLink</title>
 <style>
 :root{
   --bg:#0f2d36; --panel:#17434f; --ink:#12323b; --tile:#e6e2d4; --tile2:#a9b8b6;
-  --cell:max(18px,min(calc((100vw - 30px)/15),calc((100dvh - 330px)/15),42px));
+  --cell:max(16px,min(calc((100vw - 30px)/15),calc((100dvh - 340px)/15),42px));   /* 340px = everything on the game screen except the board squares */
   --rt:min(calc((100vw - 28px)/7.4),54px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:#e8f1f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overscroll-behavior:none}
+html,body{margin:0;background:var(--bg);color:#e8f1f3;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overscroll-behavior:none;touch-action:pan-y}   /* pan-y: the page scrolls up and down but never zooms. Only the board zooms. */
 body{min-height:100dvh;user-select:none;-webkit-user-select:none}
 .hidden{display:none!important}
 .screen{max-width:520px;margin:0 auto;padding:18px 14px 40px}
@@ -43,7 +43,11 @@ ol{padding-left:20px;line-height:1.5}
 #mid{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#9fc0c8;min-width:56px}
 #mid b{font-size:18px;color:#fff}
 #menuBtn,#homeBtn{padding:4px 8px;background:transparent;border:1px solid #2c6573;color:#9fc0c8;font-size:12px;margin-top:2px}
-#board{display:grid;grid-template-columns:repeat(15,var(--cell));grid-template-rows:repeat(15,var(--cell));gap:1px;background:#08181d;padding:2px;width:max-content;margin:0 auto;border-radius:6px}
+/* the board sits in a window (#boardWrap). Zoom moves and scales the board inside it; the rest of the screen stays put */
+#boardWrap{width:max-content;max-width:100%;margin:0 auto;overflow:hidden;border-radius:6px;touch-action:none;position:relative}
+#board{display:grid;grid-template-columns:repeat(15,var(--cell));grid-template-rows:repeat(15,var(--cell));gap:1px;background:#08181d;padding:2px;width:max-content;margin:0 auto;border-radius:6px;transform-origin:0 0}
+#board.anim{transition:transform .18s ease-out}
+#boardWrap.zoomed{outline:2px solid rgba(63,208,255,.5);outline-offset:-2px}
 .cell{width:var(--cell);height:var(--cell);background:#1f5a66;position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.3);font-weight:800;color:rgba(255,255,255,.85);overflow:hidden}
 .cell.W{background:#a8386f}.cell.w{background:#c2822c}.cell.L{background:#2e8b6a}.cell.l{background:#5d93a6}.cell.S{background:#d6b23a;color:#3a2c00}
 .cell .tile{width:100%;height:100%}
@@ -51,7 +55,7 @@ ol{padding-left:20px;line-height:1.5}
 .tile .l{font-size:calc(var(--cell)*.62);line-height:1}
 .tile .v{position:absolute;right:8%;bottom:4%;font-size:calc(var(--cell)*.27);font-weight:700;line-height:1}
 .tile.blank .l{color:#7a5aa0}
-.tile.locked{cursor:default;touch-action:auto}
+.tile.locked{cursor:default}
 .tile.ghost .l{font-size:30px}.tile.ghost .v{font-size:12px}
 .tile.last{box-shadow:0 0 0 2px #ffd25a inset,0 1px 0 #6f8c8f}
 .tile.pending{box-shadow:0 0 0 2px #3fd0ff inset,0 1px 0 #6f8c8f}
@@ -64,9 +68,10 @@ ol{padding-left:20px;line-height:1.5}
 #rack .tile .l{font-size:calc(var(--rt)*.6)}
 #rack .tile .v{font-size:calc(var(--rt)*.27)}
 #rack .tile.sel{transform:translateY(-8px);box-shadow:0 0 0 3px #3fd0ff,0 6px 8px rgba(0,0,0,.4)}
-#btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-#btns button{padding:11px 4px}
-#btnPlay{background:#2f9e57;grid-column:span 3;font-size:17px}
+#btns{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:6px}
+#btns button{padding:11px 1px;font-size:13px;white-space:nowrap}
+#btnPlay{background:#2f9e57;grid-column:span 6;font-size:17px}
+@media (max-width:359px){ #btns{grid-template-columns:repeat(3,1fr)} #btnPlay{grid-column:span 3} }
 #hist{margin-top:10px;font-size:13px;color:#9fc0c8}
 #hist summary{cursor:pointer}
 #hist ol{margin:6px 0;padding-left:22px;max-height:180px;overflow:auto;user-select:text;-webkit-user-select:text}
@@ -118,6 +123,8 @@ ol{padding-left:20px;line-height:1.5}
   <p class="small err" id="compat"></p>
   <p class="small">Version <b id="verLabel"></b>. Both phones must show the same version.</p>
   <p class="small">Games are saved on this phone only. Both phones need internet. Moves travel through free public relay servers, so game names are random and hard to guess. Keep this page open to get moves.</p>
+  <div class="row"><button class="ghost" id="lMusic">Music: on</button><button class="ghost" id="lChime">Turn chime: on</button></div>
+  <p class="small">The chime plays when it becomes your turn, only while this page is open on screen. Sound starts after your first tap.</p>
   <details class="small hidden"><summary>Direct mode</summary>
     <div class="row"><button class="ghost" id="btnHostManual">Host (manual codes)</button><button class="ghost" id="btnJoinManual">Join (manual codes)</button></div>
   </details>
@@ -166,7 +173,7 @@ ol{padding-left:20px;line-height:1.5}
     <div id="mid"><span>Bag</span><b id="bagN">0</b><button id="homeBtn">Games</button><button id="menuBtn">Menu</button></div>
     <div class="sc" id="sc1"><div class="n"></div><div class="s">0</div></div>
   </div>
-  <div id="board"></div>
+  <div id="boardWrap"><div id="board"></div></div>
   <div id="preview" class="idle"></div>
   <div id="rack"></div>
   <div id="btns">
@@ -176,6 +183,7 @@ ol{padding-left:20px;line-height:1.5}
     <button id="btnSwap" class="ghost">Swap</button>
     <button id="btnPass" class="ghost">Pass</button>
     <button id="btnResign" class="ghost">Resign</button>
+    <button id="btnMusic" class="ghost">♪ On</button>
   </div>
   <details id="hist"><summary>History</summary><ol id="histList"></ol></details>
 </section>
@@ -479,6 +487,55 @@ function doMove(m){
 }
 function loadSaved(){ return null; }
 
+/* ================= SOUND: 8-bit style music and a your-turn chime, made with the Web Audio API (no audio files) ================= */
+const Snd=(function(){
+  let ctx=null, mus=null, fx=null, timer=0, step=0, nextT=0, musicOn=true, chimeOn=true, noise=null, chimes=0, waitChime=0;
+  const BPM=104, ST=60/BPM/4, MUSVOL=0.3, f=n=>440*Math.pow(2,(n-69)/12);      // n = MIDI note number; ST = one sixteenth note
+  // 16 bars. Chords: C Am F G, C Am Dm G, F G Em Am, Dm G C C.
+  const ROOT=[48,45,41,43, 48,45,50,43, 41,43,40,45, 50,43,48,48], THIRD=[4,3,4,4, 4,3,3,4, 4,4,3,3, 3,4,4,4];
+  const LEAD=[   // melody: [step in the bar, note, length in steps]
+    [[0,76,2],[2,79,2],[4,84,4],[8,79,2],[10,76,2],[12,79,4]], [[0,81,2],[2,79,2],[4,76,4],[8,72,2],[10,76,2],[12,69,4]],
+    [[0,77,2],[2,81,2],[4,84,4],[8,81,2],[10,77,2],[12,81,4]], [[0,79,2],[2,83,2],[4,86,4],[8,83,2],[10,79,2],[12,74,2],[14,79,2]],
+    [[0,84,3],[4,79,2],[6,76,2],[8,79,2],[10,84,2],[12,88,4]], [[0,88,2],[2,84,2],[4,81,4],[8,76,2],[10,81,2],[12,84,4]],
+    [[0,86,2],[2,81,2],[4,77,4],[8,74,2],[10,77,2],[12,81,4]], [[0,83,2],[2,79,2],[4,74,2],[6,79,2],[8,83,4],[12,86,2],[14,83,2]],
+    [[0,81,4],[4,77,2],[6,72,2],[8,77,2],[10,81,2],[12,84,4]], [[0,83,4],[4,79,2],[6,74,2],[8,79,2],[10,83,2],[12,86,4]],
+    [[0,79,2],[2,76,2],[4,71,4],[8,76,2],[10,79,2],[12,83,4]], [[0,81,2],[2,76,2],[4,72,4],[8,76,2],[10,81,2],[12,84,2],[14,81,2]],
+    [[0,77,2],[2,74,2],[4,77,2],[6,81,2],[8,86,4],[12,81,4]], [[0,79,2],[2,74,2],[4,79,2],[6,83,2],[8,86,4],[12,83,4]],
+    [[0,84,2],[2,79,2],[4,76,2],[6,79,2],[8,84,4],[12,76,4]], [[0,72,2],[2,76,2],[4,79,2],[6,84,2],[8,88,6]] ];
+  function tone(dst,type,freq,t,dur,vol){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.setValueAtTime(vol,t+dur*0.6); g.gain.linearRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(dst); o.start(t); o.stop(t+dur+0.02); }
+  function hit(t,dur,vol,hp){ const s=ctx.createBufferSource(), g=ctx.createGain(), fl=ctx.createBiquadFilter(); s.buffer=noise; fl.type='highpass'; fl.frequency.value=hp; g.gain.setValueAtTime(vol,t); g.gain.linearRampToValueAtTime(0.0001,t+dur); s.connect(fl); fl.connect(g); g.connect(mus); s.start(t); s.stop(t+dur+0.02); }
+  function sched(i,t){ const bar=Math.floor(i/16)%16, s=i%16, r=ROOT[bar], B=bar>=8;
+    if(s%4===0) tone(mus,'triangle',f(s===8?r+7:r),t,ST*3.4,0.24);                                         // bass, in quarter notes
+    if(s%2===0) tone(mus,'square',f(r+12+[0,THIRD[bar],7,THIRD[bar]][(s>>1)%4]),t,ST*0.9,0.03);              // chord notes
+    for(const n of LEAD[bar]) if(n[0]===s) tone(mus,'square',f(n[1]),t,ST*n[2]*0.95,0.06);                   // melody
+    if(s%8===0) tone(mus,'sine',58,t,0.1,0.22); if(B&&s%8===4) hit(t,0.07,0.07,1800); if(s%4===2) hit(t,0.025,0.03,6500); }   // soft drums
+  function tick(){ if(!ctx||ctx.state!=='running'||!musicOn) return; if(nextT<ctx.currentTime) nextT=ctx.currentTime+0.05; while(nextT<ctx.currentTime+0.3){ sched(step,nextT); step++; nextT+=ST; } }
+  function make(){
+    if(ctx) return true; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+    ctx=new AC(); const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4800; lp.connect(ctx.destination);
+    mus=ctx.createGain(); mus.gain.value=musicOn?MUSVOL:0; mus.connect(lp); fx=ctx.createGain(); fx.gain.value=0.6; fx.connect(lp);
+    noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.2),ctx.sampleRate); const d=noise.getChannelData(0); let x=12345; for(let i=0;i<d.length;i++){ x=(x*1103515245+12345)&0x7fffffff; d[i]=x/0x3fffffff-1; }
+    ctx.onstatechange=()=>{ if(ctx.state==='running'&&waitChime&&Date.now()-waitChime<6000){ waitChime=0; ring(); } };
+    return true;
+  }
+  function ring(){ const t=ctx.currentTime+0.03; [[76,0],[81,0.11],[88,0.22]].forEach(([n,d])=>{ tone(fx,'square',f(n),t+d,0.17,0.09); tone(fx,'triangle',f(n+12),t+d,0.22,0.16); }); chimes++; }
+  function wake(){   // must run inside a tap at least once: phones only allow sound after a touch
+    if(!musicOn&&!chimeOn) return;
+    try{ if(!make()) return; if(ctx.state!=='running') ctx.resume(); if(musicOn&&!timer) timer=setInterval(tick,60); }catch(e){}
+  }
+  function rest(){ if(timer){ clearInterval(timer); timer=0; } if(ctx&&ctx.state==='running'){ try{ ctx.suspend(); }catch(e){} } }
+  function setMusic(v){ musicOn=!!v; if(ctx){ try{ mus.gain.setTargetAtTime(musicOn?MUSVOL:0,ctx.currentTime,0.03); }catch(e){} }
+    if(musicOn) wake(); else { if(timer){ clearInterval(timer); timer=0; } if(!chimeOn) rest(); } }
+  function setChime(v){ chimeOn=!!v; if(chimeOn) wake(); else if(!musicOn) rest(); }
+  function chime(){   // returns true when the chime was started or is queued for the moment sound comes back
+    if(!chimeOn||!ctx) return false;
+    if(ctx.state==='running'){ try{ ring(); }catch(e){ return false; } return true; }
+    waitChime=Date.now(); return true;
+  }
+  return {wake,rest,setMusic,setChime,chime,musicOn:()=>musicOn,chimeOn:()=>chimeOn,
+    info:()=>({music:musicOn,chime:chimeOn,state:ctx?ctx.state:'none',step,timer:!!timer,chimes})};
+})();
+
 /* ================= UI ================= */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
@@ -500,7 +557,7 @@ async function shareText(txt){ if(navigator.share){ try{ await navigator.share({
 
 
 /* ===== diagnostics ===== */
-const VERSION='v7', BUILD=7, PROTO=6;     // PROTO stays 6: the v7 wire format is the same as v6
+const VERSION='v8', BUILD=8, PROTO=6;     // PROTO stays 6: the v7 and v8 wire format is the same as v6
 let R=null, relayRemote=null, curGame='', pendingMove=null, moveSeq=0, lastPeerRx=0, lastPingAt=0, lastHelloAt=0,
     lastMid=null, lastErr=null, lastVerWarn=0, lastNoSend=0, lastWhoAt=0, lastProbe=0, msgSeq=0, noUpSince=0, waitSince=0, waitOverride='';
 let BG=false;   // true while code runs for a game that is not on screen. Such code must not touch the screen.
@@ -552,7 +609,11 @@ function summarize(){
   const adv=(s.lastSeq!==o.seq||s.lastGid!==o.gid);
   const first=(s.lastSeq===-1);
   if(adv){ s.lastSeq=o.seq; s.lastGid=o.gid; s.ts=Date.now(); }
-  if(adv&&!first&&s!==ACTIVE&&s.myTurn) notify(`${s.opp||'Your friend'} played. Your turn in ${s.gn}.`);
+  if(adv&&s.myTurn){                                                       // it just became my turn in this game
+    if(!first&&s!==ACTIVE) notify(`${s.opp||'Your friend'} played. Your turn in ${s.gn}.`);
+    Snd.chime();
+  }
+  if(adv) setTimeout(updateTitle,0);
 }
 function updateTitle(){ const n=SESS.filter(s=>s.myTurn&&!s.over).length; document.title=n?`(${n}) WordLink`:'WordLink'; }
 
@@ -951,7 +1012,7 @@ function makeSess(gn,asHost){
 }
 function openSession(s){
   ACTIVE=s; enter(s); BG=false;
-  pending.clear(); rackOrder=[]; selected=null; overShown=false; closeModal();
+  pending.clear(); rackOrder=[]; selected=null; overShown=false; closeModal(); zReset(false);
   $('#waitTitle').textContent=(isHost?'Hosting':'Joining')+' · '+VERSION;
   $('#waitCopy').classList.toggle('hidden',!isHost);
   if(isHost&&G) V=makeView(0);
@@ -1058,8 +1119,10 @@ function onView(){
   syncOrder();
   for(const [id,p] of [...pending]) if(!V.rack.some(t=>t.id===id)||V.board[p.r][p.c]) pending.delete(id);
   if(selected!=null&&(!V.rack.some(t=>t.id===selected)||pending.has(selected))) selected=null;
-  show('game'); hideNet(); render();
+  show('game'); hideNet(); render(); zoomHint();
 }
+let hinted=false;
+function zoomHint(){ if(hinted) return; hinted=true; try{ if(localStorage.getItem('wl8_hint')) return; localStorage.setItem('wl8_hint','1'); }catch(e){} toast2('New: pinch or double-tap the board to zoom.'); }
 const rackTile=id=>V.rack.find(t=>t.id===id);
 function currentPlaced(){
   const out=[];
@@ -1145,17 +1208,28 @@ function chooseLetter(cb){
 }
 function recallTile(id){ pending.delete(id); render(); }
 boardEl.addEventListener('click',e=>{
+  if(Date.now()-lastGestureAt<400) return;          // the end of a pinch, a board move or a double-tap is not a tap on a square
   if(e.target.closest('.tile')) return;
-  const cell=e.target.closest('.cell'); if(!cell) return;
+  const cell=e.target.closest('.cell')||cellNear(e.clientX,e.clientY); if(!cell) return;
   if(selected!=null) placeTile(selected,+cell.dataset.r,+cell.dataset.c);
 });
+/* the square at a screen point. A point on the thin line between two squares counts as the square next to it. */
+function cellNear(x,y){
+  for(const [dx,dy] of [[0,0],[4,4],[-4,-4],[4,-4],[-4,4]]){
+    const t=document.elementFromPoint(x+dx,y+dy); if(!t) continue;
+    const c=t.closest('.cell'); if(c) return c;
+    if(!t.closest('#boardWrap')) return null;
+  }
+  return null;
+}
 
 /* ---- drag & tap on tiles ---- */
 let drag=null;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('.tile[data-id]'); if(!el||drag) return;
   if(!$('#modal').classList.contains('hidden')) return;
-  drag={id:+el.dataset.id,el,sx:e.clientX,sy:e.clientY,moved:false,ghost:null,pid:e.pointerId};
+  if(zp.size>=2) return;                             // two fingers on the board: that is a pinch, not a tile drag
+  drag={id:+el.dataset.id,el,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,moved:false,ghost:null,pid:e.pointerId,edgeAt:0};
 });
 document.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.pid) return;
@@ -1164,9 +1238,25 @@ document.addEventListener('pointermove',e=>{
     const g=drag.el.cloneNode(true); g.classList.add('ghost'); g.classList.remove('sel','pending');
     const sz=drag.el.getBoundingClientRect(); g.style.width=sz.width+'px'; g.style.height=sz.height+'px';
     document.body.appendChild(g); drag.ghost=g; drag.el.classList.add('dragging');
+    requestAnimationFrame(dragEdge);
   }
+  drag.x=e.clientX; drag.y=e.clientY;
   if(drag.moved){ drag.ghost.style.left=e.clientX+'px'; drag.ghost.style.top=e.clientY+'px'; e.preventDefault(); }
 });
+/* while a tile is held near the edge of a zoomed board, the board slides so squares outside the window can be reached */
+function dragEdge(){
+  const d=drag; if(!d||!d.moved) return;
+  if(Z.s>1){
+    const rc=wrapEl.getBoundingClientRect(), m=30; let dx=0, dy=0;
+    if(d.x>rc.left-12&&d.x<rc.right+12&&d.y>rc.top-12&&d.y<rc.bottom+12){
+      if(d.x<rc.left+m) dx=1; else if(d.x>rc.right-m) dx=-1;
+      if(d.y<rc.top+m) dy=1; else if(d.y>rc.bottom-m) dy=-1;
+    }
+    if(dx||dy){ const now=performance.now(); if(!d.edgeAt) d.edgeAt=now; else if(now-d.edgeAt>350){ Z.x+=dx*5; Z.y+=dy*5; zApply(false); } }
+    else d.edgeAt=0;
+  }
+  requestAnimationFrame(dragEdge);
+}
 function endDrag(e,cancel){
   if(!drag||(e&&e.pointerId!==drag.pid)) return;
   const d=drag; drag=null;
@@ -1179,7 +1269,7 @@ function endDrag(e,cancel){
     return;
   }
   const tgt=document.elementFromPoint(e.clientX,e.clientY); if(!tgt) return render();
-  const cell=tgt.closest('.cell');
+  const cell=tgt.closest('.cell')||cellNear(e.clientX,e.clientY);
   if(cell){ placeTile(d.id,+cell.dataset.r,+cell.dataset.c); return; }
   const rt=tgt.closest('#rack');
   if(rt){
@@ -1194,6 +1284,76 @@ function endDrag(e,cancel){
 }
 document.addEventListener('pointerup',e=>endDrag(e,false));
 document.addEventListener('pointercancel',e=>endDrag(e,true));
+
+/* ---- board zoom: pinch with two fingers, double-tap to zoom in and out, one finger moves a zoomed board ----
+   Z is the board's place inside its window: the board is drawn at translate(Z.x,Z.y) scale(Z.s). */
+const wrapEl=$('#boardWrap');
+const Z={s:1,x:0,y:0};
+const ZMAX=3, ZTAP=2;
+const zp=new Map();            // fingers that went down on the board: pointerId -> {x,y,sx,sy,t,tile,moved}
+let zg=null, lastTap=null, lastGestureAt=0;
+function zApply(anim){
+  const w=wrapEl.clientWidth, h=wrapEl.clientHeight;
+  Z.s=Math.min(ZMAX,Math.max(1,Z.s));
+  if(w&&h){ Z.x=Math.min(0,Math.max(w*(1-Z.s),Z.x)); Z.y=Math.min(0,Math.max(h*(1-Z.s),Z.y)); }      // the board always fills its window
+  boardEl.classList.toggle('anim',!!anim);
+  boardEl.style.transform=Z.s<=1.001?'':`translate(${Z.x.toFixed(1)}px,${Z.y.toFixed(1)}px) scale(${Z.s.toFixed(3)})`;
+  wrapEl.classList.toggle('zoomed',Z.s>1.001);
+}
+function zReset(anim){ Z.s=1; Z.x=0; Z.y=0; zp.clear(); zg=null; lastTap=null; zApply(anim); }
+function zMid(){ const [a,b]=[...zp.values()], rc=wrapEl.getBoundingClientRect(); return {x:(a.x+b.x)/2-rc.left,y:(a.y+b.y)/2-rc.top,d:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y))}; }
+wrapEl.addEventListener('pointerdown',e=>{
+  if(!$('#modal').classList.contains('hidden')) return;
+  if(e.pointerType==='mouse'&&e.button!==0) return;
+  if(e.isPrimary){ zp.clear(); zg=null; }            // a first finger means no other finger is down: forget anything left over
+  const tile=!!e.target.closest('.tile[data-id]');
+  zp.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:Date.now(),tile,moved:false});
+  if(zp.size===2){
+    if(drag&&zp.has(drag.pid)) endDrag(null,true);
+    const m=zMid(); zg={k:'pinch',d0:m.d,s0:Z.s,bx:(m.x-Z.x)/Z.s,by:(m.y-Z.y)/Z.s};       // bx,by: the board point under the middle of the two fingers
+    boardEl.classList.remove('anim'); lastTap=null;
+  }
+  else if(zp.size===1&&!tile) zg={k:'pan',on:false,px:0,py:0,x0:0,y0:0};
+  else zg=null;
+});
+document.addEventListener('pointermove',e=>{
+  const p=zp.get(e.pointerId); if(!p) return;
+  p.x=e.clientX; p.y=e.clientY;
+  if(!p.moved&&Math.hypot(p.x-p.sx,p.y-p.sy)>8) p.moved=true;
+  if(!zg) return;
+  if(zg.k==='pinch'){
+    if(zp.size!==2) return;
+    const m=zMid(); Z.s=Math.min(ZMAX,Math.max(1,zg.s0*m.d/zg.d0)); Z.x=m.x-zg.bx*Z.s; Z.y=m.y-zg.by*Z.s;
+    zApply(false); lastGestureAt=Date.now();
+  } else if(zg.k==='pan'&&p.moved&&Z.s>1.001){
+    if(!zg.on){ zg.on=true; zg.px=p.x; zg.py=p.y; zg.x0=Z.x; zg.y0=Z.y; }
+    Z.x=zg.x0+(p.x-zg.px); Z.y=zg.y0+(p.y-zg.py);
+    zApply(false); lastGestureAt=Date.now();
+  }
+});
+function zUp(e,cancel){
+  const p=zp.get(e.pointerId); if(!p) return;
+  zp.delete(e.pointerId);
+  if(zg&&zg.k==='pinch'){ zg=null; lastGestureAt=Date.now(); for(const q of zp.values()) q.moved=true; return; }   // the finger that stays down does nothing more
+  const panned=!!(zg&&zg.k==='pan'&&zg.on);
+  if(!zp.size) zg=null;
+  if(panned){ lastGestureAt=Date.now(); return; }
+  const now=Date.now();
+  if(cancel||p.tile||p.moved||now-p.t>350) return;
+  // a clean tap on the board. Two of them close together, with no tile picked, switch the zoom.
+  if(lastTap&&now-lastTap.t<340&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<30&&lastTap.sel==null&&selected==null){
+    lastTap=null; lastGestureAt=now;
+    if(Z.s>1.05){ Z.s=1; Z.x=0; Z.y=0; }
+    else { const rc=wrapEl.getBoundingClientRect(), bx=(e.clientX-rc.left-Z.x)/Z.s, by=(e.clientY-rc.top-Z.y)/Z.s;
+      Z.s=ZTAP; Z.x=rc.width/2-bx*ZTAP; Z.y=rc.height/2-by*ZTAP; }                       // the tapped square moves to the middle of the window
+    zApply(true);
+  } else lastTap={t:now,x:e.clientX,y:e.clientY,sel:selected};
+}
+document.addEventListener('pointerup',e=>zUp(e,false));
+document.addEventListener('pointercancel',e=>zUp(e,true));
+window.addEventListener('resize',()=>zApply(false));
+/* Safari's own page zoom stays off everywhere (see touch-action on html,body), so a pinch never zooms the whole page: only the board zooms */
+for(const ev of ['gesturestart','gesturechange']) document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 
 /* ---- buttons ---- */
 $('#btnPlay').onclick=()=>{
@@ -1222,9 +1382,11 @@ $('#btnSwap').onclick=()=>{
 $('#menuBtn').onclick=()=>{
   openModal(`<h3>Menu</h3><p class="small">WordLink ${VERSION}${R?` · game "${esc(R.gn)}"`:''}</p>
     <div class="row"><button id="mReconn">Reconnect</button><button class="ghost" id="mDiag">Diagnostics</button></div>
+    <div class="row"><button class="ghost" id="mMusic"></button><button class="ghost" id="mChime"></button></div>
     ${isHost?'<div class="row"><button class="ghost" id="mNew">Start a new game</button></div>':''}
     <div class="row"><button class="ghost" id="mHome">Back to games</button><button class="ghost" id="mDel">Delete this game</button></div>
     <div class="row"><button class="ghost" id="mClose2">Close</button></div>`);
+  $('#mMusic').onclick=toggleMusic; $('#mChime').onclick=toggleChime; sndLabels();
   $('#mReconn').onclick=()=>{ closeModal(); reconnect(); };
   $('#mDiag').onclick=()=>{
     openModal(`<h3>Diagnostics</h3><pre style="text-align:left;white-space:pre-wrap;word-break:break-all;font-size:11px;background:#08181d;padding:8px;border-radius:8px;max-height:50vh;overflow:auto;user-select:text;-webkit-user-select:text">${esc(diagText())}</pre><div class="row"><button id="mCopy">Copy</button><button class="ghost" id="mClose3">Close</button></div>`);
@@ -1235,6 +1397,21 @@ $('#menuBtn').onclick=()=>{
   $('#mDel').onclick=()=>{ if(confirm('Delete this game from this phone? Your friend keeps their copy.')){ const s=ACTIVE; goHome(); if(s) deleteSess(s); } };
   $('#mClose2').onclick=closeModal;
 };
+
+/* ---- sound switches: saved on this phone ---- */
+function sndLabels(){
+  const m=Snd.musicOn(), c=Snd.chimeOn();
+  const set=(id,txt)=>{ const el=document.getElementById(id); if(el) el.textContent=txt; };
+  set('btnMusic',m?'♪ On':'♪ Off'); set('lMusic','Music: '+(m?'on':'off')); set('mMusic','Music: '+(m?'on':'off'));
+  set('lChime','Turn chime: '+(c?'on':'off')); set('mChime','Turn chime: '+(c?'on':'off'));
+}
+function toggleMusic(){ Snd.setMusic(!Snd.musicOn()); try{ localStorage.setItem('wordlink_music',Snd.musicOn()?'1':'0'); }catch(e){} sndLabels(); }
+function toggleChime(){ Snd.setChime(!Snd.chimeOn()); try{ localStorage.setItem('wordlink_chime',Snd.chimeOn()?'1':'0'); }catch(e){} sndLabels(); if(Snd.chimeOn()) Snd.chime(); }
+$('#btnMusic').onclick=toggleMusic; $('#lMusic').onclick=toggleMusic; $('#lChime').onclick=toggleChime;
+try{ if(localStorage.getItem('wordlink_music')==='0') Snd.setMusic(false); if(localStorage.getItem('wordlink_chime')==='0') Snd.setChime(false); }catch(e){}
+sndLabels();
+for(const ev of ['pointerup','touchend','click']) document.addEventListener(ev,()=>Snd.wake(),true);     // sound may only start from a touch
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ Snd.rest(); zp.clear(); zg=null; } else if(Snd.info().state!=='none') Snd.wake(); });
 
 /* ---- boot ---- */
 (function(){
