@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="6">
+<meta name="rts-build" content="7">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -166,13 +166,13 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v0.6</small></h1>
+      <h1>RTS Roguelite<small>working title · v0.7</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
       <p id="runLine"></p>
       <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
-      <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
+      <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button><button id="bMet" style="flex:1.4">Meteors: on</button></div>
       <div class="row" id="diffRow"><span class="lab">New run</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
       <p id="newWarn" class="warn hidden"></p>
     </div>
@@ -187,6 +187,7 @@ button.on{border-color:#fff;background:#1b4458}
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
         <li><b>Pause</b> is top right. The battle is saved and paused when you leave the app.</li>
         <li><b>Bloom</b>: no workers. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
+        <li><b>Meteors</b>: a red ring warns 3 seconds ahead. The hit hurts everything in the ring and rots the ground: no building there, and anything on or next to rot loses HP. Starting bases are never targeted.</li>
         <li><b>Research</b>: tap your Lab (Bloom: Catalyst) for Weapons and Armor, two levels each.</li>
         <li>The enemy now builds what beats your army, takes a second ore field and researches. Mix your units.</li>
         <li>A <b>run</b> is 7 battles. The level rises and the last one is the boss. After a win pick 1 of 3 upgrades and your next enemy. Lose and the run ends. Every battle earns skill points.</li>
@@ -244,7 +245,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='0.6', BUILD=6;
+const VERSION='0.7', BUILD=7;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -256,6 +257,11 @@ const HARV_ORE=2.2, HARV_FLUX=2.6;
 const ROOT_EVERY=10;                               // ticks between root growth steps
 const REGROW=0.01, STARVE=0.02, UNIT_REGEN=0.03;   // per second, as a share of full HP
 const REPAIR_HPS=12, REPAIR_COST=0.5, REFUND=0.5;  // Builders repair: HP per second per worker, share of the ore price for a full repair; Remove gives back this share of the price
+
+// Meteors: the first falls after METEOR_FIRST seconds, then one every METEOR_GAP[0]..[1] seconds, 3 s after a warning ring appears.
+// A hit damages everything within METEOR_R tiles and rots the ground: nothing can be built there, roots die there, and whatever stands on or next to rot loses HP every second.
+// No meteor is aimed closer than METEOR_SAFE tiles to a starting base.
+const METEOR_FIRST=90, METEOR_GAP=[45,75], METEOR_WARN=3, METEOR_R=2.6, METEOR_UNIT=70, METEOR_BLD=160, METEOR_SAFE=8, ROT_UNIT=3, ROT_BLD=4;
 
 // core/supply/gas/t1/t2/tech/turret/basic = the building or unit that plays that role; the enemy AI is written against roles.
 const FACTIONS={
@@ -393,7 +399,8 @@ function newState(opt){
   opt=opt||{}; const seed=(opt.seed==null?7:opt.seed)>>>0;
   const S={v:3,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',battle:opt.battle||0,
     players:[mkPlayer(0,opt.fac0||'builders'),mkPlayer(1,opt.fac1||'builders')],ai:{},units:[],blds:[],res:[]};
-  S.tiles=genTiles(seed); S.root=new Uint8Array(S.W*S.H); initCaches(S);
+  S.tiles=genTiles(seed); S.root=new Uint8Array(S.W*S.H); S.rot=new Uint8Array(S.W*S.H); initCaches(S);
+  if(opt.meteors) S.met={next:Math.round((METEOR_FIRST+rnd(S)*20)*TICK_RATE),w:null};      // w = the warned strike {x,y,t}
   if(opt.mods0){ const p=S.players[0]; Object.assign(p.m,opt.mods0); p.inc=p.m.inc; p.ore+=p.m.ore; }
   for(let side=0;side<2;side++) for(const st of SITES){
     for(const o of ORE_OFF){ const x=st.hub[0]+o[0], y=st.hub[1]+o[1]; addRes(S,'ore',side?S.W-1-x:x,y); }
@@ -414,21 +421,21 @@ function initCaches(S){
   const N=S.W*S.H; S.byId=new Map(); S.occ=new Int32Array(N); S.solid=new Uint8Array(N); S.blk=[new Uint8Array(N),new Uint8Array(N)]; S.wallOf=new Int8Array(N).fill(-1);
   for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
-  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1;
+  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; markRot(S);
   const mv=S.mapVer;
   for(const e of S.res){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.blds){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.units) S.byId.set(e.id,e);
   S.mapVer=mv+1;
 }
-function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); o.root=Array.from(S.root); return JSON.stringify(o); }
+function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); o.root=Array.from(S.root); o.rot=Array.from(S.rot); return JSON.stringify(o); }
 function loadState(str){
   const S=JSON.parse(str); S.tiles=Uint8Array.from(S.tiles);
   if(S.v===2){   // a battle saved by version 0.2: Builders on both sides, no roots
     S.v=3; S.battle=S.battle||0; for(const p of S.players){ p.fac='builders'; p.tapped=0; p.touched=0; p.feed=0; }
     for(const b of S.blds){ b.rep=0; b.off=0; b.nr=0; } for(const r of S.res) r.tap=0; }
   for(const p of S.players){ if(!p.m) p.m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0}; if(p.m.def===undefined) p.m.def=1; if(!p.tech) p.tech={}; }
-  S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); initCaches(S); return S;
+  S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); S.rot=S.rot?Uint8Array.from(S.rot):new Uint8Array(S.W*S.H); initCaches(S); return S;
 }
 
 /* ---------- entities ---------- */
@@ -461,7 +468,7 @@ function claimFoot(S,b){ const own=b.owner+1; for(let y=b.ty;y<b.ty+b.h;y++) for
 function growRoot(S,b){
   const R=BUILDINGS[b.type].root, own=b.owner+1, W=S.W, H=S.H, root=S.root; let best=-1, bd=R*R+1e-9;
   const x0=Math.max(0,Math.floor(b.x-R)), x1=Math.min(W-1,Math.floor(b.x+R)), y0=Math.max(0,Math.floor(b.y-R)), y1=Math.min(H-1,Math.floor(b.y+R));
-  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const i=y*W+x; if(root[i]||S.tiles[i]===T_ROCK) continue; const dx=x+0.5-b.x, dy=y+0.5-b.y, dd=dx*dx+dy*dy; if(dd>=bd) continue;
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const i=y*W+x; if(root[i]||S.tiles[i]===T_ROCK||S.rot[i]) continue; const dx=x+0.5-b.x, dy=y+0.5-b.y, dd=dx*dx+dy*dy; if(dd>=bd) continue;
     if(!((x>0&&root[i-1]===own)||(x<W-1&&root[i+1]===own)||(y>0&&root[i-W]===own)||(y<H-1&&root[i+W]===own))) continue;
     bd=dd; best=i; }
   if(best<0) return false; root[best]=own; S._rootVer++; return true;
@@ -507,6 +514,45 @@ function bloomSecond(S){   // once a second: Bloom buildings regrow on roots and
   for(const p of S.players) if(p.fac==='bloom') bloomEco(S,p);
   for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type]; if(!d.regen||u.hp>=d.hp||S.tick-u.hit<=100) continue;
     if(S.root[Math.floor(u.y)*S.W+Math.floor(u.x)]===u.owner+1) u.hp=Math.min(d.hp,u.hp+d.hp*UNIT_REGEN); }
+}
+
+/* ---------- meteors and rot ---------- */
+function markRot(S){   // _rotN = tiles that are rotten or touch a rotten tile: standing there hurts
+  const W=S.W,H=S.H,n=S._rotN; n.fill(0); let any=false;
+  for(let i=0;i<S.rot.length;i++){ if(!S.rot[i]) continue; any=true; const x=i%W, y=(i-x)/W; for(let yy=y-1;yy<=y+1;yy++) for(let xx=x-1;xx<=x+1;xx++) if(xx>=0&&yy>=0&&xx<W&&yy<H) n[yy*W+xx]=1; }
+  S._rotAny=any; S._rotVer++;
+}
+function meteorSpot(S){   // half the meteors fall near a unit or building picked at random, half anywhere; never near a starting base
+  const W=S.W,H=S.H, ax=SITES[0].hub[0]+2, ay=SITES[0].hub[1]+1.5;
+  for(let k=0;k<40;k++){ let x,y;
+    if(rnd(S)<0.5){ const n=S.units.length+S.blds.length; if(!n) continue; const j=Math.floor(rnd(S)*n), e=j<S.units.length?S.units[j]:S.blds[j-S.units.length]; if(e.dead) continue; x=e.x+(rnd(S)-0.5)*3; y=e.y+(rnd(S)-0.5)*3; }
+    else { x=2+rnd(S)*(W-4); y=2+rnd(S)*(H-4); }
+    if(x<1||y<1||x>W-1||y>H-1||S.tiles[Math.floor(y)*W+Math.floor(x)]===T_ROCK) continue;
+    if(Math.hypot(x-ax,y-ay)<METEOR_SAFE||Math.hypot(x-(W-ax),y-ay)<METEOR_SAFE) continue;
+    return [x,y]; }
+  return null;
+}
+function meteorHit(S,x,y){
+  const W=S.W,H=S.H,R=METEOR_R; S.fx.push({k:'x',x1:x,y1:y,x2:R,y2:0,t:0.4,o:1,b:0}); S.events.push({t:'impact',x:x,y:y});   // t must not exceed 0.4: the drawing code sizes the blast from it
+  for(const u of S.units.slice()) if(!u.dead&&Math.hypot(u.x-x,u.y-y)<=R) damage(S,u,METEOR_UNIT,-1);
+  for(const b of S.blds.slice()) if(!b.dead&&rectDist(b,x,y)<=R) damage(S,b,METEOR_BLD,-1);
+  for(let yy=Math.floor(y-R);yy<=y+R;yy++) for(let xx=Math.floor(x-R);xx<=x+R;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const i=yy*W+xx; if(S.tiles[i]===T_ROCK||Math.hypot(xx+0.5-x,yy+0.5-y)>R-0.4) continue; S.rot[i]=1; if(S.root[i]){ S.root[i]=0; S._rootVer++; } }
+  markRot(S);
+}
+function tickMeteor(S){
+  const m=S.met;
+  if(m.w){ if(S.tick>=m.w.t){ meteorHit(S,m.w.x,m.w.y); m.w=null; m.next=S.tick+Math.round((METEOR_GAP[0]+rnd(S)*(METEOR_GAP[1]-METEOR_GAP[0]))*TICK_RATE); } return; }
+  if(S.tick>=m.next){ const p=meteorSpot(S); if(p){ m.w={x:p[0],y:p[1],t:S.tick+METEOR_WARN*TICK_RATE}; S.events.push({t:'meteor',x:p[0],y:p[1]}); } else m.next=S.tick+100; }
+}
+function rotSecond(S){   // once a second: rot hurts whatever stands on or next to it; idle fighters step off it
+  if(!S._rotAny) return; const W=S.W, n=S._rotN;
+  for(const u of S.units.slice()){ if(u.dead) continue; const i=Math.floor(u.y)*W+Math.floor(u.x); if(!n[i]) continue;
+    u.hp-=ROT_UNIT; u.hit=S.tick; if(u.hp<=0){ kill(S,u,-1); continue; }
+    if(!u.job&&u.o.t==='idle'){ let best=-1,bd=1e9; const cx=Math.floor(u.x), cy=Math.floor(u.y);
+      for(let yy=cy-6;yy<=cy+6;yy++) for(let xx=cx-6;xx<=cx+6;xx++){ if(xx<0||yy<0||xx>=W||yy>=S.H) continue; const j=yy*W+xx; if(n[j]||S.blk[u.owner][j]) continue; const d=(xx-cx)*(xx-cx)+(yy-cy)*(yy-cy); if(d<bd){ bd=d; best=j; } }
+      if(best>=0){ const gx=best%W+0.5, gy=Math.floor(best/W)+0.5; u.o={t:'move',x:gx,y:gy,gx:gx,gy:gy}; u.stk=0; } } }   // a short walk to clean ground, then it stands there
+  for(const b of S.blds.slice()){ if(b.dead) continue; let near=false; for(let y=b.ty-1;y<=b.ty+b.h&&!near;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){ if(x<0||y<0||x>=W||y>=S.H) continue; if(S.rot[y*W+x]){ near=true; break; } }
+    if(near){ b.hp-=ROT_BLD; b.hit=S.tick; if(b.hp<=0) kill(S,b,-1); } }
 }
 
 /* ---------- flow fields: one distance map per destination and player, shared by every unit going there ---------- */
@@ -761,13 +807,14 @@ function whyCant(p,c){ return p.ore<c[0]?'Not enough ore':'Not enough flux'; }
 function canPlace(S,type,tx,ty,pid){   // pid matters for Bloom buildings, which need their owner's roots under them
   const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false;
   if(d.onVent){ const v=ventAt(S,tx,ty); if(!v||v.ref) return false; return !d.needRoot||rootTouch(S,v,pid+1); }
-  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if(S.solid[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
+  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if(S.solid[i]||S.rot[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
   return true;
 }
 function whyNoPlace(S,type,tx,ty,pid){   // the reason canPlace said no, for messages
   const d=BUILDINGS[type];
   if(d.onVent){ const v=(tx>=0&&ty>=0)?ventAt(S,tx,ty):null; if(!v||v.ref) return 'Place it on a free flux vent'; return 'Your roots must touch the vent first'; }
-  if(tx>=0&&ty>=0&&tx+d.w<=S.W&&ty+d.h<=S.H){ let free=true; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) free=false; if(free&&d.needRoot) return 'It only grows on your roots'; }
+  if(tx>=0&&ty>=0&&tx+d.w<=S.W&&ty+d.h<=S.H){ for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.rot[y*S.W+x]&&!S.solid[y*S.W+x]) return 'The ground is rotten here';
+    let free=true; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) free=false; if(free&&d.needRoot) return 'It only grows on your roots'; }
   return 'Cannot build there';
 }
 function cmdBuild(S,pid,type,tx,ty){
@@ -902,7 +949,8 @@ function simTick(S){
   separate(S);
   const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead) continue; if(b.built) tickBld(S,b); else growBld(S,b); }
   if(S.tick%ROOT_EVERY===3) tickRoots(S);
-  if(S.tick%20===0){ bloomSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
+  if(S.met) tickMeteor(S);
+  if(S.tick%20===0){ bloomSecond(S); rotSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
   for(let i=S.fx.length-1;i>=0;i--){ const f=S.fx[i]; f.t-=DT; if(f.t<=0) S.fx.splice(i,1); }
   if(S._sweep) sweep(S);
@@ -1092,7 +1140,7 @@ const ROOTCOL=[['rgba(46,150,110,.5)','rgba(120,235,175,.55)','#2e966e'],['rgba(
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1;
 const RUN_LEN=7, RAMP={easy:['easy','easy','easy','normal','normal','normal','hard'],normal:['normal','normal','normal','normal','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard']};   // a run: 7 battles, the level rises, the last one is the boss
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true};   // run = the current string of wins and its upgrades; tree = skills owned
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
 if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
@@ -1132,9 +1180,11 @@ function buildTerrain(){
   rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1;
 }
 function syncRoots(){   // repaint only the root tiles that changed since the last frame
-  if(!S||!rootCv||S._rootVer===rootVerSeen) return; rootVerSeen=S._rootVer; const W=S.W, root=S.root;
-  for(let i=0;i<root.length;i++){ const v=root[i]; if(v===rootSeen[i]) continue; rootSeen[i]=v; const x=i%W, y=(i-x)/W, n=(((x*73856093)^(y*19349663))>>>0)%4;
-    rootCtx.clearRect(x*16,y*16,16,16); miniRootCtx.clearRect(x,y,1,1); if(!v) continue; const c=ROOTCOL[v-1];
+  const ver=S?S._rootVer+S._rotVer*1000003:0; if(!S||!rootCv||ver===rootVerSeen) return; rootVerSeen=ver; const W=S.W, root=S.root, rot=S.rot;
+  for(let i=0;i<root.length;i++){ const v=rot[i]?9:root[i]; if(v===rootSeen[i]) continue; rootSeen[i]=v; const x=i%W, y=(i-x)/W, n=(((x*73856093)^(y*19349663))>>>0)%4;
+    rootCtx.clearRect(x*16,y*16,16,16); miniRootCtx.clearRect(x,y,1,1); if(!v) continue;
+    if(v===9){ rootCtx.fillStyle='rgba(58,16,74,.82)'; rootCtx.fillRect(x*16,y*16,16,16); rootCtx.fillStyle='rgba(190,90,220,.6)'; rootCtx.fillRect(x*16+2+n*3,y*16+3+n*2,3,3); rootCtx.fillRect(x*16+10-n*2,y*16+10-n,2,2); miniRootCtx.fillStyle='#8a3fb0'; miniRootCtx.fillRect(x,y,1,1); continue; }   // rotten ground
+    const c=ROOTCOL[v-1];
     rootCtx.fillStyle=c[0]; rootCtx.fillRect(x*16,y*16,16,16); rootCtx.fillStyle=c[1]; rootCtx.fillRect(x*16+2+n*3,y*16+3+((n*5)%7),2,8); rootCtx.fillRect(x*16+8-n,y*16+2+n*3,6,2);
     miniRootCtx.fillStyle=c[2]; miniRootCtx.fillRect(x,y,1,1); }
 }
@@ -1234,6 +1284,8 @@ function render(alpha){
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#070b0d'; ctx.fillRect(0,0,cw,ch);
   if(!S||!terrain) return;
   ctx.setTransform(sc,0,0,sc,ox,oy); ctx.imageSmoothingEnabled=true; ctx.drawImage(terrain,0,0,S.W,S.H); syncRoots(); if(rootCv) ctx.drawImage(rootCv,0,0,S.W,S.H);
+  if(S.met&&S.met.w){ const w=S.met.w, k=Math.max(0,Math.min(1,(w.t-S.tick)/(METEOR_WARN*TICK_RATE)));   // warning: a red ring that fills as the meteor comes down
+    ctx.strokeStyle='#ff5a4a'; ctx.lineWidth=0.14; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R,0,TAU); ctx.stroke(); ctx.globalAlpha=0.4; ctx.fillStyle='#ff5a4a'; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R*(1-k),0,TAU); ctx.fill(); ctx.globalAlpha=1; }
   const hw=cw/2/sc+1.5, hh=ch/2/sc+1.5, x0=cam.x-hw, x1=cam.x+hw, y0=cam.y-hh, y1=cam.y+hh, now=performance.now(), labels=[];
   for(const r of S.res){ if(r.dead||r.x<x0||r.x>x1||r.y<y0||r.y>y1) continue; if(r.type==='ore') drawOre(r); else if(!r.ref) drawVent(r,now); }
   for(const b of S.blds){ if(b.dead||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2) continue; drawBld(b,labels); }
@@ -1476,6 +1528,7 @@ function handleEvents(){
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
     else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no roots':' destroyed'));
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
+    else if(e.t==='meteor'){ toast('Meteor incoming. Watch the red ring.'); ping(e.x,e.y,'#ff5a4a'); }
     else if(e.t==='tech'&&e.pid===0) toast(TECHS[e.id].name+' level '+e.lvl+' researched');
     else if(e.t==='over') showEnd();
   }
@@ -1494,7 +1547,7 @@ function begin(){
 function startRun(lvl){ prefs.run=freshRun(lvl); prefs.run.on=true; nextBattle(); }
 function nextBattle(){   // the next battle of the run: its level comes from the run, the last one is the boss
   const r=prefs.run, k=Math.min(r.i,r.len-1), diff=RAMP[r.lvl][k], boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
-  S=newState({seed:7,diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods()}); S.run={i:k+1,n:r.len,boss:boss};
+  S=newState({seed:7,diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false}); S.run={i:k+1,n:r.len,boss:boss};
   if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
   begin(); save();
   toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build: plant a Seed on your roots, then a Nursery.':'Tap Build to place a Depot.'));
@@ -1518,8 +1571,9 @@ function showTitle(){
   if(T) br.textContent='Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:''))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
   ui.savedBattle=T?(T.battle||1):0;
   for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&!nx&&b.dataset.d==='normal');
-  for(const b of $('enemyRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
+  for(const b of $('enemyRow').querySelectorAll('button[data-e]')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
+  $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off');
   $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss.'; $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
 }
@@ -1555,13 +1609,14 @@ $('diffRow').addEventListener('click',e=>{
   if((sv||rn)&&ui.confirmNew!==d){ ui.confirmNew=d; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap '+cap1(d)+' again to start a new run.'; w.classList.remove('hidden'); return; }   // never throw a battle or a run away on one tap
   startRun(d);
 });
-$('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
+$('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button[data-e]'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button[data-e]')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
 $('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.you=b.dataset.f; savePrefs(); for(const x of $('youRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.f===prefs.you); });
 $('picks').addEventListener('click',e=>{
   const dr=e.target.closest('button[data-door]'); if(dr){ prefs.enemy=dr.dataset.door; savePrefs(); nextBattle(); return; }
   const b=e.target.closest('.pk'); if(!b||ui.picked) return; ui.picked=true; prefs.run.ups.push(b.dataset.k); savePrefs(); for(const x of $('picks').querySelectorAll('.pk')) x.classList.toggle('dim',x!==b); b.classList.add('on');
   const d=$('doors'); if(d) d.classList.remove('hidden'); });
 $('bRun').onclick=()=>nextBattle();
+$('bMet').onclick=()=>{ prefs.meteors=prefs.meteors===false; savePrefs(); $('bMet').textContent='Meteors: '+(prefs.meteors?'on':'off'); };
 function renderTree(msg){
   let h=''; for(const pa of ['Economy','Arsenal','Doctrine','Command']){ h+='<div class="tp"><h2>'+pa+'</h2>';
     for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
