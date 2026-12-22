@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="10">
+<meta name="rts-build" content="12">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -41,6 +41,7 @@ button.on{border-color:#fff;background:#1b4458}
 #bSk.can{border-color:var(--warn)}
 #bMenu{display:flex;align-items:center;gap:6px;font-weight:600}
 #bMenu .pi{display:inline-block;width:9px;height:11px;border-left:3px solid var(--tx);border-right:3px solid var(--tx)}
+#bMenu .pl{display:inline-block;width:0;height:0;border-left:9px solid var(--tx);border-top:6px solid transparent;border-bottom:6px solid transparent}
 @media (max-width:700px){.res{padding:0 6px;gap:3px}#top{gap:4px}#top button{padding:0 7px}}
 #top button{height:28px;min-width:40px;padding:0 9px}
 #squads{left:calc(var(--sl) + 6px);top:calc(var(--st) + 40px);bottom:calc(var(--sb) + 94px);width:74px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
@@ -62,7 +63,8 @@ button.on{border-color:#fff;background:#1b4458}
 #orders .half{display:flex;gap:4px}
 #orders .half button{flex:1;font-size:11px}
 #tabs{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 6px);display:flex;gap:6px}
-#tabs button{width:64px;height:40px;font-weight:600}
+#tabs button{width:80px;height:40px;font-weight:600}
+#hud.placing #tabs{display:none}   /* while a building or the rally point is being placed, Place and Cancel take the spot of Build and Train */
 #panel{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 52px);width:min(486px,calc(100% - 12px - var(--sl) - var(--sr)));max-height:calc(100% - 96px);overflow-y:auto;display:grid;gap:6px;padding:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;touch-action:pan-y;z-index:5}
 #panel.pb{grid-template-columns:repeat(3,1fr)}
 #panel.pt{grid-template-columns:1fr;gap:4px}
@@ -76,6 +78,11 @@ button.on{border-color:#fff;background:#1b4458}
 .it.lock{opacity:.6}.it.lock .cs{display:none}
 .it.poor .co,.it.poor .cf{color:var(--bad)}
 .co{color:var(--ore)}.cf{color:var(--flux)}
+.rl{height:46px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 9px;text-align:left;width:100%;min-width:0;border-style:dashed}   /* the rally point: the last tile of the Build list */
+.rl *{pointer-events:none}
+.rl .nm{font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.rl svg{flex:none}
+.rl .cs{font-size:11px;color:var(--mu);white-space:nowrap}
 .tr{display:flex;gap:4px;min-width:0}
 .tr .it{flex:1;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;height:42px;padding:0 8px}
 .tr .ic{flex:none}
@@ -87,15 +94,20 @@ button.on{border-color:#fff;background:#1b4458}
 .hm.sp{visibility:hidden}
 .rep{width:36px;height:42px;font-size:18px;flex:none}
 .rep.on{background:#1c5a3a;border-color:#4cd27a;color:#b9ffd2}
-#place,#info{left:calc(var(--sl) + 152px);right:calc(var(--sr) + 218px);bottom:calc(var(--sb) + 6px);min-height:40px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:4px 8px;text-align:center}
-#place button,#info button{height:30px;padding:0 10px}
+#tmid{left:calc(var(--sl) + 86px);right:calc(var(--sr) + 92px);top:calc(var(--st) + 40px);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none!important}   /* top middle, between the squad list and the order buttons: the placement hint, and under it the attack alert */
+#tmid>*{pointer-events:auto}
+#placeMsg{max-width:100%;background:rgba(8,16,20,.86);border:1px solid var(--ln);border-radius:9px;padding:5px 12px;text-align:center;pointer-events:none!important}   /* what the placement is waiting for. Touches pass through it to the map */
+#place{right:calc(var(--sr) + 6px);bottom:calc(var(--sb) + 6px);display:flex;gap:6px}   /* Place and Cancel stand where Build and Train were, under the thumb. Nothing else is added to the screen while placing */
+#place button{width:80px;height:40px;font-weight:600}
+#info{left:calc(var(--sl) + 152px);right:calc(var(--sr) + 180px);bottom:calc(var(--sb) + 6px);min-height:40px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:4px 8px;text-align:center}
+#info button{height:30px;padding:0 10px}
 #pOk{background:#1c5a3a;border-color:#4cd27a;font-weight:700}
 #pOk.dim{opacity:.45}
 #info span{color:var(--mu)}
 #info button.danger{background:#5a1f17;border-color:var(--bad);font-weight:700}
 #toast{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 54px);background:rgba(8,16,20,.94);border:1px solid var(--ln);border-radius:9px;padding:6px 12px;max-width:56%;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none!important}
 #toast.show{opacity:1}
-#alert{left:50%;transform:translateX(-50%);top:calc(var(--st) + 40px);background:#5a1f17;border-color:var(--bad);padding:6px 12px;font-weight:600}
+#alert{background:#5a1f17;border-color:var(--bad);padding:6px 12px;font-weight:600}
 .screen{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,9,11,.9);display:flex;align-items:center;justify-content:center;z-index:20;padding:8px calc(var(--sr) + 14px) 8px calc(var(--sl) + 14px);overflow-y:auto;touch-action:pan-y}
 .screen{align-items:flex-start}.screen>.card{margin:auto}   /* a card taller than the screen starts at the top, so that all of it can be reached by scrolling */
 .card{max-width:640px;width:100%;background:#0e1c22;border:1px solid var(--ln);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;align-items:start}
@@ -135,6 +147,16 @@ button.on{border-color:#fff;background:#1b4458}
 .card ul{margin:0;padding-left:16px;color:#c5d6dc;font-size:12px}
 .card li{margin:3px 0}
 .card h2{margin:0 0 4px;font-size:13px;color:var(--mu);font-weight:600}
+#pause{background:none;pointer-events:none!important;justify-content:center;overflow:visible;padding:calc(var(--st) + 40px) calc(var(--sr) + 92px) 6px calc(var(--sl) + 86px)}   /* paused: the battle stays in view. Only the small card takes touches; the view can still be dragged and zoomed */
+#pause>.card{pointer-events:auto;margin:0;width:auto;max-width:100%;max-height:100%;overflow-y:auto;touch-action:pan-y;display:block;padding:7px 12px 3px;box-shadow:0 8px 26px rgba(0,0,0,.6)}
+#pause .ph{display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap}
+#pause h1{font-size:16px}
+#pause p{margin:0;font-size:12px}
+#pause .row{flex-wrap:wrap;gap:6px;margin:6px 0}
+#pause .row button{flex:0 1 auto;height:36px;padding:0 12px;white-space:nowrap}
+#pause #pResume{flex:1 1 auto;min-width:96px}   /* Resume takes the room that is left; on a narrow phone the row wraps and the last button keeps its own width */
+#pCtl{margin:0 0 6px}
+#hud.paused #squads,#hud.paused #orders,#hud.paused #tabs,#hud.paused #panel,#hud.paused #info,#hud.paused #place,#hud.paused #alert{pointer-events:none!important;opacity:.45}   /* paused: look, do not touch. The top bar and the small map still work */
 #endTitle{font-size:28px;margin:0}
 #endTitle.win{color:var(--good)}#endTitle.lose{color:var(--bad)}
 #endStats{font-size:12px}
@@ -171,17 +193,20 @@ button.on{border-color:#fff;background:#1b4458}
     <div class="half" id="xferA"><button data-x="a0"></button><button data-x="a1"></button></div>
   </div>
   <div id="panel" class="hidden"></div>
-  <div id="tabs"><button id="tRally">Rally</button><button id="tBuild">Build</button><button id="tTrain">Train</button></div>
-  <div id="place" class="hidden"><span id="placeMsg"></span><button id="pOk">✓ Place</button><button id="pCancel">✕ Cancel</button></div>
+  <div id="tabs"><button id="tBuild">Build</button><button id="tTrain">Train</button></div>
+  <div id="place" class="hidden"><button id="pOk">✓ Place</button><button id="pCancel">✕ Cancel</button></div>
+  <div id="tmid">
+    <div id="placeMsg" class="hidden"></div>
+    <button id="alert" class="hidden">⚠ Under attack. Tap to look.</button>
+  </div>
   <div id="info" class="hidden"></div>
-  <button id="alert" class="hidden">⚠ Under attack. Tap to look.</button>
   <div id="toast"></div>
 </div>
 
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.0</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.2</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
@@ -193,7 +218,17 @@ button.on{border-color:#fff;background:#1b4458}
       <p id="newWarn" class="warn hidden"></p>
     </div>
     <div>
-      <h2>New in version 1.0</h2>
+      <h2>New in version 1.2</h2>
+      <ul>
+        <li><b>Cleaners</b>: the Scrubber (Builders, at the Hub) and the Grazer (Bloom, at the Heart) clear meteor rot near your buildings, on their own. Rot does not hurt them. The enemy trains them too.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.1</h2>
+      <ul>
+        <li><b>Rally point</b> has moved: it is the last tile of the Build list.</li>
+        <li><b>Building</b>: while you place, Place and Cancel stand where Build and Train were and the hint is at the top, so the bottom of the screen is free. The view can be dragged past the edge of the map.</li>
+        <li><b>Pause</b> keeps the battle in view. Drag or pinch to look around.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.0</h2>
       <ul>
         <li><b>New look</b>: Builders are steel machines. Bloom is trees, leaves and roots.</li>
         <li><b>Random maps</b>: every battle has a new map and you start in a new place. Restart battle replays the same map.</li>
@@ -206,13 +241,15 @@ button.on{border-color:#fff;background:#1b4458}
       <ul>
         <li>Drag to move the view. Pinch to zoom. Tap the small map to jump.</li>
         <li><b>Build</b>: pick a building, tap the map, then Place. For walls and gates, tap the start, then the end.</li>
+        <li><b>Rally point</b>: Build, then Rally point, then tap the map. New units gather at the flag.</li>
         <li><b>Train</b>: tap a unit. ∞ keeps training it. Sq picks the squad its new units join.</li>
         <li>Workers gather and build on their own. Tap one of your buildings to <b>Repair</b> or <b>Remove</b> it.</li>
         <li><b>Army</b>: tap squad 1, 2 or 3 (or ALL), then tap the map to move there. Tap an enemy to attack it.</li>
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
-        <li><b>Pause</b> is top right. The battle is saved and paused when you leave the app.</li>
+        <li><b>Pause</b> is top right. The battle stays in view: drag or pinch to look around. The battle is saved and paused when you leave the app.</li>
         <li><b>Bloom</b>: no workers. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
         <li><b>Meteors</b>: a red ring warns 3 seconds ahead. The hit hurts everything in the ring and rots the ground: no building there, and anything on or next to rot loses HP. Starting bases are never targeted.</li>
+        <li><b>Cleaning up</b>: train a Scrubber (Bloom: a Grazer). It clears rot within 12 tiles of your buildings, one tile every 1.2 s, tiles that touch a building first. Its ∞ keeps one on duty while there is rot.</li>
         <li><b>Fog</b>: you see only near your units and buildings. Dim ground is shown as you last saw it.</li>
         <li><b>Research</b>: tap your Lab (Bloom: Catalyst) for Weapons and Armor, two levels each.</li>
         <li>The enemy builds what beats your army, takes a second ore field and researches. Mix your units.</li>
@@ -226,15 +263,11 @@ button.on{border-color:#fff;background:#1b4458}
 
 <div id="pause" class="screen hidden">
   <div class="card">
-    <div>
-      <h1 id="pTitle">Paused</h1>
-      <p id="pSub"></p>
-      <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button></div>
-      <div class="row"><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button></div>
-    </div>
-    <div>
-      <h2>Controls</h2>
+    <div class="ph"><h1 id="pTitle">Paused</h1><p id="pSub"></p></div>
+    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pHelp">Controls</button></div>
+    <div id="pCtl" class="hidden">
       <ul>
+        <li>While paused: drag or pinch the map, or tap the small map, to look around. Orders wait until you resume.</li>
         <li><b>Move</b>: units walk there and do not stop to fight.</li>
         <li><b>Attack</b>: tap it, then the map. Units fight what they meet.</li>
         <li><b>Hold</b>: stay put and shoot. <b>Retreat</b>: run to the rally flag.</li>
@@ -272,7 +305,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.0', BUILD=10;
+const VERSION='1.2', BUILD=12;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -291,6 +324,9 @@ const RANK_XP=[3,8,16], RANK_DMG=0.1, RANK_HP=0.1, RANK_BLD=2;
 // Meteors: the first falls after METEOR_FIRST seconds, then one every METEOR_GAP[0]..[1] seconds, 3 s after a warning ring appears.
 // A hit damages everything within METEOR_R tiles and rots the ground: nothing can be built there, roots die there, and whatever stands on or next to rot loses HP every second.
 // No meteor is aimed closer than METEOR_SAFE tiles to a starting base.
+// Cleaners: the Scrubber (Builders) and the Grazer (Bloom) clear rot. They work on their own: the nearest rotten tile within CLEAN_RANGE tiles of one of their owner's buildings,
+// and a tile that touches a building counts CLEAN_FIRST tiles nearer. One tile takes CLEAN_TIME seconds. Rot does not hurt a cleaner.
+const CLEAN_TIME=1.2, CLEAN_RANGE=12, CLEAN_FIRST=6, CLEAN_REACH=0.9, CLEAN_FAR=3;
 const METEOR_FIRST=90, METEOR_GAP=[45,75], METEOR_WARN=3, METEOR_R=2.6, METEOR_UNIT=70, METEOR_BLD=160, METEOR_SAFE=8, ROT_UNIT=3, ROT_BLD=4;
 
 // Fog of war: how far things see, in tiles. A unit sees a circle round the tile it stands on, a building a circle round its middle. Rocks do not block sight.
@@ -302,11 +338,11 @@ const SIGHT_UNIT=8, SIGHT_BLD=7, SIGHT_SITE=2, FOG_EVERY=4, SIGHT={tank:10,rover
 // core/supply/gas/t1/t2/tech/turret/basic = the building or unit that plays that role; the enemy AI is written against roles.
 const FACTIONS={
   builders:{name:'Builders',core:'hub',supply:'depot',gas:'refinery',t1:'barracks',t2:'workshop',tech:'lab',turret:'turret',basic:'trooper',trainTab:'Train',
-    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank'],army:['trooper','lancer','rover','tank'],
-    tag:'Workers gather and build. Strong walls. Repair what breaks.'},
+    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank','scrubber'],army:['trooper','lancer','rover','tank'],
+    cleaner:'scrubber',tag:'Workers gather and build. Strong walls. Repair what breaks.'},
   bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:'thorn',basic:'mite',trainTab:'Hatch',
-    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst','thorn','bramble'],units:['mite','spitter','burster','behemoth'],army:['mite','spitter','burster','behemoth'],
-    tag:'No workers. Roots harvest crystals. Units hatch in batches.'}
+    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst','thorn','bramble'],units:['mite','spitter','burster','behemoth','grazer'],army:['mite','spitter','burster','behemoth'],
+    cleaner:'grazer',tag:'No workers. Roots harvest crystals. Units hatch in batches.'}
 };
 
 // cost = [ore, flux] for one order (a whole batch for Bloom); sup = supply per unit; time in seconds; speed in tiles per second; range in tiles; cd = seconds between hits
@@ -322,6 +358,8 @@ const UNITS={
     beats:['trooper','mite','burster'],loses:['lancer','tank','spitter','behemoth']},
   tank:   {fac:'builders',name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',
     beats:['trooper','rover','mite','burster'],loses:['lancer','behemoth']},
+  scrubber:{fac:'builders',name:'Scrubber',glyph:'C',cost:[60,0],sup:1,time:14,hp:70,arm:'medium',armor:0,speed:2.8,r:0.30,from:'hub',clean:true,note:'Clears meteor rot near your buildings.'},
+  grazer:  {fac:'bloom',name:'Grazer',glyph:'G',cost:[60,0],sup:1,time:14,hp:60,arm:'light',armor:0,speed:3.0,r:0.28,from:'heart',clean:true,regen:true,note:'Eats meteor rot near your buildings.'},
   mite:    {fac:'bloom',name:'Mite',    glyph:'M',cost:[100,0],  batch:4,sup:0.5,time:22,hp:26, arm:'light',armor:0,speed:3.4,r:0.22,from:'nursery',dmg:4,bonus:{},range:0.55,cd:0.8,regen:true,
     beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
   spitter: {fac:'bloom',name:'Spitter', glyph:'S',cost:[100,40], batch:2,sup:1,  time:26,hp:60, arm:'medium',armor:0,speed:2.6,r:0.30,from:'nursery',req:'catalyst',dmg:8,bonus:{heavy:10},range:4.5,cd:1.2,regen:true,vs:'vehicles, buildings',
@@ -730,7 +768,7 @@ function initCaches(S){
   for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._mx=[S.map.sites[0][0].fx,S.map.sites[1][0].fx]; S._my=[S.map.sites[0][0].fy,S.map.sites[1][0].fy];   // a side whose base is mirrored left-right (_mx) or top-bottom (_my) scans in mirror order, so equal choices are settled the same way on both sides
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
-  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; markRot(S);
+  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; S._clean=[[],[]]; markRot(S);
   const mv=S.mapVer;
   for(const e of S.res){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.blds){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
@@ -766,8 +804,8 @@ function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
   S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
   const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp*S.players[pid].m.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
-    job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0,mhp:d.hp*S.players[pid].m.hp,xp:0,rank:0};   // mhp = this unit's full HP (skills and ranks raise it); xp = supply it has killed; rank = 0 to 3
-  S.units.push(e); S.byId.set(e.id,e); if(!d.worker) joinSquad(S,e); return e; }
+    job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0,mhp:d.hp*S.players[pid].m.hp,xp:0,rank:0,ctile:-1,ct:0,cbad:[],cat:0};   // mhp = this unit's full HP (skills and ranks raise it); xp = supply it has killed; rank = 0 to 3
+  S.units.push(e); S.byId.set(e.id,e); if(!d.worker&&!d.clean) joinSquad(S,e); return e; }   // ctile = the rotten tile a cleaner works on (-1 none), ct = seconds spent on it, cat = 1 once it stands as near as it can get, cbad = tiles it could not get near (forgotten every 5 minutes)
 function rectDist(e,x,y){ const dx=Math.max(e.tx-x,0,x-(e.tx+e.w)), dy=Math.max(e.ty-y,0,y-(e.ty+e.h)); return Math.hypot(dx,dy); }
 function entDist(x,y,e){ return e.k==='u'?Math.max(0,Math.hypot(e.x-x,e.y-y)-e.r):rectDist(e,x,y); }
 function adjCells(S,e,pid){ const out=[],W=S.W,H=S.H,blk=S.blk[pid],mx=S._mx[pid],my=S._my[pid]; for(let j=-1;j<=e.h;j++) for(let k=-1;k<=e.w;k++){ const x=mx?e.tx+e.w-1-k:e.tx+k, y=my?e.ty+e.h-1-j:e.ty+j; if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!blk[i]) out.push(i); } return out; }
@@ -861,13 +899,51 @@ function tickMeteor(S){
 }
 function rotSecond(S){   // once a second: rot hurts whatever stands on or next to it; idle fighters step off it
   if(!S._rotAny) return; const W=S.W, n=S._rotN;
-  for(const u of S.units.slice()){ if(u.dead) continue; const i=Math.floor(u.y)*W+Math.floor(u.x); if(!n[i]) continue;
+  for(const u of S.units.slice()){ if(u.dead||UNITS[u.type].clean) continue; const i=Math.floor(u.y)*W+Math.floor(u.x); if(!n[i]) continue;   // rot does not hurt a cleaner
     u.hp-=ROT_UNIT; u.hit=S.tick; if(u.hp<=0){ kill(S,u,-1); continue; }
     if(!u.job&&u.o.t==='idle'){ let best=-1,bd=1e9; const cx=Math.floor(u.x), cy=Math.floor(u.y);
       for(let yy=cy-6;yy<=cy+6;yy++) for(let xx=cx-6;xx<=cx+6;xx++){ if(xx<0||yy<0||xx>=W||yy>=S.H) continue; const j=yy*W+xx; if(n[j]||S.blk[u.owner][j]) continue; const d=(xx-cx)*(xx-cx)+(yy-cy)*(yy-cy); if(d<bd){ bd=d; best=j; } }
       if(best>=0){ const gx=best%W+0.5, gy=Math.floor(best/W)+0.5; u.o={t:'move',x:gx,y:gy,gx:gx,gy:gy}; u.stk=0; } } }   // a short walk to clean ground, then it stands there
   for(const b of S.blds.slice()){ if(b.dead) continue; let near=false; for(let y=b.ty-1;y<=b.ty+b.h&&!near;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){ if(x<0||y<0||x>=W||y>=S.H) continue; if(S.rot[y*W+x]){ near=true; break; } }
     if(near){ b.hp-=ROT_BLD; b.hit=S.tick; if(b.hp<=0) kill(S,b,-1); } }
+}
+
+/* ---------- cleaners: the Scrubber (Builders) and the Grazer (Bloom) clear meteor rot near their owner's buildings, on their own ---------- */
+function cleanTiles(S,pid){   // the rotten tiles within CLEAN_RANGE of one of this player's buildings: {i, x, y, near = distance to the nearest of them}
+  const out=[], W=S.W, bs=[]; if(!S._rotAny) return out; for(const b of S.blds) if(b.owner===pid&&!b.dead) bs.push(b);
+  for(let i=0;i<S.rot.length;i++){ if(!S.rot[i]) continue; const x=i%W+0.5, y=Math.floor(i/W)+0.5; let nd=1e9; for(const b of bs){ const d=rectDist(b,x,y); if(d<nd) nd=d; } if(nd<=CLEAN_RANGE) out.push({i:i,x:x,y:y,near:nd}); }
+  return out;
+}
+function cleanPick(S,u,cand,taken,maxD){   // gives cleaner u the nearest free tile of the list; a tile that touches a building counts CLEAN_FIRST tiles nearer, because that rot is eating the building
+  let best=null,bs=1e9; for(const c of cand){ if(taken[c.i]||!S.rot[c.i]||u.cbad.indexOf(c.i)>=0) continue; const d=Math.hypot(c.x-u.x,c.y-u.y); if(d>maxD) continue; const s=d-(c.near<1.01?CLEAN_FIRST:0); if(s<bs){ bs=s; best=c; } }
+  if(best){ taken[best.i]=1; u.ctile=best.i; u.ct=0; u.cat=0; u.o={t:'move',x:best.x,y:best.y,gx:best.x,gy:best.y}; u.stk=0; }
+  return !!best;
+}
+function cleanSecond(S){   // once a second: list the rot each side may clean (_clean), and give every cleaner without work a tile. No tile is given to two cleaners
+  for(const p of S.players){ const cand=S._clean[p.id]=cleanTiles(S,p.id), taken={}, free=[];
+    for(const u of S.units){ if(u.owner!==p.id||u.dead||!UNITS[u.type].clean) continue; if(S.tick%6000===0) u.cbad.length=0;   // tiles it could not get near are tried again every 5 minutes
+      if(u.ctile>=0&&S.rot[u.ctile]) taken[u.ctile]=1; else free.push(u); }
+    for(const u of free) if(!cleanPick(S,u,cand,taken,1e9)) u.ctile=-1; }
+}
+function tickCleaner(S,u,d){
+  const W=S.W, pid=u.owner, spd=d.speed*S.players[pid].m.spd;
+  if(u.ctile>=0&&!S.rot[u.ctile]){ u.ctile=-1; u.ct=0; }                                  // that tile is clean already
+  if(!(u.ctile>=0)){                                                                      // no work: wait beside the nearest core building, out of the way
+    if(u.o.t==='move'){ if(travel(S,u,u.o,spd,0)) u.o={t:'idle',x:u.x,y:u.y}; }
+    else if((S.tick+u.id)%40===0){ const core=FACTIONS[S.players[pid].fac].core; let hb=null,bd=1e9; for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!==core) continue; const q=rectDist(b,u.x,u.y); if(q<bd){ bd=q; hb=b; } }
+      if(hb&&bd>3){ let bi=-1,b2=1e9; for(const i of adjCells(S,hb,pid)){ const cx=i%W+0.5, cy=Math.floor(i/W)+0.5, q=(cx-u.x)*(cx-u.x)+(cy-u.y)*(cy-u.y); if(q<b2&&!S._rotN[i]){ b2=q; bi=i; } }
+        if(bi>=0){ const gx=bi%W+0.5, gy=Math.floor(bi/W)+0.5; u.o={t:'move',x:gx,y:gy,gx:gx,gy:gy}; u.stk=0; } } }
+    return; }
+  const tx=u.ctile%W+0.5, ty=Math.floor(u.ctile/W)+0.5; let dist=Math.hypot(tx-u.x,ty-u.y);
+  if(dist>CLEAN_REACH&&!u.cat){                                                           // walk to the tile, or as near as it can get (rot under a building is cleaned from beside it)
+    if(!travel(S,u,u.o,spd,0)) return;
+    u.cat=1; dist=Math.hypot(tx-u.x,ty-u.y); if(dist>CLEAN_FAR){ u.cbad.push(u.ctile); if(u.cbad.length>24) u.cbad.shift(); u.ctile=-1; u.cat=0; u.o={t:'idle',x:u.x,y:u.y}; return; } }   // it cannot get near: leave this tile for now
+  if(dist>0.05){ u.fx=(tx-u.x)/dist; u.fy=(ty-u.y)/dist; }
+  u.ct+=DT; if(u.ct<CLEAN_TIME) return;
+  S.rot[u.ctile]=0; markRot(S); S.fx.push({k:'c',x1:tx,y1:ty,x2:0.5,y2:0,t:0.5,o:pid,b:0}); S.events.push({t:'clean',pid:pid,x:tx,y:ty}); S.players[pid].stats.cleaned=(S.players[pid].stats.cleaned||0)+1;
+  u.ctile=-1; u.ct=0; u.cat=0; u.o={t:'idle',x:u.x,y:u.y};
+  const taken={}; for(const v of S.units) if(v!==u&&v.owner===pid&&!v.dead&&v.ctile>=0) taken[v.ctile]=1;
+  cleanPick(S,u,S._clean[pid]||[],taken,4);                                               // carry on with a tile close by at once; a farther one comes with the next second
 }
 
 /* ---------- flow fields: one distance map per destination and player, shared by every unit going there ---------- */
@@ -1207,7 +1283,7 @@ function cmdSquadOrder(S,pid,ids,o){
   for(const s of p.squads) if(ids.indexOf(s.id)>=0) s.ord=o.t;
   return {ok:true,n:us.length};
 }
-function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
+function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.clean||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
 function cmdTransfer(S,pid,from,to,all){   // move half (every second unit of each type) or all of one squad into another
   if(from===to||!(to>=1&&to<=3)) return fail('Pick another squad'); const seen={}; let n=0;
   const us=squadUnits(S,pid,from).sort((a,b)=>a.id-b.id); if(!us.length) return fail('That squad is empty'); if(!all&&us.length<2) return fail('A squad needs 2 units to send half');
@@ -1234,7 +1310,7 @@ function spawnUnit(S,b,type){
   let bi=-1,b2=1e9; for(const i of adjCells(S,b,pid)){ const cx=i%S.W+0.5, cy=Math.floor(i/S.W)+0.5, dd=(cx-tx)*(cx-tx)+(cy-ty)*(cy-ty); if(dd<b2){ b2=dd; bi=i; } }
   let x=b.x, y=b.y; if(bi>=0){ x=bi%S.W+0.5+(rnd(S)-0.5)*0.4; y=Math.floor(bi/S.W)+0.5+(rnd(S)-0.5)*0.4; }
   const u=addUnit(S,pid,type,x,y); p.stats.made++;
-  if(!d.worker){ const k=p.rallyN++, a=k*2.4, rad=0.5+0.5*Math.sqrt(k%36); let rx=p.rally.x+Math.cos(a)*rad, ry=p.rally.y+Math.sin(a)*rad; if(!passable(S,rx,ry,pid)){ rx=p.rally.x; ry=p.rally.y; } u.o={t:'amove',x:rx,y:ry,gx:p.rally.x,gy:p.rally.y}; }
+  if(!d.worker&&!d.clean){ const k=p.rallyN++, a=k*2.4, rad=0.5+0.5*Math.sqrt(k%36); let rx=p.rally.x+Math.cos(a)*rad, ry=p.rally.y+Math.sin(a)*rad; if(!passable(S,rx,ry,pid)){ rx=p.rally.x; ry=p.rally.y; } u.o={t:'amove',x:rx,y:ry,gx:p.rally.x,gy:p.rally.y}; }
   return u;
 }
 function tickBld(S,b){
@@ -1253,17 +1329,18 @@ function growBld(S,b){   // Bloom buildings build themselves, as long as they st
 }
 function autoRepeat(S,pid){   // "keep training": refill empty queues for the unit types the player switched on
   const p=S.players[pid]; let any=false; for(const k in p.repeat) if(p.repeat[k]) any=true; if(!any) return;
-  let sup=p.supUsed, wneed=null;
+  let sup=p.supUsed, wneed=null, cneed=null;
   for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.q.length) continue; const opts=[];
     for(const t in UNITS){ const d=UNITS[t]; if(d.from!==b.type||!p.repeat[t]) continue; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
       if(d.worker){ if(wneed===null){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].worker) have++; wneed=workerTarget(S,pid)-have; } if(wneed<=0) continue; }
+      if(d.clean){ if(cneed===null){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&UNITS[u.type].clean) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].clean) have++; cneed=(S._clean[pid]&&S._clean[pid].length?1:0)-have; } if(cneed<=0) continue; }   // keep training a cleaner = keep one on duty while there is rot to clear
       opts.push(t); }
     if(!opts.length) continue; b.rr=(b.rr+1)%opts.length; const t=opts[b.rr], d=UNITS[t];
-    if(canAfford(p,d.cost)&&sup+usup(d)<=p.supCap&&cmdTrain(S,pid,t,b.id).ok){ sup+=usup(d); if(d.worker) wneed--; } }
+    if(canAfford(p,d.cost)&&sup+usup(d)<=p.supCap&&cmdTrain(S,pid,t,b.id).ok){ sup+=usup(d); if(d.worker) wneed--; if(d.clean) cneed--; } }
 }
 function recalcSupply(S){
   for(const p of S.players){ p.supUsed=0; p.supCap=0; p.nWorkers=0; p.armySup=0; }
-  for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else p.armySup+=d.sup; }
+  for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else if(!d.clean) p.armySup+=d.sup; }   // a cleaner is neither a worker nor army
   for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built) p.supCap+=BUILDINGS[b.type].supply||0; if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
   for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap+p.m.sup);
 }
@@ -1273,7 +1350,7 @@ function tickUnit(S,u){
   const W=S.W;
   if(S.blk[u.owner][Math.floor(u.y)*W+Math.floor(u.x)]){   // something was built on top of this unit: walk out
     const j=nearCell(S,u.x,u.y,u.owner); if(j>=0){ const dx=j%W+0.5-u.x, dy=Math.floor(j/W)+0.5-u.y, dd=Math.hypot(dx,dy)||1, st=Math.min(dd,5*DT); u.x+=dx/dd*st; u.y+=dy/dd*st; } return; }
-  const d=UNITS[u.type]; if(d.worker) tickWorker(S,u,d); else tickFighter(S,u,d);
+  const d=UNITS[u.type]; if(d.worker) tickWorker(S,u,d); else if(d.clean) tickCleaner(S,u,d); else tickFighter(S,u,d);
 }
 function sweep(S){ S._sweep=false; const f=e=>{ if(e.dead){ S.byId.delete(e.id); return false; } return true; }; S.units=S.units.filter(f); S.blds=S.blds.filter(f); S.res=S.res.filter(f); }
 function simTick(S){
@@ -1286,7 +1363,7 @@ function simTick(S){
   const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead) continue; if(b.built) tickBld(S,b); else growBld(S,b); }
   if(S.tick%ROOT_EVERY===3) tickRoots(S);
   if(S.met) tickMeteor(S);
-  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
+  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); cleanSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
   fogTick(S);   // fog of war (fog.js): what player 0 sees. It changes nothing else
   for(let i=S.fx.length-1;i>=0;i--){ const f=S.fx[i]; f.t-=DT; if(f.t<=0) S.fx.splice(i,1); }
@@ -1459,8 +1536,10 @@ function aiThink(S,pid){
     if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } } }
   else { const want=Math.min(8,Math.round(L.workers/2)); let cap=0; for(const b of my) cap+=BUILDINGS[b.type].feed||0;      // counts Seeds that are still growing
     if(cap<want&&cnt[F.core]){ if(p.ore>=BUILDINGS.seed.cost[0]) aiSeed(S,pid,'ore'); else if(t<150) saving=true; } }
+  // a cleaner, one at a time, when rot lies near its buildings (the rot eats them)
+  { const cu=F.cleaner, ud=UNITS[cu], rot=S._clean[pid]; if(rot&&rot.length&&!(have[cu]||0)&&!(queued[cu]||0)&&t>45&&canAfford(p,ud.cost)&&p.supUsed+usup(ud)<=p.supCap){ for(const b of my) if(b.type===ud.from&&b.built&&b.q.length<2){ if(cmdTrain(S,pid,cu,b.id).ok) queued[cu]=1; break; } } }
   // army
-  let armyNow=p.armySup; for(const k in queued) if(!UNITS[k].worker) armyNow+=queued[k]*UNITS[k].sup;
+  let armyNow=p.armySup; for(const k in queued) if(!UNITS[k].worker&&!UNITS[k].clean) armyNow+=queued[k]*UNITS[k].sup;
   const armyCap=Math.max(0,(t-L.armyStart)/L.armyPace)*(A.threat?1.3:1);
   if(!saving||A.threat){
     const tech=hasBuilt(S,pid,F.tech), mix=aiMix(S,pid,L);
@@ -1941,7 +2020,17 @@ const UNIT_ART={
     g.lineWidth=0.08; pl(g,r*1.25,-r*0.42,r*1.52,-r*0.64); pl(g,r*1.25,-r*0.42,r*1.55,-r*0.3); pl(g,r*1.25,r*0.42,r*1.52,r*0.64); pl(g,r*1.25,r*0.42,r*1.55,r*0.3);   // twig fingers
     g.fillStyle=fl?'#ffffff':L.bark; g.strokeStyle=c.f; g.lineWidth=0.065; g.beginPath(); for(let k=0;k<8;k++){ const a=k*T2/8+0.2; g.lineTo(Math.cos(a)*r*R[k],Math.sin(a)*r*R[k]); } g.closePath(); g.fill(); g.stroke();   // gnarled trunk
     crown(g,L,[[-r*0.5,-r*0.34,r*0.4,0],[-r*0.5,r*0.34,r*0.4,0],[-r*0.24,0,r*0.44,1]]);                                                // leaves on its back
-    g.fillStyle=c.s; pc(g,r*0.58,-r*0.22,r*0.1); g.fill(); pc(g,r*0.58,r*0.22,r*0.1); g.fill(); }                                    // eyes
+    g.fillStyle=c.s; pc(g,r*0.58,-r*0.22,r*0.1); g.fill(); pc(g,r*0.58,r*0.22,r*0.1); g.fill(); },                                   // eyes
+  scrubber(g,r,o,fl,u){ const s=STEEL[o], c=COL[o], w=u&&u.ctile>=0&&u.cat||u&&u.ct>0;                                                // the Builders' cleaner: a round floor machine with two brushes in front
+    g.fillStyle=s.dk; g.strokeStyle=w?'#b8ffd0':s.lo; g.lineWidth=0.05; pc(g,r*0.86,-r*0.56,r*0.44); g.fill(); g.stroke(); pc(g,r*0.86,r*0.56,r*0.44); g.fill(); g.stroke();   // brushes: their rims glow pale green while it works
+    g.fillStyle=fl?'#ffffff':s.mid; g.strokeStyle=c.f; g.lineWidth=0.055; pc(g,-r*0.08,0,r*0.98); g.fill(); g.stroke();                 // round body
+    g.fillStyle=s.hi; pr(g,-r*0.78,-r*0.3,r*0.62,r*0.6,r*0.12); g.fill();                                                               // tank on its back
+    g.fillStyle='#7dffa8'; pc(g,r*0.3,0,r*0.2); g.fill(); },                                                                           // green lamp
+  grazer(g,r,o,fl,u){ const L=leafOf(o), c=COL[o];                                                                                    // the Bloom's cleaner: a round moss-back that eats rot
+    g.fillStyle=L.bark; pc(g,r*0.82,0,r*0.42); g.fill();                                                                               // head
+    g.fillStyle=fl?'#ffffff':L.mid; g.strokeStyle=c.f; g.lineWidth=0.05; pc(g,-r*0.1,0,r*0.98); g.fill(); g.stroke();                   // back
+    crown(g,L,[[-r*0.42,-r*0.3,r*0.36,1],[-r*0.42,r*0.3,r*0.36,0],[r*0.12,0,r*0.34,1]]);                                                // moss on it
+    g.fillStyle=c.s; pc(g,r*0.98,-r*0.16,r*0.08); g.fill(); pc(g,r*0.98,r*0.16,r*0.08); g.fill(); }                                   // eyes
 };
 
 /* ---------- buildings: drawn inside a box w by h whose corner is (0,0); b = the building, now = clock in ms for the moving parts ---------- */
@@ -2160,9 +2249,10 @@ function resize(){
   const r=mini.getBoundingClientRect(); mini.width=Math.round((r.width||138)*DPR); mini.height=Math.round((r.height||80)*DPR);
   clampCam();
 }
-function clampCam(){   // keep the map on screen; the margins leave room to see past the HUD columns
+const EDGE_X=200, EDGE_Y=150;   // how far, in screen pixels, an edge of the map may be dragged in from its side of the screen. More than the HUD there (squad list, order buttons, small map, placement bar, notch), so ground at the rim of the map can always be brought into the open
+function clampCam(){   // keep the map on screen. The margins are in pixels, not tiles: zoomed out, a margin in tiles shrank below the height of the HUD and the lowest ground could not be tapped
   const zmin=Math.max(9,Math.min(VW/MAP_W,VH/MAP_H)*0.9); cam.z=clamp(cam.z,zmin,54);
-  const hw=VW/2/cam.z, hh=VH/2/cam.z, mx=4, my=2.5;
+  const hw=VW/2/cam.z, hh=VH/2/cam.z, mx=Math.max(4,EDGE_X/cam.z), my=Math.max(2.5,EDGE_Y/cam.z);
   cam.x=2*hw>=MAP_W+2*mx?MAP_W/2:clamp(cam.x,hw-mx,MAP_W-hw+mx);
   cam.y=2*hh>=MAP_H+2*my?MAP_H/2:clamp(cam.y,hh-my,MAP_H-hh+my);
 }
@@ -2270,6 +2360,7 @@ function drawFx(){
     if(f.k==='s'){ ctx.globalAlpha=clamp(f.t/0.12,0,1); ctx.strokeStyle=f.o?'#ffc2b3':'#d6f3ff'; ctx.lineWidth=f.b?0.14:0.05; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke();
       ctx.fillStyle='#fff6d8'; ctx.beginPath(); ctx.arc(f.x1,f.y1,f.b?0.17:0.1,0,TAU); ctx.fill();                                          // muzzle flash
       if(f.b){ ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.arc(f.x2,f.y2,f.b*0.6,0,TAU); ctx.fill(); } else { ctx.fillStyle=f.o?'#ffd9cf':'#eafaff'; ctx.beginPath(); ctx.arc(f.x2,f.y2,0.08,0,TAU); ctx.fill(); } }   // blast, or the spark of a hit
+    else if(f.k==='c'){ const k=1-f.t/0.5; ctx.globalAlpha=clamp(1.2-1.2*k,0,1); ctx.strokeStyle='#b8ffd0'; ctx.lineWidth=0.07; ctx.beginPath(); ctx.arc(f.x1,f.y1,0.18+k*0.5,0,TAU); ctx.stroke(); ctx.fillStyle='#eafff2'; ctx.globalAlpha=clamp(0.9-2*k,0,1); ctx.beginPath(); ctx.arc(f.x1,f.y1,0.16,0,TAU); ctx.fill(); }   // a cleaner finished a tile: a pale green ring opens over it
     else if(f.k==='r'){ const u=S.byId.get(f.id), k=1-f.t/0.6; ctx.globalAlpha=clamp(1.6-1.6*k,0,1); ctx.strokeStyle=RANK_GOLD; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(u?u.x:f.x1,u?u.y:f.y1,f.x2+0.12+k*0.75,0,TAU); ctx.stroke(); }   // a unit gained a rank: a gold ring opens around it
     else { const k=1-f.t/0.4, a=clamp(1-k,0,1), R=f.x2;                                                                                   // something died or a meteor landed: a flash, a ring that opens, sparks that fly out
       ctx.globalAlpha=a*0.55; ctx.fillStyle='#ffe9b8'; ctx.beginPath(); ctx.arc(f.x1,f.y1,R*(0.25+0.45*k),0,TAU); ctx.fill();
@@ -2341,7 +2432,7 @@ cv.addEventListener('pointermove',e=>{
 function onUp(e){
   const p=ptrs.get(e.pointerId); if(!p) return; ptrs.delete(e.pointerId);
   if(pinch){ if(ptrs.size<2) pinch=null; return; }
-  if(e.type==='pointerup'&&!p.moved&&performance.now()-p.t<700&&S&&!paused) onTap(p.x,p.y);
+  if(e.type==='pointerup'&&!p.moved&&performance.now()-p.t<700&&S){ if(!paused) onTap(p.x,p.y); else if(!S.over) toast('Paused. Tap Resume to play on.'); }   // while paused the view can be dragged and zoomed, but a tap gives no order
 }
 cv.addEventListener('pointerup',onUp); cv.addEventListener('pointercancel',onUp);
 cv.addEventListener('wheel',e=>{ const w=s2w(e.clientX,e.clientY); cam.z*=e.deltaY<0?1.12:0.89; clampCam(); cam.x=w.x-(e.clientX-VW/2)/cam.z; cam.y=w.y-(e.clientY-VH/2)/cam.z; clampCam(); e.preventDefault(); },{passive:false});
@@ -2388,7 +2479,9 @@ function hudRefresh(){
   setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); if(p.fac==='bloom'){ setTxt('wLab','Crystals'); setTxt('rWrk',p.tapped+'/'+p.touched); } else { setTxt('wLab','Workers'); setTxt('rWrk',p.nWorkers); } setTxt('clock',fmtTime(S.tick/TICK_RATE));
   $('supBox').classList.toggle('warn',p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=1);
   renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo();
-  $('tRally').classList.toggle('on',ui.rally); $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
+  $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
+  const pz=paused&&!S.over; $('hud').classList.toggle('paused',pz);   // paused: the battle stays in view, the HUD below the top bar is dimmed and takes no touches, and the Pause button turns into Resume
+  if(ui.txt.bMenu!==pz){ ui.txt.bMenu=pz; const bm=$('bMenu'); bm.innerHTML=pz?'<span class="pl"></span>Resume':'<span class="pi"></span>Pause'; bm.classList.toggle('on',pz); bm.setAttribute('aria-label',pz?'Resume':'Pause'); }
   setTxt('rPts',prefs.pts); setTxt('pSkills',ptsText()); $('bSk').classList.toggle('can',canBuySkill());   // the ★ button: skill points to spend, gold when a skill can be bought now
 }
 function ptsText(){ return 'Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')'; }
@@ -2438,7 +2531,7 @@ function closePanel(){ ui.panel=''; $('panel').classList.add('hidden'); }
 function togglePanel(k){ cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; const el=$('panel'); el.classList.remove('hidden'); el.classList.toggle('pb',k==='build'); el.classList.toggle('pt',k==='train'); renderPanel(true); } hudRefresh(); }
 function unitLines(t){   // the stat lines of the Train list, straight from the unit table
   const d=UNITS[t], spd=d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed'), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
-  if(d.worker) return ['HP '+d.hp+' · no weapon',spd,d.note];
+  if(d.worker||d.clean) return ['HP '+d.hp+' · no weapon',spd,d.note];
   let a='HP '+d.hp+' · DPS '+f(d.dmg/d.cd); for(const k in d.bonus) a+=' ('+f((d.dmg+d.bonus[k])/d.cd)+' vs '+d.vs+')';
   return [a,(d.range<1.5?'Melee':'Range '+rangeOf(S,0,d))+' · '+spd+(d.splash?' · Area damage':''),matchNote(t)];   // the range counts the Long barrels skill
 }
@@ -2449,10 +2542,11 @@ function matchNote(t){   // "Beats / Loses to" against the units of the race you
 function renderPanel(rebuild){
   const p=S.players[0], box=$('panel');
   if(rebuild){ let h='';
-    if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.tag?' · '+d.tag:'')+'</span><span class="rq"></span></button>'; } }
+    if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.tag?' · '+d.tag:'')+'</span><span class="rq"></span></button>'; }
+      h+='<button class="rl" aria-label="Set the rally point"><span class="nm"><svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 1v10.5" stroke="#e6eef2" stroke-width="1.6" fill="none"/><path d="M3 1.4l8 3-8 3z" fill="#5cc8ff"/></svg>Rally point</span><span class="cs">New units gather here</span></button>'; }   // the rally point is put on the map like a building: last tile of the list, far from the Build and Train buttons
     else { for(const t of FACTIONS[p.fac].units){ const d=UNITS[t], L=unitLines(t);
       h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+(d.batch>1?' ×'+d.batch:'')+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+usup(d)+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
-        (d.worker?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
+        (d.worker||d.clean?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
     box.innerHTML=h; }
   const queued={}; for(const b of S.blds) if(b.owner===0&&!b.dead) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+1;
   for(const el of box.querySelectorAll('.it')){ let need='', cost;
@@ -2464,8 +2558,9 @@ function renderPanel(rebuild){
 }
 $('panel').addEventListener('click',e=>{
   if(!S) return; const p=S.players[0], r=e.target.closest('.rep'), hm=e.target.closest('button.hm');
-  if(r){ const t=r.dataset.r; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?': keep training is ON':': keep training is off')); renderPanel(false); return; }
+  if(r){ const t=r.dataset.r; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?(UNITS[t].clean?': one is kept on duty while there is rot to clear':': keep training is ON'):': keep training is off')); renderPanel(false); return; }
   if(hm){ const t=hm.dataset.h, n=p.home[t]%3+1; cmdHome(S,0,t,n); toast('New '+UNITS[t].name+'s join squad '+n); renderPanel(false); return; }
+  if(e.target.closest('.rl')){ closePanel(); cancelPlace(); ui.info=0; ui.rally=true; hudRefresh(); return; }   // rally mode: the hint at the top says what to do, the next tap on the map sets the flag, Cancel leaves it where it is
   const it=e.target.closest('.it'); if(!it) return;
   if(it.dataset.b) startPlace(it.dataset.b); else { const res=cmdTrain(S,0,it.dataset.u); if(!res.ok) toast(res.err); hudRefresh(); }
 });
@@ -2491,8 +2586,9 @@ function movePlace(wx,wy){
   else { g.tx=clamp(Math.round(wx-d.w/2),0,S.W-d.w); g.ty=clamp(Math.round(wy-d.h/2),0,S.H-d.h); }
   updatePlace();
 }
-function updatePlace(){
-  const g=ui.place, box=$('place'); if(!g){ box.classList.add('hidden'); return; } box.classList.remove('hidden');
+function updatePlace(){   // a building is being placed, or the rally point is being set: Place and Cancel take the spot of Build and Train, and a hint at the top says what the game waits for. The hint lets touches through, so nothing new covers the map
+  const g=ui.place, on=!!g||ui.rally; $('hud').classList.toggle('placing',on); $('place').classList.toggle('hidden',!on); $('placeMsg').classList.toggle('hidden',!on); $('pOk').classList.toggle('hidden',!g);
+  if(!g){ if(ui.rally) setTxt('placeMsg','Rally point: tap the map where new units should gather'); return; }
   const d=BUILDINGS[g.type], p=S.players[0];
   if(g.line){ g.good=g.cells.filter(c=>canPut(g.type,c[0],c[1])); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
     setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
@@ -2500,14 +2596,14 @@ function updatePlace(){
   setTxt('placeMsg',d.name+': '+(!can?(dark?'You have not seen that ground yet':whyNoPlace(S,g.type,g.tx,g.ty,0))+'. Tap another spot':(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
   $('pOk').classList.toggle('dim',!(can&&money));
 }
-function cancelPlace(){ ui.place=null; $('place').classList.add('hidden'); }
+function cancelPlace(){ ui.place=null; updatePlace(); }
 $('pOk').onclick=()=>{
   const g=ui.place; if(!g||!S) return; const d=BUILDINGS[g.type];
   if(g.line){ if(!g.good.length){ toast(g.a?'Nothing can be built there':'Tap the map where the '+d.name.toLowerCase()+' starts'); return; } const r=cmdBuildLine(S,0,g.type,g.good); if(r.ok){ toast(d.name+': '+r.n+' piece'+(r.n===1?'':'s')+' started'+(r.n<g.good.length?'. '+r.err:'')); cancelPlace(); } else toast(r.err); hudRefresh(); return; }
   if(fogHides(g.type,g.tx,g.ty)){ toast('You have not seen that ground yet'); return; }
   const r=cmdBuild(S,0,g.type,g.tx,g.ty); if(r.ok){ toast(d.name+' started'); cancelPlace(); } else toast(r.err); hudRefresh();
 };
-$('pCancel').onclick=()=>{ cancelPlace(); hudRefresh(); };
+$('pCancel').onclick=()=>{ ui.rally=false; cancelPlace(); hudRefresh(); };
 function renderInfo(){
   const box=$('info'), b=ui.info?S.byId.get(ui.info):null;
   if(!b||b.dead||ui.place){ if(!b||b.dead) ui.info=0; box.classList.add('hidden'); return; }
@@ -2542,10 +2638,10 @@ $('info').addEventListener('click',e=>{
 });
 $('tBuild').onclick=()=>{ if(S) togglePanel('build'); };
 $('tTrain').onclick=()=>{ if(S) togglePanel('train'); };
-$('tRally').onclick=()=>{ if(!S) return; closePanel(); cancelPlace(); ui.info=0; ui.rally=!ui.rally; if(ui.rally) toast('Tap the map to set the rally point'); hudRefresh(); };
 $('alert').onclick=()=>{ if(ui.alert){ cam.x=ui.alert.x; cam.y=ui.alert.y; clampCam(); } $('alert').classList.add('hidden'); };
 $('bSpeed').onclick=()=>{ speed=speed===1?2:1; $('bSpeed').textContent=speed+'x'; $('bSpeed').classList.toggle('on',speed===2); };
-$('bMenu').onclick=()=>{ if(S&&!S.over) setPaused(true); };
+$('bMenu').onclick=()=>{ if(!S||S.over) return; setPaused(!paused); if(paused) toast('Paused. Drag or pinch to look around.'); };   // the same button pauses and resumes
+$('pHelp').onclick=()=>{ const on=$('pCtl').classList.toggle('hidden'); $('pHelp').textContent=on?'Controls':'Hide controls'; };
 
 /* ---------- battle flow ---------- */
 function handleEvents(){
@@ -2611,8 +2707,9 @@ function setPaused(v,kind){   // kind 'back' = paused because the app was left o
   paused=v; $('pause').classList.toggle('hidden',!v);
   if(v){ save(); $('pTitle').textContent=kind==='back'?'Welcome back':'Paused'; $('pResume').textContent=kind==='back'?'Continue battle':'Resume';
     $('pSub').textContent=battleName()+' · '+vsLine()+' · '+cap1(S.diff)+' · '+fmtTime(S.tick/TICK_RATE)+' played.'+(kind==='back'?' Saved and paused while you were away.':'');
-    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; }
+    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; $('pCtl').classList.add('hidden'); $('pHelp').textContent='Controls'; }
   else { lastTs=performance.now(); acc=0; }
+  hudRefresh();   // the HUD shows at once that the battle is paused, or runs again
 }
 function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
 function showEnd(){
@@ -2631,7 +2728,8 @@ function showEnd(){
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
   $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
-  for(const id of ['panel','place','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
+  ui.place=null; ui.rally=false;   // a placement or rally pick that was open ends with the battle
+  for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
 }
 $('diffRow').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset.d;
