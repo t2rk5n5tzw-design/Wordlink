@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="4">
+<meta name="rts-build" content="6">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -108,6 +108,8 @@ button.on{border-color:#fff;background:#1b4458}
 .card .pts{color:var(--good);margin:4px 0;font-size:12px}
 .pk{display:block;width:100%;text-align:left;padding:6px 9px;margin:4px 0;font-size:12px;line-height:1.25}
 .pk b{display:block;font-size:13px}
+#picks h2{margin-top:4px}
+#picks .row{margin:4px 0}
 .pk.on,.tn.on{border-color:var(--good);background:#12382a}
 .dim{opacity:.5}
 #treeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
@@ -164,13 +166,14 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v0.4</small></h1>
+      <h1>RTS Roguelite<small>working title · v0.6</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
+      <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
       <p id="runLine"></p>
       <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
       <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
-      <div class="row" id="diffRow"><span class="lab">New battle</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
+      <div class="row" id="diffRow"><span class="lab">New run</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
       <p id="newWarn" class="warn hidden"></p>
     </div>
     <div>
@@ -184,7 +187,9 @@ button.on{border-color:#fff;background:#1b4458}
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
         <li><b>Pause</b> is top right. The battle is saved and paused when you leave the app.</li>
         <li><b>Bloom</b>: no workers. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
-        <li>Win: pick 1 of 3 upgrades for the run. Lose: the run ends. Every battle earns skill points.</li>
+        <li><b>Research</b>: tap your Lab (Bloom: Catalyst) for Weapons and Armor, two levels each.</li>
+        <li>The enemy now builds what beats your army, takes a second ore field and researches. Mix your units.</li>
+        <li>A <b>run</b> is 7 battles. The level rises and the last one is the boss. After a win pick 1 of 3 upgrades and your next enemy. Lose and the run ends. Every battle earns skill points.</li>
       </ul>
     </div>
   </div>
@@ -239,7 +244,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='0.4', BUILD=4;
+const VERSION='0.6', BUILD=6;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -292,7 +297,7 @@ const BUILDINGS={
   refinery:{fac:'builders',name:'Refinery',   abbr:'REF',cost:[75,0],  time:18,hp:500, w:2,h:2,onVent:true,tag:'flux, on a vent'},
   barracks:{fac:'builders',name:'Barracks',   abbr:'BAR',cost:[150,0], time:28,hp:700, w:3,h:2,req:'depot'},
   workshop:{fac:'builders',name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks'},
-  lab:     {fac:'builders',name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks'},
+  lab:     {fac:'builders',name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks',tag:'research, Lancers, Tanks'},
   turret:  {fac:'builders',name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
   wall:    {fac:'builders',name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true,tag:'each'},
   gate:    {fac:'builders',name:'Gate',       abbr:'',   cost:[40,0],  time:8, hp:450, w:1,h:1,req:'depot',wall:true,gate:true,tag:'each'},
@@ -302,7 +307,7 @@ const BUILDINGS={
   siphon:  {fac:'bloom',name:'Siphon',  abbr:'SIP',cost:[150,0], time:18,hp:450, w:2,h:2,onVent:true,siphon:true,grow:true,needRoot:true,tag:'flux, on a vent'},
   nursery: {fac:'bloom',name:'Nursery', abbr:'NUR',cost:[150,0], time:28,hp:650, w:3,h:2,grow:true,needRoot:true},
   hollow:  {fac:'bloom',name:'Hollow',  abbr:'HOL',cost:[200,75],time:34,hp:750, w:3,h:3,req:'nursery',grow:true,needRoot:true},
-  catalyst:{fac:'bloom',name:'Catalyst',abbr:'CAT',cost:[100,50],time:26,hp:450, w:2,h:2,req:'nursery',grow:true,needRoot:true},
+  catalyst:{fac:'bloom',name:'Catalyst',abbr:'CAT',cost:[100,50],time:26,hp:450, w:2,h:2,req:'nursery',grow:true,needRoot:true,tag:'research, Spitters'},
   thorn:   {fac:'bloom',name:'Thorn',   abbr:'',   cost:[100,0], time:20,hp:280, w:1,h:1,req:'nursery',dmg:12,bonus:{},range:6.5,cd:0.9,grow:true,needRoot:true},
   bramble: {fac:'bloom',name:'Bramble', abbr:'',   cost:[15,0],  time:6, hp:260, w:1,h:1,wall:true,gate:true,grow:true,needRoot:true,tag:'each, you pass'}
 };
@@ -310,14 +315,16 @@ const BUILDINGS={
 // Enemy AI settings. income = multiplier on everything it gathers. waves = army supply needed to launch attack 1, 2, 3...
 // armyStart/armyPace = the AI holds its army to (time - armyStart) / armyPace supply, so pressure grows with the clock.
 // firstAt = earliest time (s) of the first attack, firstBy = latest. bo = build order in Builders terms: build up to n of a type once the clock passes `at` seconds.
+// adapt = how strongly the AI builds what beats the enemy army it sees (0 = a fixed mix). techMax = research levels it buys, from techAt seconds on.
+// A second 'hub' in the list is an expansion at the north or south ore field.
 // A Bloom AI reads the same list through the roles above (barracks = Nursery ...) and plants Seeds instead of training workers: workers / 2 = crystals it wants.
 const AI_LEVELS={
-  easy:{income:0.75,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
+  easy:{income:0.75,adapt:0.5,techMax:0,techAt:0,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:12},{type:'barracks',n:1,at:45},{type:'refinery',n:1,at:130},{type:'lab',n:1,at:210},{type:'barracks',n:2,at:270},{type:'workshop',n:1,at:340}]},
-  normal:{income:1.0,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
-    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:8},{type:'barracks',n:1,at:30},{type:'refinery',n:1,at:75},{type:'barracks',n:2,at:135},{type:'lab',n:1,at:155},{type:'workshop',n:1,at:205},{type:'barracks',n:3,at:330},{type:'workshop',n:2,at:410}]},
-  hard:{income:1.35,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
-    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'workshop',n:2,at:320}]}
+  normal:{income:1.0,adapt:0.8,techMax:1,techAt:300,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
+    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:8},{type:'barracks',n:1,at:30},{type:'refinery',n:1,at:75},{type:'barracks',n:2,at:135},{type:'lab',n:1,at:155},{type:'workshop',n:1,at:205},{type:'barracks',n:3,at:330},{type:'hub',n:2,at:390},{type:'workshop',n:2,at:410}]},
+  hard:{income:1.35,adapt:1.5,techMax:2,techAt:240,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
+    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'hub',n:2,at:290},{type:'workshop',n:2,at:320}]}
 };
 
 // Run upgrades: pick 1 of 3 after every win; they last until the run ends with a defeat.
@@ -340,6 +347,13 @@ const TREE={
   d2:{path:'Doctrine',name:'Logistics',   text:'+4 supply from the start',cost:4,need:'d1',sup:4},
   c1:{path:'Command', name:'Forced march',text:'+10% unit speed',cost:2,spd:0.1},
   c2:{path:'Command', name:'Veterans',    text:'+5% damage and HP',cost:4,need:'c1',dmg:0.05,hp:0.05}
+};
+
+// Research at the Lab (Builders) or the Catalyst (Bloom). One item at a time per building. Level 2 costs 75 more of each and takes 15 s longer.
+// dmg = more damage dealt by your units per level; arm = less damage taken by your units per level (shares).
+const TECHS={
+  weap: {name:'Weapons',text:'+10% unit damage',cost:[100,100],time:45,max:2,dmg:0.1},
+  armor:{name:'Armor',  text:'units take 10% less damage',cost:[100,100],time:45,max:2,arm:0.1}
 };
 
 /* ================= SIMULATION (no DOM; runs in the browser and in Node tests) =================
@@ -371,7 +385,7 @@ function genTiles(seed){
   return t;
 }
 function mkPlayer(id,fac){ const home={}; for(const t of FACTIONS[fac].army) home[t]=1;   // home = the squad a new unit of that type joins
-  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0},   // m = modifiers from run upgrades and skills
+  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1},tech:{},   // m = modifiers from run upgrades, skills and research (def = share of damage your units take); tech = research levels
    
     squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:home,
     stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
@@ -413,7 +427,7 @@ function loadState(str){
   if(S.v===2){   // a battle saved by version 0.2: Builders on both sides, no roots
     S.v=3; S.battle=S.battle||0; for(const p of S.players){ p.fac='builders'; p.tapped=0; p.touched=0; p.feed=0; }
     for(const b of S.blds){ b.rep=0; b.off=0; b.nr=0; } for(const r of S.res) r.tap=0; }
-  for(const p of S.players) if(!p.m) p.m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0};
+  for(const p of S.players){ if(!p.m) p.m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0}; if(p.m.def===undefined) p.m.def=1; if(!p.tech) p.tech={}; }
   S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); initCaches(S); return S;
 }
 
@@ -428,7 +442,7 @@ function setOcc(S,e,val){
 function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0,tap:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
 function ventAt(S,tx,ty){ for(const r of S.res) if(r.type==='vent'&&r.tx===tx&&r.ty===ty) return r; return null; }
 function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
-  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,fx:1,fy:0};
+  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,rs:null,fx:1,fy:0};   // rs = research in progress {id,t,T,c}
   if(d.onVent){ const v=ventAt(S,tx,ty); e.vent=v.id; v.ref=e.id; }
   S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
@@ -610,7 +624,7 @@ function fire(S,src,d,t){
   damage(S,t,dmgVs(d,t)*km,src.owner);
 }
 function damage(S,e,amt,by){
-  if(e.dead) return; e.hp-=amt; e.hit=S.tick;
+  if(e.dead) return; if(e.k==='u') amt*=S.players[e.owner].m.def; e.hp-=amt; e.hit=S.tick;
   if((e.k==='b'||e.job)&&S.tick-S._atk[e.owner]>160){ S._atk[e.owner]=S.tick; S.events.push({t:'attack',pid:e.owner,x:e.x,y:e.y}); }
   if(e.hp<=0) kill(S,e,by);
 }
@@ -773,7 +787,7 @@ function cmdDemolish(S,pid,bid){   // remove one of your own buildings
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
   if(!b.built) return cmdCancel(S,pid,bid);
   if(counts(b.type)){ let n=0; for(const x of S.blds) if(x.owner===pid&&!x.dead&&counts(x.type)) n++; if(n<=1) return fail('You cannot remove your last building'); }
-  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
+  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; } for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
   b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true,ore:r[0],flux:r[1]};
 }
 function cmdRepair(S,pid,bid,on){   // Builders: order (or stop) the repair of a damaged building; a worker walks over and it costs ore
@@ -799,7 +813,17 @@ function cmdCancel(S,pid,bid){
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
   if(!b.built){ const d=BUILDINGS[b.type]; p.ore+=Math.floor(d.cost[0]*0.75); p.flux+=Math.floor(d.cost[1]*0.75); const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
   if(b.q.length){ const it=b.q.pop(), d=UNITS[it.u]; p.ore+=d.cost[0]; p.flux+=d.cost[1]; return {ok:true}; }
+  if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; return {ok:true}; }      // research: the full price back
   return fail('Nothing to cancel');
+}
+function techCost(p,id){ const d=TECHS[id], l=p.tech[id]||0; return [d.cost[0]+75*l,d.cost[1]+75*l]; }
+function cmdResearch(S,pid,id){   // start the next level of a research item in a free Lab or Catalyst
+  const d=TECHS[id], p=S.players[pid]; if(!d) return fail('Unknown research'); const F=FACTIONS[p.fac], l=p.tech[id]||0, tn=BUILDINGS[F.tech].name;
+  if(l>=d.max) return fail(d.name+' is at its top level');
+  let lab=null, any=false; for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!==F.tech) continue; any=true; if(b.rs){ if(b.rs.id===id) return fail(d.name+' is already being researched'); continue; } if(!lab) lab=b; }
+  if(!lab) return fail(any?'The '+tn+' is busy':'Requires '+tn);
+  const c=techCost(p,id); if(!canAfford(p,c)) return fail(whyCant(p,c));
+  p.ore-=c[0]; p.flux-=c[1]; const T=d.time+15*l; lab.rs={id:id,t:T,T:T,c:c}; return {ok:true,id:lab.id};
 }
 function cmdRally(S,pid,x,y){ const i=nearCell(S,x,y,pid); if(i<0) return fail('Cannot rally there'); const p=S.players[pid]; p.rally={x:i%S.W+0.5,y:Math.floor(i/S.W)+0.5}; p.rallyN=0; return {ok:true}; }
 function cmdRefWorkers(S,pid,bid,n){ const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid||b.type!=='refinery') return fail('No refinery'); b.want=clamp(n,0,3); return {ok:true}; }
@@ -833,6 +857,7 @@ function spawnUnit(S,b,type){
 function tickBld(S,b){
   const d=BUILDINGS[b.type], p=S.players[b.owner];
   if(d.dmg) tickTurret(S,b,d);
+  if(b.rs&&!b.off){ b.rs.t-=DT; if(b.rs.t<=0){ const id=b.rs.id, td=TECHS[id]; p.tech[id]=(p.tech[id]||0)+1; if(td.dmg) p.m.dmg+=td.dmg; if(td.arm) p.m.def-=td.arm; b.rs=null; S.events.push({t:'tech',pid:b.owner,id:id,lvl:p.tech[id]}); } }
   if(!b.q.length){ b.stall=0; return; }
   if(b.off){ b.stall=2; return; }                 // a Bloom building off its roots hatches nothing
   const it=b.q[0], ud=UNITS[it.u], need=usup(ud);
@@ -885,7 +910,7 @@ function simTick(S){
 
 /* ================= ENEMY AI: plays either faction through the same commands as the player ================= */
 const AI_ROLE={hub:'core',depot:'supply',refinery:'gas',barracks:'t1',workshop:'t2',lab:'tech',turret:'turret'};   // build-order entries are written in Builders terms
-const AI_MIX={builders:{trooper:5,lancer:2.5,rover:2,tank:2.5},bloom:{mite:8,spitter:4,burster:3,behemoth:1}};        // army make-up, in units
+const AI_MIX={builders:{trooper:4.5,lancer:2.5,rover:3,tank:2.5},bloom:{mite:8,spitter:4,burster:3,behemoth:1}};        // army make-up, in units
 function aiInit(S,pid,lvl){
   const F=FACTIONS[S.players[pid].fac]; let core=null; for(const b of S.blds) if(b.owner===pid&&b.type===F.core){ core=b; break; }
   S.ai[pid]={lvl:lvl,wave:0,mode:'build',atkSup:0,lastOrd:-999,lastWaveT:0,def:0,threat:0,hx:core.x,hy:core.y};
@@ -901,7 +926,9 @@ function aiBuild(S,pid,type){
     if(!best) return fail('No vent');
     if(d.needRoot&&!rootTouch(S,best,pid+1)) return aiSeed(S,pid,'vent',best);        // Bloom: grow roots to the vent first
     return cmdBuild(S,pid,type,best.tx,best.ty); }
-  if(type===F.core){ const tx=Math.round(A.hx-d.w/2), ty=Math.round(A.hy-d.h/2); if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); }
+  if(type===F.core){ let have=0; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type===F.core) have++;
+    if(!have){ const tx=Math.round(A.hx-d.w/2), ty=Math.round(A.hy-d.h/2); if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); }
+    else { for(const k of [1,2]){ const st=SITES[k], tx=pid?S.W-d.w-st.hub[0]:st.hub[0], ty=st.hub[1]; if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); } return fail('No free ore field'); } }   // a second core goes to the north or south ore field
   // Builders keep the hub, its ore line and its vent clear for the workers
   let zx0=1e9,zy0=1e9,zx1=-1e9,zy1=-1e9; const grow=e=>{ zx0=Math.min(zx0,e.tx); zy0=Math.min(zy0,e.ty); zx1=Math.max(zx1,e.tx+e.w); zy1=Math.max(zy1,e.ty+e.h); };
   if(core&&F.core==='hub'){ grow(core); for(const r of S.res) if(!r.dead&&Math.hypot(r.x-core.x,r.y-core.y)<11) grow(r); }
@@ -956,6 +983,13 @@ function aiSeedFor(S,pid,type){
 }
 function aiPlace(S,pid,type){ const r=aiBuild(S,pid,type); if(!r.ok&&r.err==='No room'&&BUILDINGS[type].needRoot) aiSeedFor(S,pid,type); return r; }
 function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
+function aiMix(S,pid,L){   // army make-up: the usual mix, pushed toward the units that beat what the enemy has on the field
+  const base=AI_MIX[S.players[pid].fac], K=L.adapt||0; if(!K) return base; const val={}; let tot=0;
+  for(const u of S.units){ if(u.owner===pid||u.dead||u.job) continue; const d=UNITS[u.type], v=(d.cost[0]+d.cost[1])/(d.batch||1); val[u.type]=(val[u.type]||0)+v; tot+=v; }
+  if(tot<300) return base;
+  const out={}; for(const ty in base){ const d=UNITS[ty]; let c=0; for(const e in val){ if(d.beats.indexOf(e)>=0) c+=val[e]; else if(d.loses.indexOf(e)>=0) c-=val[e]; } out[ty]=base[ty]*Math.max(0.2,1+K*c/tot); }
+  return out;
+}
 function aiThink(S,pid){
   const A=S.ai[pid]; if(!A) return; const L=AI_LEVELS[A.lvl], p=S.players[pid], F=FACTIONS[p.fac], t=S.tick/TICK_RATE;
   const my=[], cnt={}; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; my.push(b); cnt[b.type]=(cnt[b.type]||0)+1; }
@@ -968,10 +1002,11 @@ function aiThink(S,pid){
   // build order
   for(const it of L.bo){ const ty=F[AI_ROLE[it.type]]; if(t<it.at||(cnt[ty]||0)>=it.n) continue; if(ty===F.supply&&F.core!=='hub') continue;   // a Bloom side has no workers to house: Canopies only when supply runs short
     const d=BUILDINGS[ty]; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
+    if(ty===F.core&&it.n>1&&(cnt[ty]||0)>=1&&(A.threat||p.armySup<8)) continue;                 // expand only with an army at home and no enemy in the base
     if(canAfford(p,d.cost)){ if(!aiPlace(S,pid,ty).ok) continue; } else if(p.ore<d.cost[0]) saving=true;
     break; }
   // economy: workers for Builders, Seeds for Bloom
-  if(F.core==='hub'){ const wantW=Math.min(L.workers,workerTarget(S,pid));
+  if(F.core==='hub'){ const wantW=Math.min(L.workers+((cnt.hub||0)>1?8:0),workerTarget(S,pid));
     if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } } }
   else { const want=Math.min(8,Math.round(L.workers/2)); let cap=0; for(const b of my) cap+=BUILDINGS[b.type].feed||0;      // counts Seeds that are still growing
     if(cap<want&&cnt[F.core]){ if(p.ore>=BUILDINGS.seed.cost[0]) aiSeed(S,pid,'ore'); else if(t<150) saving=true; } }
@@ -979,7 +1014,7 @@ function aiThink(S,pid){
   let armyNow=p.armySup; for(const k in queued) if(!UNITS[k].worker) armyNow+=queued[k]*UNITS[k].sup;
   const armyCap=Math.max(0,(t-L.armyStart)/L.armyPace)*(A.threat?1.3:1);
   if(!saving||A.threat){
-    const tech=hasBuilt(S,pid,F.tech), mix=AI_MIX[p.fac];
+    const tech=hasBuilt(S,pid,F.tech), mix=aiMix(S,pid,L);
     for(const b of my){ if(!b.built||(b.type!==F.t1&&b.type!==F.t2)) continue; if(b.q.length>=(p.ore>500?2:1)) continue; if(armyNow>=armyCap) break;
       let pick=null,ps=1e9; for(const ty in mix){ const ud=UNITS[ty]; if(ud.from!==b.type||(ud.req&&!tech)) continue; const s=((have[ty]||0)+(queued[ty]||0))/mix[ty]; if(s<ps){ ps=s; pick=ty; } }
       if(!pick) continue;
@@ -987,6 +1022,8 @@ function aiThink(S,pid){
       const ud=UNITS[pick];
       if(canAfford(p,ud.cost)&&p.supUsed+usup(ud)<=p.supCap&&cmdTrain(S,pid,pick,b.id).ok){ queued[pick]=(queued[pick]||0)+(ud.batch||1); armyNow+=usup(ud); } }
   }
+  // research, once the base is running
+  if(L.techMax&&t>=L.techAt&&!saving&&!A.threat&&hasBuilt(S,pid,F.tech)){ for(const id in TECHS){ if((p.tech[id]||0)>=L.techMax) continue; const c=techCost(p,id); if(p.ore>=c[0]+150&&p.flux>=c[1]&&cmdResearch(S,pid,id).ok) break; } }
   // Builders repair what is left standing after a fight
   if(F.core==='hub'&&!A.threat&&S.tick%100===10){ for(const b of my){ const d=BUILDINGS[b.type]; if(b.built&&!b.rep&&!d.wall&&b.hp<d.hp*0.7&&p.ore>=50){ cmdRepair(S,pid,b.id,true); break; } } }
   aiTactics(S,pid,A,L,p,t);
@@ -1053,11 +1090,13 @@ const TCOL=[{worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff'
   {worker:'#e2bdb5',trooper:'#ff8a75',lancer:'#ffb547',rover:'#ff6fb0',tank:'#d9352c',mite:'#ff8a75',spitter:'#ffb547',burster:'#ff6fb0',behemoth:'#d9352c'}];
 const ROOTCOL=[['rgba(46,150,110,.5)','rgba(120,235,175,.55)','#2e966e'],['rgba(170,60,105,.5)','rgba(245,130,170,.55)','#aa3c69']];   // roots: fill, vein, minimap
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1;
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:{wins:0,ups:[]},pts:0,tree:{},music:true};   // run = the current string of wins and its upgrades; tree = skills owned
+const RUN_LEN=7, RAMP={easy:['easy','easy','easy','normal','normal','normal','hard'],normal:['normal','normal','normal','normal','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard']};   // a run: 7 battles, the level rises, the last one is the boss
+function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true};   // run = the current string of wins and its upgrades; tree = skills owned
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
-if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!prefs.run||!Array.isArray(prefs.run.ups)) prefs.run={wins:0,ups:[]}; if(!prefs.tree) prefs.tree={};
+if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
-  const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
+  const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
 }
 function savePrefs(){ try{ localStorage.setItem(PREF_KEY,JSON.stringify(prefs)); }catch(e){} }
@@ -1393,10 +1432,12 @@ $('pCancel').onclick=()=>{ cancelPlace(); hudRefresh(); };
 function renderInfo(){
   const box=$('info'), b=ui.info?S.byId.get(ui.info):null;
   if(!b||b.dead||ui.place){ if(!b||b.dead) ui.info=0; box.classList.add('hidden'); return; }
-  const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm;
+  const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, p0=S.players[0], lab=mine&&b.built&&b.type===FACTIONS[p0.fac].tech, key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'');
   if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':'Enemy ')+d.name+'</b><span id="iHp"></span><span id="iSt"></span>';
     if(mine&&!b.built) h+='<button data-a="cancel">Cancel (75% back)</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
+    if(lab&&b.rs) h+='<button data-a="cancel">Cancel research</button>';
+    if(lab&&!b.rs) for(const k in TECHS){ const l=p0.tech[k]||0; if(l<TECHS[k].max){ const c=techCost(p0,k); h+='<button data-a="rs" data-k="'+k+'" title="'+TECHS[k].text+'">'+TECHS[k].name+' '+(l+1)+' ◆'+c[0]+' ●'+c[1]+'</button>'; } }
     if(mine&&b.built&&b.type==='refinery') h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
     if(mine&&b.built&&d.fac==='builders'&&(hurt||b.rep)) h+=b.rep?'<button data-a="norep">Stop repair</button>':'<button data-a="rep" id="iRep">Repair</button>';
     if(mine&&b.built) h+=arm?'<button data-a="demo2" class="danger">Tap again to remove</button>':'<button data-a="demo" id="iDemo">Remove</button>';
@@ -1404,6 +1445,7 @@ function renderInfo(){
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
   setTxt('iSt',!b.built?(b.off?'No roots: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No roots: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No roots: withering':(d.range?'Range '+d.range+' tiles':(d.gate?'Your units pass':''))))));
+  if(lab){ const lv=Object.keys(TECHS).map(k=>TECHS[k].name+' '+(p0.tech[k]||0)).join(' · '); setTxt('iSt',b.rs?'Researching '+TECHS[b.rs.id].name+' '+((p0.tech[b.rs.id]||0)+1)+': '+Math.floor(100*(1-b.rs.t/b.rs.T))+'%':lv+'. Weapons: +10% damage. Armor: 10% less damage taken'); }
   if(mine&&b.built&&d.feed&&!b.q.length){ const p0=S.players[0]; setTxt('iSt','Roots touch '+p0.touched+' crystals, '+p0.tapped+' harvested'+(p0.touched>p0.tapped?'. Plant Seeds for more':'')); }
   if(mine&&b.built){ const r=refundOf(b); setTxt('iRep','Repair ◆'+Math.max(1,Math.ceil(repairCost(b)))); setTxt('iDemo','Remove (◆'+r[0]+(r[1]?' ●'+r[1]:'')+' back)'); }
   setTxt('iW',b.want+' workers');
@@ -1413,6 +1455,7 @@ $('info').addEventListener('click',e=>{
   if(a==='close') ui.info=0; else if(a==='cancel'){ const r=cmdCancel(S,0,ui.info); toast(r.ok?'Cancelled':r.err); ui.infoKey=''; }
   else if(a==='demo'){ ui.armRemove=ui.info; ui.armUntil=performance.now()+3000; }                                         // Remove asks for a second tap
   else if(a==='demo2'){ const r=cmdDemolish(S,0,ui.info); toast(r.ok?'Removed'+(r.ore?'. ◆'+r.ore+(r.flux?' ●'+r.flux:'')+' back':''):r.err); ui.armRemove=0; if(r.ok) ui.info=0; }
+  else if(a==='rs'){ const r=cmdResearch(S,0,bt.dataset.k); toast(r.ok?TECHS[bt.dataset.k].name+' research started':r.err); ui.infoKey=''; }
   else if(a==='rep'){ const r=cmdRepair(S,0,ui.info,true); toast(r.ok?'A worker is on the way to repair it':r.err); }
   else if(a==='norep'){ cmdRepair(S,0,ui.info,false); toast('Repair stopped'); }
   else if(b&&(a==='wm'||a==='wp')) cmdRefWorkers(S,0,ui.info,b.want+(a==='wp'?1:-1));
@@ -1433,10 +1476,11 @@ function handleEvents(){
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
     else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no roots':' destroyed'));
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
+    else if(e.t==='tech'&&e.pid===0) toast(TECHS[e.id].name+' level '+e.lvl+' researched');
     else if(e.t==='over') showEnd();
   }
 }
-function battleName(){ return 'Battle'+(S.battle?' '+S.battle:''); }
+function battleName(){ return S.run?'Battle '+S.run.i+' of '+S.run.n+(S.run.boss?' (boss)':''):'Battle'+(S.battle?' '+S.battle:''); }
 function vsLine(){ return FACTIONS[S.players[0].fac].name+' vs '+FACTIONS[S.players[1].fac].name; }
 function cap1(t){ return t[0].toUpperCase()+t.slice(1); }
 function begin(){
@@ -1447,9 +1491,12 @@ function begin(){
   setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.start();      // the title strip: which battle this is
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
-function newBattle(diff){
-  prefs.n++; savePrefs(); clearSave();
-  S=newState({seed:7,diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods()}); begin(); save();
+function startRun(lvl){ prefs.run=freshRun(lvl); prefs.run.on=true; nextBattle(); }
+function nextBattle(){   // the next battle of the run: its level comes from the run, the last one is the boss
+  const r=prefs.run, k=Math.min(r.i,r.len-1), diff=RAMP[r.lvl][k], boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
+  S=newState({seed:7,diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods()}); S.run={i:k+1,n:r.len,boss:boss};
+  if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
+  begin(); save();
   toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build: plant a Seed on your roots, then a Nursery.':'Tap Build to place a Depot.'));
 }
 function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} ui.savedTick=S.tick; }
@@ -1466,13 +1513,14 @@ function resume(card){   // card = show the "Welcome back" card and wait for a t
 }
 function showTitle(){
   paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden');
-  const T=readSave(), br=$('bResume'); br.classList.toggle('hidden',!T); ui.confirmNew=''; $('newWarn').classList.add('hidden');
-  if(T) br.textContent='Continue battle'+(T.battle?' '+T.battle:'')+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
+  const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=''; $('newWarn').classList.add('hidden');
+  const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'');
+  if(T) br.textContent='Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:''))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
   ui.savedBattle=T?(T.battle||1):0;
-  for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&b.dataset.d==='normal');
+  for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&!nx&&b.dataset.d==='normal');
   for(const b of $('enemyRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
-  $('runLine').textContent='Run: '+prefs.run.wins+' win'+(prefs.run.wins===1?'':'s')+(prefs.run.ups.length?' · '+prefs.run.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet'); $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
+  $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss.'; $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
 }
 function setPaused(v,kind){   // kind 'back' = paused because the app was left or the page was reloaded
@@ -1486,11 +1534,16 @@ function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
 function showEnd(){
   ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0];
   if(win) prefs.won++; else prefs.lost++;
-  let h=''; ui.picked=false;
-  if(win){ prefs.run.wins++; prefs.pts+=2; const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
-    h='<h2>Win '+prefs.run.wins+' of this run. Pick one upgrade:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+'<p class="pts">+2 skill points (you have '+prefs.pts+')</p>'; }
-  else { prefs.pts+=1; h='<p>Run over after '+prefs.run.wins+' win'+(prefs.run.wins===1?'':'s')+'. Run upgrades are gone. Skills stay.</p><p class="pts">+1 skill point (you have '+prefs.pts+')</p>'; prefs.run={wins:0,ups:[]}; }
-  $('picks').innerHTML=h; $('eNew').textContent=win?'Next battle':'New run'; savePrefs();
+  let h=''; ui.picked=false; const r=prefs.run, inRun=!!S.run&&r.on;
+  if(win){ prefs.pts+=2;
+    if(!inRun) h='<p class="pts">+2 skill points (you have '+prefs.pts+')</p>';
+    else { r.i=Math.max(r.i,S.run.i); r.wins=r.i;
+      if(r.i>=r.len){ prefs.pts+=5; h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2><p class="pts">+2 skill points and a bonus of 5 (you have '+prefs.pts+')</p>'; prefs.run=freshRun(r.lvl); }
+      else { const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
+        h='<h2>'+r.i+' of '+r.len+' won. Pick one upgrade for this run:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+
+          '<div id="doors" class="hidden"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div><p class="pts">+2 skill points (you have '+prefs.pts+')</p>'; } } }
+  else { prefs.pts+=1; h=(inRun?'<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Run upgrades are gone. Skills stay.</p>':'')+'<p class="pts">+1 skill point (you have '+prefs.pts+')</p>'; if(inRun) prefs.run=freshRun(r.lvl); }
+  $('picks').innerHTML=h; $('eNew').textContent='Back to the title'; $('eNew').classList.toggle('pri',!(win&&inRun&&prefs.run.on)); savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
   $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
@@ -1498,12 +1551,17 @@ function showEnd(){
 }
 $('diffRow').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset.d;
-  if(hasSave()&&ui.confirmNew!==d){ ui.confirmNew=d; const w=$('newWarn'); w.textContent='This ends saved battle '+(ui.savedBattle||'')+'. Tap '+cap1(d)+' again to start a new one.'; w.classList.remove('hidden'); return; }   // never throw a saved battle away on one tap
-  newBattle(d);
+  const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
+  if((sv||rn)&&ui.confirmNew!==d){ ui.confirmNew=d; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap '+cap1(d)+' again to start a new run.'; w.classList.remove('hidden'); return; }   // never throw a battle or a run away on one tap
+  startRun(d);
 });
 $('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
 $('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.you=b.dataset.f; savePrefs(); for(const x of $('youRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.f===prefs.you); });
-$('picks').addEventListener('click',e=>{ const b=e.target.closest('.pk'); if(!b||ui.picked) return; ui.picked=true; prefs.run.ups.push(b.dataset.k); savePrefs(); for(const x of $('picks').querySelectorAll('.pk')) x.classList.toggle('dim',x!==b); b.classList.add('on'); });
+$('picks').addEventListener('click',e=>{
+  const dr=e.target.closest('button[data-door]'); if(dr){ prefs.enemy=dr.dataset.door; savePrefs(); nextBattle(); return; }
+  const b=e.target.closest('.pk'); if(!b||ui.picked) return; ui.picked=true; prefs.run.ups.push(b.dataset.k); savePrefs(); for(const x of $('picks').querySelectorAll('.pk')) x.classList.toggle('dim',x!==b); b.classList.add('on');
+  const d=$('doors'); if(d) d.classList.remove('hidden'); });
+$('bRun').onclick=()=>nextBattle();
 function renderTree(msg){
   let h=''; for(const pa of ['Economy','Arsenal','Doctrine','Command']){ h+='<div class="tp"><h2>'+pa+'</h2>';
     for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
@@ -1520,7 +1578,7 @@ $('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs
 document.addEventListener('pointerup',()=>{ if(prefs.music&&!document.hidden) Music.start(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
-$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } const e=S.players[1].fac; $('pause').classList.add('hidden'); prefs.enemy=e; newBattle(S.diff); };
+$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; $('pause').classList.add('hidden'); if(S.run&&prefs.run.on) nextBattle(); else startRun(S.diff); };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
