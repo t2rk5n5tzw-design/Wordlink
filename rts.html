@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="12">
+<meta name="rts-build" content="13">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -116,10 +116,13 @@ button.on{border-color:#fff;background:#1b4458}
 .card p{margin:6px 0;color:var(--mu)}
 .card .row{display:flex;gap:8px;margin:8px 0}
 .card .row button{flex:1;height:42px;font-weight:600;min-width:0}
-.card .row .lab{flex:none;width:52px;align-self:center;color:var(--mu);font-size:12px}
+.card .row .lab{flex:none;width:58px;align-self:center;color:var(--mu);font-size:12px}
 .card .row.seg button{height:34px}
 .card #bResume{height:auto;min-height:42px;padding:5px 8px;line-height:1.2}
 .card .warn{color:var(--warn);margin:2px 0;font-size:12px}
+#fullHelp{margin:2px 0 4px;font-size:12px;color:var(--tx);background:#0a151a;border:1px solid var(--ln);border-radius:8px;padding:6px 9px}
+#fullHelp ol{margin:3px 0 3px 18px;padding:0}
+#bFull{flex:none;width:auto;padding:0 14px;height:34px;font-weight:500}
 .card.one{grid-template-columns:1fr}
 .card .pts{color:var(--good);margin:4px 0;font-size:12px}
 .pk{display:block;width:100%;text-align:left;padding:6px 9px;margin:4px 0;font-size:12px;line-height:1.25}
@@ -206,7 +209,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.2</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.3</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
@@ -214,11 +217,18 @@ button.on{border-color:#fff;background:#1b4458}
       <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
       <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
       <div class="row seg" id="optRow"><span class="lab">Battle</span><button id="bMet">Meteors: on</button><button id="bFog">Fog: on</button></div>
-      <div class="row" id="diffRow"><span class="lab">New run</span><button data-d="easy">Easy</button><button data-d="normal" class="pri">Normal</button><button data-d="hard">Hard</button></div>
+      <div class="row seg" id="diffRow"><span class="lab">Difficulty</span><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div>
+      <div class="row"><button id="bStart" class="pri">Start new run</button><button id="bFull" class="hidden">Full screen</button></div>
       <p id="newWarn" class="warn hidden"></p>
+      <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.2</h2>
+      <h2>New in version 1.3</h2>
+      <ul>
+        <li><b>Home screen</b>: You, Enemy and Difficulty only pick. Nothing starts until you press Start new run.</li>
+        <li><b>Full screen</b>: a button here. On an iPhone it shows how to add the game to the Home Screen, where it runs without Safari's bars.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.2</h2>
       <ul>
         <li><b>Cleaners</b>: the Scrubber (Builders, at the Hub) and the Grazer (Bloom, at the Heart) clear meteor rot near your buildings, on their own. Rot does not hurt them. The enemy trains them too.</li>
       </ul>
@@ -305,7 +315,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.2', BUILD=12;
+const VERSION='1.3', BUILD=13;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -2233,7 +2243,7 @@ const RUN_LEN=7, RAMP={easy:['easy','easy','easy','normal','normal','normal','ha
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
 let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
-if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
+if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
   const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
@@ -2691,11 +2701,12 @@ function resume(card){   // card = show the "Welcome back" card and wait for a t
 function showTitle(){
   paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden');
   Music.theme(); Music.intensity(0);                                                   // the title screen has its own piece
-  const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=''; $('newWarn').classList.add('hidden');
+  const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=false; $('newWarn').classList.add('hidden'); $('fullHelp').classList.add('hidden'); fullLabel();
   const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'');
   if(T) br.textContent='Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:''))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
   ui.savedBattle=T?(T.battle||1):0;
-  for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('pri',!T&&!nx&&b.dataset.d==='normal');
+  for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.d===prefs.diff);
+  $('bStart').textContent='Start new run'; $('bStart').classList.toggle('pri',!T&&!nx);   // the main button of the screen, unless a battle or a run waits to be continued
   for(const b of $('enemyRow').querySelectorAll('button[data-e]')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
   $('bFog').textContent='Fog: '+(prefs.fog!==false?'on':'off');
@@ -2731,12 +2742,35 @@ function showEnd(){
   ui.place=null; ui.rally=false;   // a placement or rally pick that was open ends with the battle
   for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
 }
-$('diffRow').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b) return; const d=b.dataset.d;
-  const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
-  if((sv||rn)&&ui.confirmNew!==d){ ui.confirmNew=d; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap '+cap1(d)+' again to start a new run.'; w.classList.remove('hidden'); return; }   // never throw a battle or a run away on one tap
-  startRun(d);
+$('diffRow').addEventListener('click',e=>{   // picks the difficulty of the next new run. Nothing starts here: Start new run does that
+  const b=e.target.closest('button'); if(!b) return; prefs.diff=b.dataset.d; savePrefs(); for(const x of $('diffRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.d===prefs.diff);
 });
+$('bStart').onclick=()=>{
+  const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
+  if((sv||rn)&&!ui.confirmNew){ ui.confirmNew=true; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
+  startRun(prefs.diff);
+};
+/* ---------- full screen ---------- */
+// Android, iPad and desktop browsers can hide their bars when a page asks. Safari on an iPhone cannot, for anything but video: there the way is to add the page to the Home Screen, where it opens without Safari's bars.
+// A page opened from the Home Screen keeps its own storage, apart from Safari's, so progress does not follow it. The help text says so.
+function fsEl(){ return document.fullscreenElement||document.webkitFullscreenElement||null; }
+function fsAlone(){ try{ return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches; }catch(e){ return false; } }
+function fullLabel(){ const b=$('bFull'); b.classList.toggle('hidden',fsAlone()); b.textContent=fsEl()?'Leave full screen':'Full screen'; b.classList.toggle('on',!!fsEl()); if(fsEl()) $('fullHelp').classList.add('hidden'); }
+function fullHelp(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), h=$('fullHelp');
+  h.innerHTML=ios?'<b>Full screen on an iPhone</b>: Safari cannot hide its bars for a page like this one. Do this once:<ol><li>In Safari, tap Share. It can sit under the ··· button.</li><li>Tap Add to Home Screen. Leave Open as Web App on.</li><li>Open the game from its new icon.</li></ol>The Home Screen copy keeps its own progress: skill points and a battle saved here stay here.'
+    :'<b>Full screen</b>: this browser did not let the page hide its bars. Add the page to your home screen from the browser menu and open it from there, or use the browser\'s own full screen.';
+  h.classList.remove('hidden'); h.scrollIntoView({block:'nearest'});
+}
+$('bFull').onclick=()=>{
+  const el=document.documentElement, req=el.requestFullscreen||el.webkitRequestFullscreen, exit=document.exitFullscreen||document.webkitExitFullscreen;
+  if(fsEl()){ if(exit) exit.call(document); return; }
+  if(!req){ fullHelp(); return; }
+  let p=null; try{ p=req.call(el,{navigationUI:'hide'}); }catch(e){ fullHelp(); return; }
+  if(p&&p.catch) p.catch(()=>fullHelp());
+  setTimeout(()=>{ if(!fsEl()&&!fsAlone()&&$('fullHelp').classList.contains('hidden')&&!$('title').classList.contains('hidden')) fullHelp(); },700);   // the browser took the request and did nothing
+};
+document.addEventListener('fullscreenchange',fullLabel); document.addEventListener('webkitfullscreenchange',fullLabel);
 $('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button[data-e]'); if(!b) return; prefs.enemy=b.dataset.e; savePrefs(); for(const x of $('enemyRow').querySelectorAll('button[data-e]')) x.classList.toggle('on',x.dataset.e===prefs.enemy); });
 $('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.you=b.dataset.f; savePrefs(); for(const x of $('youRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.f===prefs.you); });
 $('picks').addEventListener('click',e=>{
