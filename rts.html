@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="15">
+<meta name="rts-build" content="16">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -113,6 +113,23 @@ button.on{border-color:#fff;background:#1b4458}
 #toast{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + max(54px,var(--ih,0px) + 12px));background:rgba(8,16,20,.94);border:1px solid var(--ln);border-radius:9px;padding:6px 12px;max-width:56%;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none!important}
 #toast.show{opacity:1}
 #alert{background:#5a1f17;border-color:var(--bad);padding:6px 12px;font-weight:600}
+#coach{max-width:100%;background:rgba(10,30,24,.93);border:1px solid #4cd27a;border-radius:10px;padding:6px 10px;display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.3;pointer-events:none!important}   /* practice battle: what to do next. Touches pass through the text to the map; only its button takes them */
+#coach button{pointer-events:auto;flex:none;height:30px;padding:0 10px;font-size:12px;white-space:nowrap}
+#hud.paused #coach button{pointer-events:none!important;opacity:.45}
+#manual .card{max-width:860px}
+#manual .th{position:sticky;top:-8px;background:#0e1c22;padding:6px 0;z-index:2;flex-wrap:wrap;gap:8px}
+#manual .th h1{flex:none}
+#manTabs{flex:1;margin:0;min-width:240px}
+#manBody h2{margin:10px 0 4px;font-size:13px;color:var(--ac)}
+#manBody p{margin:4px 0;color:#c5d6dc}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (max-width:700px){.mg{grid-template-columns:1fr}}
+.mu,.mb{background:#0a151a;border:1px solid var(--ln);border-radius:8px;padding:5px 8px;font-size:11.5px;line-height:1.35;color:#c5d6dc}
+.mu{display:flex;gap:8px;align-items:flex-start}
+.mu .ic{flex:none;width:26px;height:26px;margin-top:2px}
+.mu b,.mb b{color:var(--tx);font-size:13px}
+.mu i{font-style:normal;color:var(--good)}
+.mu i+i,.mu br+i+i{color:var(--bad)}
 .screen{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,9,11,.9);display:flex;align-items:center;justify-content:center;z-index:20;padding:8px calc(var(--sr) + 14px) 8px calc(var(--sl) + 14px);overflow-y:auto;touch-action:pan-y}
 .screen{align-items:flex-start}.screen>.card{margin:auto}   /* a card taller than the screen starts at the top, so that all of it can be reached by scrolling */
 .card{max-width:640px;width:100%;background:#0e1c22;border:1px solid var(--ln);border-radius:14px;padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;align-items:start}
@@ -204,6 +221,7 @@ button.on{border-color:#fff;background:#1b4458}
   <div id="tabs"><button id="tBuild">Build</button><button id="tTrain">Train</button></div>
   <div id="place" class="hidden"><button id="pOk">✓ Place</button><button id="pCancel">✕ Cancel</button></div>
   <div id="tmid">
+    <div id="coach" class="hidden"><span id="coachTxt"></span><button id="coachSkip">Skip step</button><button id="coachEnd" class="pri hidden">End practice</button></div>
     <div id="placeMsg" class="hidden"></div>
     <button id="alert" class="hidden">⚠ Under attack. Tap to look.</button>
   </div>
@@ -214,7 +232,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.5</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.6</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
@@ -224,11 +242,17 @@ button.on{border-color:#fff;background:#1b4458}
       <div class="row seg" id="optRow"><span class="lab">Battle</span><button id="bMet">Meteors: on</button><button id="bFog">Fog: on</button><button id="bSfx">Sounds: on</button></div>
       <div class="row seg" id="diffRow"><span class="lab">Difficulty</span><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div>
       <div class="row"><button id="bStart" class="pri">Start new run</button><button id="bFull" class="hidden">Full screen</button></div>
+      <div class="row seg"><button id="bPractice">Practice battle</button><button id="bManual">Manual</button></div>
       <p id="newWarn" class="warn hidden"></p>
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.5</h2>
+      <h2>New in version 1.6</h2>
+      <ul>
+        <li><b>Practice battle</b>: a coach tells you what to tap, step by step, against an enemy that waits. It counts for nothing.</li>
+        <li><b>Manual</b>: every unit and building with its price, HP, damage, range, and what it beats and loses to. Also workers, roots, levels, meteors, fog, ranks and runs. Here and on the Pause card.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.5</h2>
       <ul>
         <li><b>Sound effects</b>: Builders sound like machines, with robot voices. Bloom sounds like small animals: chirps, croaks, buzzing, growls. Units answer when you pick or order them. Switch with Sounds, here or on the Pause card.</li>
         <li><b>Bloom looks grown</b>: its ground is a forest floor with moss, leaves and roots, and its buildings have uneven edges.</li>
@@ -267,6 +291,7 @@ button.on{border-color:#fff;background:#1b4458}
       </ul>
       <h2>How to play</h2>
       <ul>
+        <li>New here? Tap <b>Practice battle</b>. Every unit and number is in the <b>Manual</b>.</li>
         <li>Drag to move the view. Pinch to zoom. Tap the small map to jump.</li>
         <li><b>Build</b>: pick a building, tap the map, then Place. For walls and gates, tap the start, then the end.</li>
         <li><b>Rally point</b>: Build, then Rally point, then tap the map. New units gather at the flag.</li>
@@ -297,7 +322,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="pause" class="screen hidden">
   <div class="card">
     <div class="ph"><h1 id="pTitle">Paused</h1><p id="pSub"></p></div>
-    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pSfx">Sounds: on</button><button id="pHelp">Controls</button></div>
+    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pSfx">Sounds: on</button><button id="pManual">Manual</button><button id="pHelp">Controls</button></div>
     <div id="pCtl" class="hidden">
       <ul>
         <li>While paused: drag or pinch the map, or tap the small map, to look around. Orders wait until you resume.</li>
@@ -334,12 +359,19 @@ button.on{border-color:#fff;background:#1b4458}
   </div>
 </div>
 
+<div id="manual" class="screen hidden">
+  <div class="card one">
+    <div class="th"><h1>Manual</h1><div class="row seg" id="manTabs"></div><button id="mClose" class="pri">Done</button></div>
+    <div id="manBody"></div>
+  </div>
+</div>
+
 <div id="rotate">Turn your phone sideways to play.<br>If the screen does not rotate, switch off the rotation lock.</div>
 
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.5', BUILD=15;
+const VERSION='1.6', BUILD=16;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -2606,6 +2638,114 @@ function paintRootTile(c,m,x,y,v,seen,W,H,srcs){   // one tile of the root pictu
   m.fillStyle=li?'#7d8a2f':'#2f8a48'; m.fillRect(x,y,1,1);
 }
 
+/* ================= MANUAL and PRACTICE BATTLE =================
+   The manual is written from the game's own tables (data.js): the numbers on its pages are the numbers the battle uses.
+   The practice battle is a battle like any other, against an enemy that waits, with a coach box that says what to do next.
+   Only functions and tables here; the buttons are wired at the end of ui.js. */
+const MAN_TABS=[['basics','Basics'],['builders','Builders'],['bloom','Bloom'],['battle','Battle']];
+function manNum(v){ return v>=10?String(Math.round(v)):String(Math.round(v*10)/10); }
+function manCost(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span class="cf">●'+c[1]+'</span>':''); }
+function manNames(list){ return list&&list.length?list.map(t=>UNITS[t].name+'s').join(', '):'nothing'; }
+function manSpeed(d){ return (d.speed>=5?'very fast':(d.speed>=3.5?'fast':(d.speed<=2?'slow':'medium speed')))+' ('+d.speed+' tiles a second)'; }
+function manRole(t){ const d=UNITS[t];
+  if(d.worker) return 'Gathers ore ('+ORE_CARRY+' a trip) and flux ('+FLUX_CARRY+' a trip), builds what you place, repairs and carries buildings. You never order a worker: the nearest free one takes each job.';
+  if(d.clean) return d.note+' On its own: the nearest rotten tile within '+CLEAN_RANGE+' tiles of one of your buildings, one tile every '+CLEAN_TIME+' s. Rot does not hurt it. Its ∞ keeps one on duty.';
+  if(d.fly) return 'Scout. Flies in a straight line over rock, rot and roots. Sees '+SIGHT[t]+' tiles. Units that fight hand to hand cannot reach it. Squad S.';
+  if(d.burrow) return 'Scout. Under the ground while it moves: not seen, not hit, and it sees only '+SIGHT_BUR+' tiles. Where it stops it comes up and sees '+SIGHT[t]+' tiles. Squad S.';
+  return d.note||''; }
+function manUnit(t){   // one unit: price, where it is made, what it needs, HP, weapon, what it beats and loses to (against both sides)
+  const d=UNITS[t], F=FACTIONS[d.fac], from=BUILDINGS[d.from], need=[], tr=d.tier||from.tier; if(d.req) need.push(BUILDINGS[d.req].name); if(tr) need.push(BUILDINGS[F.core].name+' level '+tr);
+  let h='<div class="mu">'+unitIcon(t)+'<div><b>'+d.name+(d.batch>1?' ×'+d.batch:'')+'</b> '+manCost(d.cost)+' · '+usup(d)+' supply · '+d.time+' s at the '+from.name+(need.length?' · needs '+need.join(' and '):'')+'<br>';
+  h+='HP '+d.hp+(d.batch>1?' each':'')+' · '+d.arm+(d.armor?', armor '+d.armor:'')+' · '+manSpeed(d);
+  if(d.dmg){ h+='<br>Hits for '+d.dmg+' every '+d.cd+' s: '+manNum(d.dmg/d.cd)+' a second'; for(const k in d.bonus) h+=', '+manNum((d.dmg+d.bonus[k])/d.cd)+' against '+k+' targets';
+    h+=' · '+(d.range<1.5?'hand to hand':'range '+d.range)+(d.splash?' · hits an area'+(d.burst?', and dies doing it':''):'')+'<br><i>Beats</i> '+manNames(d.beats)+'. <i>Loses to</i> '+manNames(d.loses)+'.'; }
+  else h+=' · no weapon<br>'+manRole(t);
+  return h+'</div></div>'; }
+function manBld(t){   // one building: price, size, HP and what it is for
+  const d=BUILDINGS[t], F=FACTIONS[d.fac], bits=[], makes=F.units.filter(u=>UNITS[u].from===t).map(u=>UNITS[u].name);
+  if(t===F.core) bits.push('Your base. Can be raised to level '+TIER_MAX); if(d.supply) bits.push('+'+d.supply+' supply'); if(makes.length) bits.push('Makes '+makes.join(', '));
+  if(d.feed) bits.push('Harvests '+d.feed+(d.feed>1?' crystals':' crystal')+' its roots touch'); if(d.root) bits.push('Spreads roots '+Math.floor(d.root)+' tiles around it');
+  if(d.onVent) bits.push('Stands on a flux vent and brings in flux ●'); if(t===F.tech) bits.push('Research: '+Object.keys(TECHS).map(k=>TECHS[k].name).join(' and ')+'. Opens '+F.units.filter(u=>UNITS[u].req===t).map(u=>UNITS[u].name).join(', '));
+  if(d.dmg) bits.push('Shoots by itself: '+d.dmg+' every '+d.cd+' s, range '+d.range); if(d.wall) bits.push(d.gate?'Your units walk through, enemies must break it':'Blocks everyone. Draw a line of them: tap the start, then the end');
+  if(d.anywhere) bits.push('Grows on any free ground'); else if(d.needRoot) bits.push('Only on your roots');
+  const need=[]; if(d.req) need.push(BUILDINGS[d.req].name); if(d.tier) need.push(BUILDINGS[F.core].name+' level '+d.tier); if(need.length) bits.push('Needs '+need.join(' and '));
+  return '<div class="mb"><b>'+d.name+'</b> '+manCost(d.cost)+' · '+d.time+' s · HP '+d.hp+' · '+d.w+' by '+d.h+' tiles<br>'+bits.join('. ')+'.</div>'; }
+function manLevels(fac){ const F=FACTIONS[fac], c=BUILDINGS[F.core].name; let h=''; for(let n=2;n<=TIER_MAX;n++){ const T=TIERS[fac][n]; h+='<li><b>'+c+' level '+n+'</b>: '+manCost(T.cost)+', '+T.time+' s. Opens '+tierOpens(fac,n)+'. +'+T.sup+' supply.</li>'; } return h; }
+function manPage(tab){
+  const li=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>', sec=(t,b)=>'<h2>'+t+'</h2>'+b;
+  if(tab==='builders'||tab==='bloom'){ const F=FACTIONS[tab]; let h='<p>'+F.tag+'</p>';
+    if(tab==='builders') h+=sec('Workers',li(['You start with '+START_WORKERS+'. They gather ore by themselves and take each building, repair and move job by themselves: the nearest free worker goes.','A worker brings '+ORE_CARRY+' ore a trip. A Refinery takes 3 workers; tap it and use − and + to change that.','Train more at the Hub; the Workers number at the top counts them. The ∞ on the Worker row trains them until every crystal near a Hub has 2 and every Refinery its crew. More than that adds little.']));
+    else h+=sec('Roots',li(['Bloom has no workers. A crystal touched by your roots gives '+HARV_ORE+' ore a second. The Heart harvests '+BUILDINGS.heart.feed+' touched crystals, every Seed '+BUILDINGS.seed.feed+' more. A crystal with a green ring is being harvested.','Buildings grow by themselves, and only on your roots. Plant Seeds to spread the roots.','A building whose roots are gone withers: it loses '+Math.round(STARVE*100)+'% of its HP a second. A hurt building on roots regrows '+Math.round(REGROW*100)+'% a second once it has not been hit for 8 s.','Your units mend '+Math.round(UNIT_REGEN*100)+'% of their HP a second on your own roots, 5 s after the last hit.','<b>'+ROOT_UP.name+'</b> ('+manCost(ROOT_UP.cost)+', '+ROOT_UP.time+' s, once per battle, at the Heart): every enemy ground unit on your roots loses '+ROOT_DRAIN+' HP a second, and that life heals your buildings, the worst hurt first. This is Bloom\'s defence: it has no walls and no turrets.','Bloom buildings cannot be moved.']));
+    h+=sec('Units','<div class="mg">'+F.units.map(manUnit).join('')+'</div>')+sec('Buildings','<div class="mg">'+F.blds.map(manBld).join('')+'</div>')+sec('Levels','<ul>'+manLevels(tab)+'</ul>');
+    if(tab==='builders') h+=sec('Repair, Remove, Move',li(['Tap one of your buildings for its buttons.','<b>Repair</b>: a worker mends '+REPAIR_HPS+' HP a second. A full repair costs '+Math.round(REPAIR_COST*100)+'% of the price in ore.','<b>Remove</b>: gives back '+Math.round(REFUND*100)+'% of the price, less for a damaged building.','<b>Move</b>: costs '+Math.round(MOVE_COST*100)+'% of the price in ore (at least '+MOVE_MIN+'). A worker packs it ('+MOVE_PACK+' s), carries it at '+Math.round(MOVE_SPEED*100)+'% of its speed and sets it up ('+MOVE_SETUP+' s). It does nothing on the way and is lost if that worker dies. Walls and gates are not moved.']));
+    return h; }
+  if(tab==='battle'){ const A=AI_LEVELS;
+    return sec('Core levels',li(['Tap your Hub or Heart to raise it. The level stays yours even if that building is lost.','Builders pay ore and flux. Bloom pays ore only.'])+'<ul>'+manLevels('builders')+manLevels('bloom')+'</ul>')+
+      sec('Research',li(Object.keys(TECHS).map(k=>'<b>'+TECHS[k].name+'</b>: '+TECHS[k].text+' per level. Level 1 '+manCost(TECHS[k].cost)+', '+TECHS[k].time+' s.').concat(['At the Lab (Builders) or the Catalyst (Bloom). Two levels each. Level 2 costs 75 more of each, takes 15 s longer and needs core level '+TIER_MAX+'.'])))+
+      sec('Damage and armor',li(['Units and buildings are light, medium or heavy. Some weapons do more against one kind; the unit pages give both numbers.','Armor takes that many points off every hit. Buildings have armor '+BLD_ARMOR+'.']))+
+      sec('Ranks',li(['The unit that strikes the killing blow earns the supply of what it killed ('+RANK_BLD+' for a building). At '+RANK_XP.join(', ')+' it gains a gold stripe.','Each stripe: +'+Math.round(RANK_DMG*100)+'% damage and +'+Math.round(RANK_HP*100)+'% HP. Enemy units earn them too. Workers and Bursters never do.']))+
+      sec('Scouts and squad S',li(['Drone (Builders) and Burrower (Bloom). No weapon. They always join squad S, and ALL leaves them out.','Their ∞ keeps one in the field.']))+
+      sec('Meteors and rot',li(['The first falls after about '+METEOR_FIRST+' s, then one every '+METEOR_GAP[0]+' to '+METEOR_GAP[1]+' s. A red ring warns '+METEOR_WARN+' s ahead. Starting bases are never aimed at.','The hit does '+METEOR_UNIT+' damage to units and '+METEOR_BLD+' to buildings in the ring, and rots the ground.','On or next to rot: units lose '+ROT_UNIT+' HP a second, buildings '+ROT_BLD+'. Nothing can be built there and roots die there.','A Scrubber or Grazer clears it. Meteors can be switched off under Battle on the home screen.']))+
+      sec('Fog',li(['You see around your own units ('+SIGHT_UNIT+' tiles) and buildings ('+SIGHT_BLD+'; Hub and Heart '+SIGHT.hub+', one more per level). Dim ground shows what you last saw there.','A Bloom player always sees his own rooted ground. Fog can be switched off under Battle on the home screen.']))+
+      sec('The enemy',li(['It plays by the same rules and prices. It builds what beats your army, takes a second crystal field, raises its core and researches.','Easy gathers '+Math.round(A.easy.income*100)+'% and first attacks after '+fmtTime(A.easy.firstAt)+'. Normal '+Math.round(A.normal.income*100)+'%, after '+fmtTime(A.normal.firstAt)+'. Hard '+Math.round(A.hard.income*100)+'%, after '+fmtTime(A.hard.firstAt)+'.','It does not use scouts and does not move buildings.']))+
+      sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the level rises and the last one is the boss, who gathers 25% more. Lose and the run ends.','After a win pick 1 of 3 run upgrades: '+Object.keys(UPGRADES).map(k=>UPGRADES[k].name+' ('+UPGRADES[k].text.toLowerCase()+')').join(', ')+'. They last until the run ends.','Every battle earns skill points: 2 for a win, 1 for a defeat, 5 more for a whole run. Skills are permanent; buy them under ★.'])); }
+  return sec('The goal',li(['Destroy every enemy building. Walls, gates and Seeds do not count.','Not sure where to start? The Practice battle on the home screen walks you through it.']))+
+    sec('Looking around',li(['Drag with one finger to move the view. Pinch to zoom. Tap the small map to jump there.','Blue is yours, red is the enemy.']))+
+    sec('Ore, flux, supply',li(['Ore ◆ comes from crystals. Flux ● comes from a Refinery (Bloom: Siphon) on a vent, the purple ring.','Every unit takes supply. Depots (Bloom: Canopies) and core levels add supply, up to '+SUPPLY_MAX+'.']))+
+    sec('Building',li(['Tap <b>Build</b>, pick a building, tap the map, then <b>Place</b>. Green outline: it fits. Red: the hint at the top says why not.','Walls and gates: tap where the line starts, then where it ends.','<b>Rally point</b> is the last tile of the Build list: new units gather at the flag.','Tap one of your buildings for its buttons: cancel, level, repair, move, remove.']))+
+    sec('Training',li(['Tap <b>Train</b> (Bloom: Hatch) and tap a unit. Each tap queues one more.','<b>∞</b> keeps training that unit. <b>Sq</b> picks the squad its new units join.','A locked row says what it needs.']))+
+    sec('Your army',li(['Tap squad <b>1</b>, <b>2</b> or <b>3</b> on the left, or <b>ALL</b>. Then tap the map: the squad walks there. Tap an enemy: it attacks.','<b>Move</b>: walk there without stopping to fight. <b>Attack</b>: fight everything on the way. <b>Hold</b>: stay and shoot. <b>Retreat</b>: run to the rally flag.','<b>½ ▸</b> and <b>All ▸</b> send half or all of the squad to another squad.','Tap a squad twice to jump the view to it. <b>S</b> is your scouts.']))+
+    sec('Pause, speed, sound',li(['<b>Pause</b> is top right. The battle stays in view. It is saved and paused when you leave the app.','<b>1x</b> switches to double speed. <b>♪</b> switches the music. Sounds, on the home screen and the Pause card, switches the sound effects.','<b>★</b> opens your skills.']));
+}
+function renderManual(tab){ ui.manTab=tab||ui.manTab||'basics'; $('manTabs').innerHTML=MAN_TABS.map(q=>'<button data-m="'+q[0]+'"'+(q[0]===ui.manTab?' class="on"':'')+'>'+q[1]+'</button>').join(''); $('manBody').innerHTML=manPage(ui.manTab); $('manual').scrollTop=0; }
+function openManual(){   // over the title, or over a battle, which waits while the manual is open
+  const live=!!S&&!S.over&&!$('hud').classList.contains('hidden'), card=$('pause');
+  ui.man=live?(paused?'paused':'run'):'title'; ui.manCard=live&&!card.classList.contains('hidden'); if(live){ paused=true; card.classList.add('hidden'); }
+  renderManual(live?(ui.manTab||S.players[0].fac):ui.manTab); $('manual').classList.remove('hidden');   // opened in a battle for the first time: your own side's page
+}
+function closeManual(){ const from=ui.man; ui.man=''; $('manual').classList.add('hidden'); if(from==='run') setPaused(false); else if(from==='paused'){ if(ui.manCard) $('pause').classList.remove('hidden'); hudRefresh(); } }
+
+/* ---------- practice battle ---------- */
+// Each step: t = what the coach says, ok(S, T) = the step is done (T = S.tut: i = step, cx, cy, cz = the view when the step began, out = the id of the enemy outpost, seen = things the player has done).
+const tutHas=(S,type)=>S.blds.some(b=>b.owner===0&&!b.dead&&b.type===type), tutN=(S,type)=>S.units.filter(u=>u.owner===0&&!u.dead&&u.type===type).length,
+  tutLook=(S,T)=>Math.hypot(cam.x-T.cx,cam.y-T.cy)>=5||Math.abs(cam.z/T.cz-1)>0.2, tutOut=(S,T)=>{ const b=S.byId.get(T.out); return !b||b.dead; };
+const TUT_END=[{t:'Your units are <b>squad 1</b>. Tap <b>1</b> on the left to pick the squad.',ok:()=>ui.sel.has(1)||ui.selAll},
+  {t:'Now tap the map: the squad walks there. Tap an enemy and it attacks. An enemy outpost stands east of your base: the small map blinks there. Destroy it. More units make it quicker.',ok:tutOut,mark:1},
+  {t:'Done. That is the whole game in small: gather, build, train, attack. A real battle is won when every enemy building is gone. Every unit and number is in the Manual.',end:1}];
+const TUT={builders:[
+    {t:'Welcome. This is your Hub. Your 6 workers gather ore ◆ by themselves. First you need supply: tap <b>Build</b>, pick <b>Depot</b>, tap the map beside the Hub, then tap <b>Place</b>.',ok:S=>tutHas(S,'depot')},
+    {t:'A worker builds it. Meanwhile look around: <b>drag</b> the map with one finger, <b>pinch</b> to zoom, tap the <b>small map</b> to jump.',ok:tutLook},
+    {t:'When the Depot is finished, build a <b>Barracks</b> the same way: Build, Barracks, tap the map, Place.',ok:S=>tutHas(S,'barracks')},
+    {t:'While it is built: tap <b>Train</b> and tap <b>Worker</b>. More workers bring more ore. The top bar shows ore ◆, flux ●, supply and workers.',ok:S=>tutN(S,'worker')>START_WORKERS||S.blds.some(b=>b.owner===0&&b.q.some(i=>i.u==='worker'))},
+    {t:'When the Barracks stands: tap <b>Train</b>, then <b>Trooper</b>, two times. New units gather at the flag.',ok:S=>tutN(S,'trooper')>=2}].concat(TUT_END),
+  bloom:[
+    {t:'Welcome. This is your Heart, on its own roots. Roots that touch crystals harvest ore ◆ by themselves: Bloom has no workers. For more ore tap <b>Build</b>, pick <b>Seed</b>, tap rooted ground near a crystal without a green ring, then tap <b>Place</b>.',ok:S=>tutHas(S,'seed')},
+    {t:'It grows by itself. Meanwhile look around: <b>drag</b> the map with one finger, <b>pinch</b> to zoom, tap the <b>small map</b> to jump.',ok:tutLook},
+    {t:'Now a <b>Nursery</b>: Build, Nursery, tap rooted ground, Place. Bloom buildings grow only on your roots; Seeds spread them.',ok:S=>tutHas(S,'nursery')},
+    {t:'While it grows: tap your <b>Heart</b>. Its bar shows its level and Draining roots, your defence. Close the bar with ✕.',ok:(S,T)=>!!T.seen},
+    {t:'When the Nursery stands: tap <b>Hatch</b>, then <b>Mite</b>. One order hatches 4. New units gather at the flag.',ok:S=>tutN(S,'mite')>=4}].concat(TUT_END)};
+function tutSteps(){ return TUT[S.players[0].fac]; }
+function startPractice(){   // the classic map, no fog, no meteors, and an enemy that does nothing. An enemy Depot with one Trooper stands on the way to the enemy base, out of reach of the units that gather at the flag, as something to attack
+  clearSave(); S=newState({seed:7,map:'',diff:'easy',fac0:prefs.you,fac1:'builders',meteors:false,fog:false,ai1:false}); S.practice=1; S.players[0].ore+=150;
+  let me=null, foe=null; for(const b of S.blds){ if(b.type!==FACTIONS[S.players[b.owner].fac].core) continue; if(b.owner) foe=b; else me=b; }
+  const dx=foe.x-me.x, dy=foe.y-me.y, d=Math.hypot(dx,dy)||1, R=Math.min(23,d*0.45), tx=me.x+dx/d*R, ty=me.y+dy/d*R; let best=null, bd=1e9;   // R: far enough from the rally flag (5 tiles out) that new units do not walk off to fight the outpost by themselves
+  for(let y=2;y<S.H-3;y++) for(let x=2;x<S.W-3;x++){ const q=Math.hypot(x+1-tx,y+1-ty); if(q<bd&&canPlace(S,'depot',x,y,1)){ bd=q; best=[x,y]; } }
+  const out=addBld(S,1,'depot',best[0],best[1],true), g=addUnit(S,1,'trooper',out.x-dx/d*1.8,out.y-dy/d*1.8); g.o={t:'hold',x:g.x,y:g.y}; recalcSupply(S);
+  S.tut={i:0,out:out.id,seen:0,cx:0,cy:0,cz:0}; begin(); S.tut.cx=cam.x; S.tut.cy=cam.y; S.tut.cz=cam.z; save(); tutShow();
+}
+function tutShow(){   // the coach box: the text of the step the practice battle is at
+  const box=$('coach'); if(!S||!S.tut||S.over){ box.classList.add('hidden'); return; }
+  const st=tutSteps(), T=S.tut, s=st[Math.min(T.i,st.length-1)], key=T.i+'|'+S.players[0].fac; box.classList.remove('hidden');
+  if(ui.tutKey!==key){ ui.tutKey=key; $('coachTxt').innerHTML='<b>'+(T.i+1)+' of '+st.length+'</b> · '+s.t; $('coachSkip').classList.toggle('hidden',!!s.end); $('coachEnd').classList.toggle('hidden',!s.end); }
+}
+function tutNext(){ const T=S.tut; T.i=Math.min(T.i+1,tutSteps().length-1); T.cx=cam.x; T.cy=cam.y; T.cz=cam.z; Sfx.play('rank',0.8,0); save(); tutShow(); }
+function tutTick(){   // five times a second, from the HUD: has the player done what the step asks?
+  if(!S||!S.tut||S.over){ $('coach').classList.add('hidden'); return; }
+  const T=S.tut, st=tutSteps(), s=st[Math.min(T.i,st.length-1)]; if(ui.info){ const b=S.byId.get(ui.info); if(b&&b.owner===0&&b.type===FACTIONS[S.players[0].fac].core) T.seen=1; }
+  if(s.mark){ const b=S.byId.get(T.out); if(b&&!b.dead&&(!ui.alert||performance.now()-ui.alert.t>5000)) ui.alert={x:b.x,y:b.y,t:performance.now()}; }   // the small map blinks where the outpost stands
+  if(!s.end&&!paused&&s.ok(S,T)) tutNext(); else tutShow();
+}
+
 /* ================= UI: canvas drawing, touch input, HUD. The player is always player 0. ================= */
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d'), mini=$('mini'), mctx=mini.getContext('2d');
@@ -2905,7 +3045,7 @@ function hudRefresh(){
   if(!S) return; const p=S.players[0];
   setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); if(p.fac==='bloom'){ setTxt('wLab','Crystals'); setTxt('rWrk',p.tapped+'/'+p.touched); } else { setTxt('wLab','Workers'); setTxt('rWrk',p.nWorkers); } setTxt('clock',fmtTime(S.tick/TICK_RATE));
   $('supBox').classList.toggle('warn',p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=1);
-  renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo();
+  renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo(); tutTick();
   $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
   const pz=paused&&!S.over; $('hud').classList.toggle('paused',pz);   // paused: the battle stays in view, the HUD below the top bar is dimmed and takes no touches, and the Pause button turns into Resume
   if(ui.txt.bMenu!==pz){ ui.txt.bMenu=pz; const bm=$('bMenu'); bm.innerHTML=pz?'<span class="pl"></span>Resume':'<span class="pi"></span>Pause'; bm.classList.toggle('on',pz); bm.setAttribute('aria-label',pz?'Resume':'Pause'); }
@@ -3119,15 +3259,15 @@ function handleEvents(){
     else if(e.t==='over') showEnd();
   }
 }
-function battleName(){ return S.run?'Battle '+S.run.i+' of '+S.run.n+(S.run.boss?' (boss)':''):'Battle'+(S.battle?' '+S.battle:''); }
+function battleName(){ return S.practice?'Practice battle':S.run?'Battle '+S.run.i+' of '+S.run.n+(S.run.boss?' (boss)':''):'Battle'+(S.battle?' '+S.battle:''); }
 function vsLine(){ return FACTIONS[S.players[0].fac].name+' vs '+FACTIONS[S.players[1].fac].name; }
 function cap1(t){ return t[0].toUpperCase()+t.slice(1); }
 function begin(){
   buildTerrain(); let core=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!core||counts(b.type))){ core=b; if(b.type===FACTIONS[S.players[0].fac].core) break; }
   cam.z=26; if(core){ cam.x=core.x+(core.x<S.W/2?3:-3); cam.y=core.y; }   // start on your own core, wherever it is, with a little more of the map's middle in view
   ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
-  for(const id of ['title','pause','end','panel','place','info','alert']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden');
-  setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.newTrack((((S.seed||7)*31+(S.battle||1))>>>0)||1); Music.start();      // the title strip: which battle this is. Every battle gets its own piece of music
+  for(const id of ['title','pause','end','panel','place','info','alert','manual','coach']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden'); ui.tutKey='';
+  setTxt('ttlA',(S.practice?battleName():battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.newTrack((((S.seed||7)*31+(S.battle||1))>>>0)||1); Music.start();      // the title strip: which battle this is. Every battle gets its own piece of music
   sfxSeen=new WeakSet(); for(const f of S.fx) sfxSeen.add(f);   // what is already in the air when the battle is opened makes no sound
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
@@ -3149,7 +3289,7 @@ function readSave(){   // the saved battle, or null. Also reads a battle saved b
 }
 function resume(card){   // card = show the "Welcome back" card and wait for a tap, used when the page was reloaded
   const T=readSave(); if(!T){ clearSave(); showTitle(); return; }
-  S=T; if(!S.battle){ if(prefs.n<1){ prefs.n=1; savePrefs(); } S.battle=prefs.n; }
+  S=T; if(!S.battle&&!S.practice){ if(prefs.n<1){ prefs.n=1; savePrefs(); } S.battle=prefs.n; }   // a battle saved before battles were numbered. A practice battle has no number: it is not counted
   begin(); save(); if(card) setPaused(true,'back'); else toast(battleName()+' resumed');
 }
 function showTitle(){
@@ -3157,7 +3297,7 @@ function showTitle(){
   Music.theme(); Music.intensity(0);                                                   // the title screen has its own piece
   const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=false; $('newWarn').classList.add('hidden'); $('fullHelp').classList.add('hidden'); fullLabel();
   const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'');
-  if(T) br.textContent='Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:''))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
+  if(T) br.textContent=(T.practice?'Continue practice battle':'Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:'')))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
   ui.savedBattle=T?(T.battle||1):0;
   for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.d===prefs.diff);
   $('bStart').textContent='Start new run'; $('bStart').classList.toggle('pri',!T&&!nx);   // the main button of the screen, unless a battle or a run waits to be continued
@@ -3166,7 +3306,8 @@ function showTitle(){
   $('bFog').textContent='Fog: '+(prefs.fog!==false?'on':'off');
   $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off'); sfxButtons();
   $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss.'; $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
-  $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
+  $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building. New here? Start with the Practice battle.';
+  $('bPractice').classList.toggle('pri',!prefs.n&&!T); $('manual').classList.add('hidden');
 }
 function setPaused(v,kind){   // kind 'back' = paused because the app was left or the page was reloaded
   paused=v; $('pause').classList.toggle('hidden',!v);
@@ -3178,7 +3319,12 @@ function setPaused(v,kind){   // kind 'back' = paused because the app was left o
 }
 function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
 function showEnd(){
-  ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0];
+  ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0]; $('coach').classList.add('hidden');
+  if(S.practice){   // a practice battle counts for nothing: no record, no skill points
+    $('picks').innerHTML='<p>'+(win?'You destroyed every enemy building. A real battle works the same way, against an enemy that fights back.':'Your base is gone. Try again: the enemy in the practice battle never attacks first.')+'</p>'; $('eNew').textContent='Back to the title'; $('eNew').classList.add('pri');
+    $('endTitle').textContent=win?'Practice complete':'Practice over'; $('endTitle').className=win?'win':'lose'; $('endSub').textContent='Practice battle · '+fmtTime(S.over.tick/TICK_RATE);
+    $('endStats').innerHTML=statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed);
+    ui.place=null; ui.rally=false; for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden'); return; }
   if(win) prefs.won++; else prefs.lost++;
   let h=''; ui.picked=false; const r=prefs.run, inRun=!!S.run&&r.on;
   if(win){ prefs.pts+=2;
@@ -3201,7 +3347,7 @@ $('diffRow').addEventListener('click',e=>{   // picks the difficulty of the next
 });
 $('bStart').onclick=()=>{
   const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
-  if((sv||rn)&&!ui.confirmNew){ ui.confirmNew=true; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
+  if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
   startRun(prefs.diff);
 };
 /* ---------- full screen ---------- */
@@ -3253,6 +3399,13 @@ function closeSkills(){   // back to where the screen was opened from: the title
   if(from==='run') setPaused(false); else if(from==='paused'){ if(ui.treeCard) $('pause').classList.remove('hidden'); hudRefresh(); } else showTitle();
 }
 $('bSkills').onclick=openSkills; $('bSk').onclick=openSkills; $('pSkills').onclick=openSkills;
+$('bManual').onclick=openManual; $('pManual').onclick=openManual; $('mClose').onclick=()=>{ const t=ui.man==='title'; closeManual(); if(t) showTitle(); };
+$('manTabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(b) renderManual(b.dataset.m); });
+$('bPractice').onclick=()=>{   // a saved battle or a run is not thrown away on one tap: the same second tap as Start new run
+  const sv=hasSave(); if(sv&&ui.confirmNew!=='p'){ ui.confirmNew='p'; const w=$('newWarn'); w.textContent='This ends the saved battle. Tap Practice battle again to start it.'; w.classList.remove('hidden'); return; }
+  startPractice(); };
+$('coachSkip').onclick=()=>{ if(S&&S.tut) tutNext(); };
+$('coachEnd').onclick=()=>{ clearSave(); showTitle(); };
 $('tClose').onclick=closeSkills;
 $('treeGrid').addEventListener('click',e=>{ const b=e.target.closest('.tn'); if(!b) return; const id=b.dataset.t, n=TREE[id];
   if(prefs.tree[id]) return renderTree(n.name+' is already yours.'); if(n.need&&!prefs.tree[n.need]) return renderTree('Buy '+TREE[n.need].name+' first.'); if(prefs.pts<n.cost) return renderTree('Not enough points: '+n.name+' costs '+n.cost+'.');
@@ -3264,7 +3417,7 @@ $('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs
 document.addEventListener('pointerup',e=>{ if(prefs.music&&!document.hidden) Music.start(); if(prefs.sfx!==false&&!document.hidden&&e.isTrusted!==false) Sfx.unlock(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
-$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; $('pause').classList.add('hidden'); if(S.run&&prefs.run.on) nextBattle(true); else startRun(S.diff,true); };
+$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } if(S.practice){ $('pause').classList.add('hidden'); startPractice(); return; } prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; $('pause').classList.add('hidden'); if(S.run&&prefs.run.on) nextBattle(true); else startRun(S.diff,true); };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
