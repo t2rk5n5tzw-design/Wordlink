@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="13">
+<meta name="rts-build" content="15">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -55,6 +55,7 @@ button.on{border-color:#fff;background:#1b4458}
 .chip.all{grid-template-rows:32px}
 .chip.all .g{width:auto;padding:0 5px;font-size:11px}
 .chip.empty{opacity:.45}
+.chip.sc .g{background:#5a4a1a;border-color:#ffd24a}   /* squad S: the scouts */
 .chip em{position:absolute;left:6px;right:6px;bottom:2px;height:3px;background:rgba(0,0,0,.55);border-radius:2px}
 .chip em s{display:block;height:100%;background:#6fe08a;border-radius:2px}
 #mini{left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + 6px);width:138px;height:80px;border:1px solid var(--ln);border-radius:6px;background:#0b1114;touch-action:none}
@@ -92,6 +93,10 @@ button.on{border-color:#fff;background:#1b4458}
 .tr .st span:last-child{color:var(--tx)}
 .hm{width:44px;height:42px;font-size:11px;flex:none}
 .hm.sp{visibility:hidden}
+.tr.two .it{flex:1 1 0;line-height:1.15}   /* the last row of the Train list: the cleaner and the scout side by side */
+.tr.two .a{width:auto;flex:1;min-width:0}
+.tr.two .sh{font-size:10px;color:#aebfc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.lock .sh{display:none}
 .rep{width:36px;height:42px;font-size:18px;flex:none}
 .rep.on{background:#1c5a3a;border-color:#4cd27a;color:#b9ffd2}
 #tmid{left:calc(var(--sl) + 86px);right:calc(var(--sr) + 92px);top:calc(var(--st) + 40px);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none!important}   /* top middle, between the squad list and the order buttons: the placement hint, and under it the attack alert */
@@ -105,7 +110,7 @@ button.on{border-color:#fff;background:#1b4458}
 #pOk.dim{opacity:.45}
 #info span{color:var(--mu)}
 #info button.danger{background:#5a1f17;border-color:var(--bad);font-weight:700}
-#toast{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 54px);background:rgba(8,16,20,.94);border:1px solid var(--ln);border-radius:9px;padding:6px 12px;max-width:56%;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none!important}
+#toast{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + max(54px,var(--ih,0px) + 12px));background:rgba(8,16,20,.94);border:1px solid var(--ln);border-radius:9px;padding:6px 12px;max-width:56%;text-align:center;opacity:0;transition:opacity .15s;pointer-events:none!important}
 #toast.show{opacity:1}
 #alert{background:#5a1f17;border-color:var(--bad);padding:6px 12px;font-weight:600}
 .screen{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(5,9,11,.9);display:flex;align-items:center;justify-content:center;z-index:20;padding:8px calc(var(--sr) + 14px) 8px calc(var(--sl) + 14px);overflow-y:auto;touch-action:pan-y}
@@ -209,21 +214,34 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.3</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.5</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
       <p id="runLine"></p>
       <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
       <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
-      <div class="row seg" id="optRow"><span class="lab">Battle</span><button id="bMet">Meteors: on</button><button id="bFog">Fog: on</button></div>
+      <div class="row seg" id="optRow"><span class="lab">Battle</span><button id="bMet">Meteors: on</button><button id="bFog">Fog: on</button><button id="bSfx">Sounds: on</button></div>
       <div class="row seg" id="diffRow"><span class="lab">Difficulty</span><button data-d="easy">Easy</button><button data-d="normal">Normal</button><button data-d="hard">Hard</button></div>
       <div class="row"><button id="bStart" class="pri">Start new run</button><button id="bFull" class="hidden">Full screen</button></div>
       <p id="newWarn" class="warn hidden"></p>
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.3</h2>
+      <h2>New in version 1.5</h2>
+      <ul>
+        <li><b>Sound effects</b>: Builders sound like machines, with robot voices. Bloom sounds like small animals: chirps, croaks, buzzing, growls. Units answer when you pick or order them. Switch with Sounds, here or on the Pause card.</li>
+        <li><b>Bloom looks grown</b>: its ground is a forest floor with moss, leaves and roots, and its buildings have uneven edges.</li>
+        <li><b>Shots show who fires</b>: blue is yours, red is the enemy's, and every unit has its own shot.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.4</h2>
+      <ul>
+        <li><b>Two different sides</b>: Bloom has no walls and no turrets any more. At the Heart it grows <b>Draining roots</b>: enemies on your roots lose life, and that life heals your buildings.</li>
+        <li><b>Levels</b>: tap your Hub or Heart and raise it. Level 2 opens the Workshop or Hollow, level 3 the Tank or Behemoth and research level 2.</li>
+        <li><b>Scouts</b>: the Drone flies, the Burrower travels under the ground. No weapon, far sight, a squad of their own: S.</li>
+        <li><b>Move</b>: Builders can carry a finished building to a new spot. Tap it, then Move.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.3</h2>
       <ul>
         <li><b>Home screen</b>: You, Enemy and Difficulty only pick. Nothing starts until you press Start new run.</li>
         <li><b>Full screen</b>: a button here. On an iPhone it shows how to add the game to the Home Screen, where it runs without Safari's bars.</li>
@@ -253,11 +271,16 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>Build</b>: pick a building, tap the map, then Place. For walls and gates, tap the start, then the end.</li>
         <li><b>Rally point</b>: Build, then Rally point, then tap the map. New units gather at the flag.</li>
         <li><b>Train</b>: tap a unit. ∞ keeps training it. Sq picks the squad its new units join.</li>
-        <li>Workers gather and build on their own. Tap one of your buildings to <b>Repair</b> or <b>Remove</b> it.</li>
+        <li>Workers gather and build on their own. Tap one of your buildings to <b>Repair</b>, <b>Move</b> or <b>Remove</b> it.</li>
+        <li><b>Levels</b>: tap your Hub (Bloom: Heart) and raise it. Level 2 opens the Workshop and Rovers (Hollow and Bursters), level 3 the Tank (Behemoth) and research level 2. Each level adds 4 supply. Builders pay ore and flux, Bloom ore only.</li>
+        <li><b>Move</b> (Builders): tap a building, Move, tap the new spot, Place. A worker carries it there. It does nothing on the way and is lost if that worker dies. Walls and gates are not moved.</li>
+        <li><b>Scouts</b>: Drone (Builders, at the Hub) and Burrower (Bloom, at the Heart). No weapon, fast, far sight. They are squad S, and ALL leaves them out. The Drone flies over rock, rot and roots. The Burrower cannot be seen or hit while it moves.</li>
         <li><b>Army</b>: tap squad 1, 2 or 3 (or ALL), then tap the map to move there. Tap an enemy to attack it.</li>
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
+        <li><b>Sounds</b>: the ♪ button at the top switches the music, Sounds on this screen or on the Pause card switches the sound effects.</li>
         <li><b>Pause</b> is top right. The battle stays in view: drag or pinch to look around. The battle is saved and paused when you leave the app.</li>
-        <li><b>Bloom</b>: no workers. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
+        <li><b>Bloom</b>: no workers, walls or turrets. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
+        <li><b>Draining roots</b> (Bloom): tap the Heart to grow them, once per battle. Every enemy ground unit on your roots then loses 1.5 HP a second, and that life heals your buildings.</li>
         <li><b>Meteors</b>: a red ring warns 3 seconds ahead. The hit hurts everything in the ring and rots the ground: no building there, and anything on or next to rot loses HP. Starting bases are never targeted.</li>
         <li><b>Cleaning up</b>: train a Scrubber (Bloom: a Grazer). It clears rot within 12 tiles of your buildings, one tile every 1.2 s, tiles that touch a building first. Its ∞ keeps one on duty while there is rot.</li>
         <li><b>Fog</b>: you see only near your units and buildings. Dim ground is shown as you last saw it.</li>
@@ -274,7 +297,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="pause" class="screen hidden">
   <div class="card">
     <div class="ph"><h1 id="pTitle">Paused</h1><p id="pSub"></p></div>
-    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pHelp">Controls</button></div>
+    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pSfx">Sounds: on</button><button id="pHelp">Controls</button></div>
     <div id="pCtl" class="hidden">
       <ul>
         <li>While paused: drag or pinch the map, or tap the small map, to look around. Orders wait until you resume.</li>
@@ -282,6 +305,7 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>Attack</b>: tap it, then the map. Units fight what they meet.</li>
         <li><b>Hold</b>: stay put and shoot. <b>Retreat</b>: run to the rally flag.</li>
         <li><b>½ ▸</b> and <b>All ▸</b> send half or all of a squad to another squad.</li>
+        <li><b>S</b> is the squad of your scouts. ALL leaves them out, and they never fight.</li>
         <li>Your units pass your gates. Enemies must break walls and gates.</li>
         <li>Tap a squad twice to jump the view to it. Tap a turret to see its range.</li>
         <li><b>Repair</b> costs ore and takes one worker. <b>Remove</b> gives half the price back.</li>
@@ -315,7 +339,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.3', BUILD=13;
+const VERSION='1.5', BUILD=15;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -343,16 +367,36 @@ const METEOR_FIRST=90, METEOR_GAP=[45,75], METEOR_WARN=3, METEOR_R=2.6, METEOR_U
 // SIGHT_UNIT and SIGHT_BLD are the usual radii and SIGHT lists the exceptions: the Tank must see farther than it shoots, the Rover is the scout,
 // a Turret or Thorn sees its whole range, the Hub and the Heart see far, a Seed and the walls see little. A building that is not finished sees SIGHT_SITE: its own ground.
 // The player looks around every FOG_EVERY ticks (5 times a second).
-const SIGHT_UNIT=8, SIGHT_BLD=7, SIGHT_SITE=2, FOG_EVERY=4, SIGHT={tank:10,rover:9,hub:11,heart:11,turret:9,thorn:8.5,seed:6,wall:4,gate:4,bramble:4};
+const SIGHT_UNIT=8, SIGHT_BLD=7, SIGHT_SITE=2, FOG_EVERY=4, SIGHT={tank:10,rover:9,hub:11,heart:11,turret:9,thorn:8.5,seed:6,wall:4,gate:4,bramble:4,drone:13,burrower:12};
+const SIGHT_BUR=3;   // what a Burrower sees while it is under the ground
+
+// The two sides differ on purpose. Builders: walls, gates, turrets, repairs, and buildings a worker can carry to a new spot. Bloom: no walls and no turrets;
+// its defence is the ground itself, once Draining roots is grown at the Heart: an enemy ground unit on Bloom roots loses ROOT_DRAIN HP a second,
+// and that life mends the Bloom buildings that are hurt (the worst hurt first), ROOT_HEAL HP for every HP drained.
+const ROOT_UP={name:'Draining roots',cost:[200,0],time:30,text:'Enemy ground units on your roots lose 1.5 HP a second. That life heals your buildings.'}, ROOT_DRAIN=1.5, ROOT_HEAL=1;
+// 1.5, not 2: with the AI on both sides of a Bloom against Bloom battle, 7 of 20 battles had no winner after 30 minutes at 2 HP a second, 3 of 20 at 1.5 (1 of 20 without the upgrade).
+// Core levels. The Hub (Builders) and the Heart (Bloom) start at level 1 and can be raised twice in a battle. TIERS[faction][n] = the step to level n: its price, its time,
+// and the supply it adds to that building. A building or unit with tier:n can only be made once one of your cores has reached level n; research level 2 needs level 3.
+// Level 2 opens the second production building (Workshop, Hollow) and what it makes (Rover, Burster). Level 3 opens the heaviest unit (Tank, Behemoth) and research level 2.
+// The Lab and the Catalyst stay at level 1: measured with the AI on both sides, a Bloom side held to Mites until level 2 lost 35 of 40 battles against Builders.
+// The level a side has reached stays with it when the core that earned it is lost.
+// The two sides pay the same total, in different coin: Builders in ore and flux, Bloom in ore alone, like Draining roots. Bloom has ore to spare and needs every drop of flux for its units,
+// and it cannot move a building that stands wrong. Measured on random maps (200 battles, AI on both sides): with Bloom paying 50 and 100 flux for its levels it won 39%.
+const TIERS={builders:[null,null,{cost:[150,100],time:40,sup:4},{cost:[250,200],time:60,sup:4}],
+             bloom:   [null,null,{cost:[250,0],  time:40,sup:4},{cost:[400,0],  time:60,sup:4}]}, TIER_MAX=3;
+// Builders can move a finished building: a worker walks to it, packs it (MOVE_PACK s), carries it at MOVE_SPEED of its speed, and sets it up at the new spot (MOVE_SETUP s).
+// The price is MOVE_COST of the building's price, in ore, at least MOVE_MIN. If the worker dies on the way the building is lost. Walls and gates are not moved: they are cheap to build again.
+const MOVE_COST=0.25, MOVE_MIN=10, MOVE_PACK=3, MOVE_SETUP=5, MOVE_SPEED=0.6;
+const SCOUT_SQUAD=4;   // scouts always join this squad, which holds nothing else
 
 // core/supply/gas/t1/t2/tech/turret/basic = the building or unit that plays that role; the enemy AI is written against roles.
 const FACTIONS={
   builders:{name:'Builders',core:'hub',supply:'depot',gas:'refinery',t1:'barracks',t2:'workshop',tech:'lab',turret:'turret',basic:'trooper',trainTab:'Train',
-    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank','scrubber'],army:['trooper','lancer','rover','tank'],
-    cleaner:'scrubber',tag:'Workers gather and build. Strong walls. Repair what breaks.'},
-  bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:'thorn',basic:'mite',trainTab:'Hatch',
-    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst','thorn','bramble'],units:['mite','spitter','burster','behemoth','grazer'],army:['mite','spitter','burster','behemoth'],
-    cleaner:'grazer',tag:'No workers. Roots harvest crystals. Units hatch in batches.'}
+    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank','scrubber','drone'],army:['trooper','lancer','rover','tank'],
+    cleaner:'scrubber',scout:'drone',tag:'Workers gather and build. Walls and turrets. Repair what breaks, move what stands wrong.'},
+  bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:null,basic:'mite',trainTab:'Hatch',
+    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst'],units:['mite','spitter','burster','behemoth','grazer','burrower'],army:['mite','spitter','burster','behemoth'],
+    cleaner:'grazer',scout:'burrower',tag:'No workers, walls or turrets. Roots harvest crystals and can drain enemies. Units hatch in batches.'}
 };
 
 // cost = [ore, flux] for one order (a whole batch for Bloom); sup = supply per unit; time in seconds; speed in tiles per second; range in tiles; cd = seconds between hits
@@ -366,17 +410,21 @@ const UNITS={
     beats:['rover','tank','behemoth'],loses:['trooper','mite','spitter']},
   rover:  {fac:'builders',name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:130,arm:'heavy',armor:1,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7,vs:'light units',
     beats:['trooper','mite','burster'],loses:['lancer','tank','spitter','behemoth']},
-  tank:   {fac:'builders',name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',
+  tank:   {fac:'builders',name:'Tank',   glyph:'K',cost:[150,100],sup:3,time:32,hp:220,arm:'heavy',armor:1,speed:1.9,r:0.46,from:'workshop',tier:3,req:'lab',dmg:24,bonus:{heavy:16},range:6.5,cd:2.2,splash:0.9,vs:'vehicles, buildings',
     beats:['trooper','rover','mite','burster'],loses:['lancer','behemoth']},
-  scrubber:{fac:'builders',name:'Scrubber',glyph:'C',cost:[60,0],sup:1,time:14,hp:70,arm:'medium',armor:0,speed:2.8,r:0.30,from:'hub',clean:true,note:'Clears meteor rot near your buildings.'},
-  grazer:  {fac:'bloom',name:'Grazer',glyph:'G',cost:[60,0],sup:1,time:14,hp:60,arm:'light',armor:0,speed:3.0,r:0.28,from:'heart',clean:true,regen:true,note:'Eats meteor rot near your buildings.'},
+  // Scouts: no weapon, fast, far sight, always in squad S. The Drone flies: nothing on the ground stops it, rot and draining roots do not touch it, and units that fight hand to hand cannot reach it.
+  // The Burrower is under the ground while it moves: nobody sees it or can hit it, and it sees little itself. It comes up where it stops.
+  drone:   {fac:'builders',name:'Drone',glyph:'D',cost:[50,0],sup:1,time:12,hp:40,arm:'light',armor:0,speed:5.2,r:0.26,from:'hub',scout:true,fly:true,note:'Flies over everything. Sees far. Squad S.',short:'Flies, sees far'},
+  burrower:{fac:'bloom',name:'Burrower',glyph:'B',cost:[50,0],sup:1,time:12,hp:45,arm:'light',armor:0,speed:4.2,r:0.26,from:'heart',scout:true,burrow:true,regen:true,note:'Unseen and safe while it moves. Squad S.',short:'Digs, sees far'},
+  scrubber:{fac:'builders',name:'Scrubber',glyph:'C',cost:[60,0],sup:1,time:14,hp:70,arm:'medium',armor:0,speed:2.8,r:0.30,from:'hub',clean:true,note:'Clears meteor rot near your buildings.',short:'Clears meteor rot'},
+  grazer:  {fac:'bloom',name:'Grazer',glyph:'G',cost:[60,0],sup:1,time:14,hp:60,arm:'light',armor:0,speed:3.0,r:0.28,from:'heart',clean:true,regen:true,note:'Eats meteor rot near your buildings.',short:'Eats meteor rot'},
   mite:    {fac:'bloom',name:'Mite',    glyph:'M',cost:[100,0],  batch:4,sup:0.5,time:22,hp:26, arm:'light',armor:0,speed:3.4,r:0.22,from:'nursery',dmg:4,bonus:{},range:0.55,cd:0.8,regen:true,
     beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
   spitter: {fac:'bloom',name:'Spitter', glyph:'S',cost:[100,40], batch:2,sup:1,  time:26,hp:60, arm:'medium',armor:0,speed:2.6,r:0.30,from:'nursery',req:'catalyst',dmg:8,bonus:{heavy:10},range:4.5,cd:1.2,regen:true,vs:'vehicles, buildings',
     beats:['lancer','rover','behemoth'],loses:['trooper','mite']},
   burster: {fac:'bloom',name:'Burster', glyph:'B',cost:[70,30],  batch:2,sup:1,  time:20,hp:35, arm:'light',armor:0,speed:3.6,r:0.26,from:'hollow',dmg:12,bonus:{light:22},range:0.6,cd:0.5,splash:0.9,splashK:1,burst:true,regen:true,vs:'light units',
     beats:['trooper','mite'],loses:['rover','tank','behemoth']},
-  behemoth:{fac:'bloom',name:'Behemoth',glyph:'H',cost:[275,125],batch:1,sup:5,  time:44,hp:640,arm:'heavy',armor:2,speed:1.8,r:0.60,from:'hollow',req:'catalyst',dmg:28,bonus:{heavy:12},range:0.7,cd:1.4,splash:0.8,regen:true,vs:'vehicles, buildings',
+  behemoth:{fac:'bloom',name:'Behemoth',glyph:'H',cost:[275,125],batch:1,sup:5,  time:44,hp:640,arm:'heavy',armor:2,speed:1.8,r:0.60,from:'hollow',tier:3,req:'catalyst',dmg:28,bonus:{heavy:12},range:0.7,cd:1.4,splash:0.8,regen:true,vs:'vehicles, buildings',
     beats:['trooper','rover','tank','mite','burster'],loses:['lancer','spitter']}
 };
 // root = radius of the roots this building spreads; feed = crystals it can harvest; grow = builds itself (no worker); needRoot = only on its owner's roots
@@ -386,7 +434,7 @@ const BUILDINGS={
   depot:   {fac:'builders',name:'Depot',      abbr:'DEP',cost:[100,0], time:18,hp:400, w:2,h:2,supply:8,tag:'+8 supply'},
   refinery:{fac:'builders',name:'Refinery',   abbr:'REF',cost:[75,0],  time:18,hp:500, w:2,h:2,onVent:true,tag:'flux, on a vent'},
   barracks:{fac:'builders',name:'Barracks',   abbr:'BAR',cost:[150,0], time:28,hp:700, w:3,h:2,req:'depot'},
-  workshop:{fac:'builders',name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks'},
+  workshop:{fac:'builders',name:'Workshop',   abbr:'WKS',cost:[200,75],time:34,hp:800, w:3,h:3,req:'barracks',tier:2},
   lab:     {fac:'builders',name:'Lab',        abbr:'LAB',cost:[100,50],time:26,hp:500, w:2,h:2,req:'barracks',tag:'research, Lancers, Tanks'},
   turret:  {fac:'builders',name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
   wall:    {fac:'builders',name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true,tag:'each'},
@@ -396,10 +444,11 @@ const BUILDINGS={
   canopy:  {fac:'bloom',name:'Canopy',  abbr:'CAN',cost:[100,0], time:18,hp:380, w:2,h:2,supply:8,grow:true,needRoot:true,tag:'+8 supply'},
   siphon:  {fac:'bloom',name:'Siphon',  abbr:'SIP',cost:[150,0], time:18,hp:450, w:2,h:2,onVent:true,siphon:true,grow:true,needRoot:true,tag:'flux, on a vent'},
   nursery: {fac:'bloom',name:'Nursery', abbr:'NUR',cost:[150,0], time:28,hp:650, w:3,h:2,grow:true,needRoot:true},
-  hollow:  {fac:'bloom',name:'Hollow',  abbr:'HOL',cost:[200,75],time:34,hp:750, w:3,h:3,req:'nursery',grow:true,needRoot:true},
+  hollow:  {fac:'bloom',name:'Hollow',  abbr:'HOL',cost:[200,75],time:34,hp:750, w:3,h:3,req:'nursery',tier:2,grow:true,needRoot:true},
   catalyst:{fac:'bloom',name:'Catalyst',abbr:'CAT',cost:[100,50],time:26,hp:450, w:2,h:2,req:'nursery',grow:true,needRoot:true,tag:'research, Spitters'},
-  thorn:   {fac:'bloom',name:'Thorn',   abbr:'',   cost:[100,0], time:20,hp:280, w:1,h:1,req:'nursery',dmg:12,bonus:{},range:6.5,cd:0.9,grow:true,needRoot:true},
-  bramble: {fac:'bloom',name:'Bramble', abbr:'',   cost:[15,0],  time:6, hp:260, w:1,h:1,wall:true,gate:true,grow:true,needRoot:true,tag:'each, you pass'}
+  // Thorn and Bramble can no longer be grown (gone): Bloom has no turrets and no walls since version 1.4. They stay here so that a battle saved before then still loads and plays.
+  thorn:   {fac:'bloom',name:'Thorn',   abbr:'',   cost:[100,0], time:20,hp:280, w:1,h:1,req:'nursery',dmg:12,bonus:{},range:6.5,cd:0.9,grow:true,needRoot:true,gone:true},
+  bramble: {fac:'bloom',name:'Bramble', abbr:'',   cost:[15,0],  time:6, hp:260, w:1,h:1,wall:true,gate:true,grow:true,needRoot:true,gone:true,tag:'each, you pass'}
 };
 
 // Enemy AI settings. income = multiplier on everything it gathers. waves = army supply needed to launch attack 1, 2, 3...
@@ -407,13 +456,17 @@ const BUILDINGS={
 // firstAt = earliest time (s) of the first attack, firstBy = latest. bo = build order in Builders terms: build up to n of a type once the clock passes `at` seconds.
 // adapt = how strongly the AI builds what beats the enemy army it sees (0 = a fixed mix). techMax = research levels it buys, from techAt seconds on.
 // A second 'hub' in the list is an expansion at one of the side's other ore fields.
+// tierAt = the clock (s) from which it raises its core to level 2 and to level 3, as soon as it can pay. rootsAt = from when a Bloom AI grows Draining roots.
+// A Bloom AI goes to level 3 at AI_BLOOM_L3 of that clock: without Behemoths its army of the middle minutes loses on open ground, and ore, all that the level costs it, is what it has to spare.
+// Measured on random maps, 200 battles of Bloom against Builders with the AI on both sides: at the full clock Bloom won 42%, at 0.75 53%, at 0.65 65%.
 // A Bloom AI reads the same list through the roles above (barracks = Nursery ...) and plants Seeds instead of training workers: workers / 2 = crystals it wants.
+const AI_BLOOM_L3=0.75;
 const AI_LEVELS={
-  easy:{income:0.75,adapt:0.5,techMax:0,techAt:0,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
+  easy:{tierAt:[200,520],rootsAt:260,income:0.75,adapt:0.5,techMax:0,techAt:0,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:12},{type:'barracks',n:1,at:45},{type:'refinery',n:1,at:130},{type:'lab',n:1,at:210},{type:'barracks',n:2,at:270},{type:'workshop',n:1,at:340}]},
-  normal:{income:1.0,adapt:0.8,techMax:1,techAt:300,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
+  normal:{tierAt:[140,360],rootsAt:150,income:1.0,adapt:0.8,techMax:1,techAt:300,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:8},{type:'barracks',n:1,at:30},{type:'refinery',n:1,at:75},{type:'barracks',n:2,at:135},{type:'lab',n:1,at:155},{type:'workshop',n:1,at:205},{type:'barracks',n:3,at:330},{type:'hub',n:2,at:390},{type:'workshop',n:2,at:410}]},
-  hard:{income:1.35,adapt:1.5,techMax:2,techAt:240,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
+  hard:{tierAt:[105,270],rootsAt:100,income:1.35,adapt:1.5,techMax:2,techAt:240,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'hub',n:2,at:290},{type:'workshop',n:2,at:320}]}
 };
 
@@ -748,7 +801,7 @@ function genTiles(seed){
 function mkPlayer(id,fac){ const home={}; for(const t of FACTIONS[fac].army) home[t]=1;   // home = the squad a new unit of that type joins
   return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0},tech:{},   // m = modifiers from run upgrades, skills and research (def = share of damage your units take; rng = tiles of extra range; regen = share of full HP mended per second); tech = research levels
    
-    squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0}],home:home,
+    squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0},{id:SCOUT_SQUAD,ord:'idle',n:0}],home:home,tier:1,ups:{},   // squad 4 holds the scouts; tier = the highest core level reached; ups = one-off upgrades bought this battle (roots)
     stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
 function newState(opt){
   opt=opt||{}; const seed=(opt.seed==null?7:opt.seed)>>>0, M=opt.map==='random'?genMap(seed):null;   // map:'random' = a new map made from the seed (mapgen.js); without it, the classic map
@@ -758,6 +811,7 @@ function newState(opt){
   S.root=new Uint8Array(S.W*S.H); S.rot=new Uint8Array(S.W*S.H); initCaches(S);
   if(opt.meteors) S.met={next:Math.round((METEOR_FIRST+rnd(S)*20)*TICK_RATE),w:null};      // w = the warned strike {x,y,t}
   if(opt.mods0){ const p=S.players[0]; Object.assign(p.m,opt.mods0); p.inc=p.m.inc; p.ore+=p.m.ore; }
+  if(opt.tier) for(const p of S.players) p.tier=opt.tier;                                   // tests of older rules start with every level open
   for(let pid=0;pid<2;pid++) for(const st of S.map.sites[pid]){
     for(const o of siteOre(st)) addRes(S,'ore',o[0],o[1]);
     addRes(S,'vent',st.vent[0],st.vent[1]);
@@ -778,7 +832,7 @@ function initCaches(S){
   for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._mx=[S.map.sites[0][0].fx,S.map.sites[1][0].fx]; S._my=[S.map.sites[0][0].fy,S.map.sites[1][0].fy];   // a side whose base is mirrored left-right (_mx) or top-bottom (_my) scans in mirror order, so equal choices are settled the same way on both sides
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
-  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; S._clean=[[],[]]; markRot(S);
+  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; S._clean=[[],[]]; S._mvAny=S.blds.some(b=>b.mv&&!b.dead); markRot(S);
   const mv=S.mapVer;
   for(const e of S.res){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.blds){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
@@ -795,6 +849,8 @@ function loadState(str){
   for(const p of S.players){ if(p.m.rng===undefined) p.m.rng=0; if(p.m.regen===undefined) p.m.regen=0; }                 // a battle saved before skills could add range or self-repair
   for(const u of S.units){ if(u.xp===undefined) u.xp=0; if(u.rank===undefined) u.rank=0; if(u.mhp===undefined) u.mhp=fullHp(S,u); }   // a battle saved before units had ranks
   if(!S.map) S.map=classicMap();   // a battle saved before there were random maps
+  for(const p of S.players){ if(p.tier===undefined) p.tier=TIER_MAX; if(!p.ups) p.ups={}; if(p.squads.length<SCOUT_SQUAD) p.squads.push({id:SCOUT_SQUAD,ord:'idle',n:0}); }   // a battle saved before core levels: everything stays open in it
+  for(const b of S.blds){ if(b.lvl===undefined){ b.lvl=1; b.up=null; b.mv=null; b.air=0; } } for(const u of S.units) if(u.bur===undefined) u.bur=0;
   S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); S.rot=S.rot?Uint8Array.from(S.rot):new Uint8Array(S.W*S.H); initCaches(S); fogLoad(S); return S;
 }
 
@@ -809,12 +865,12 @@ function setOcc(S,e,val){
 function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0,tap:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
 function ventAt(S,tx,ty){ for(const r of S.res) if(r.type==='vent'&&r.tx===tx&&r.ty===ty) return r; return null; }
 function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
-  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,rs:null,fx:1,fy:0};   // rs = research in progress {id,t,T,c}
+  const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,rs:null,fx:1,fy:0,lvl:1,up:null,mv:null,air:0};   // rs = research in progress {id,t,T,c}; lvl = core level; up = upgrade in progress {k:'tier'|'roots',t,T,c}; mv = a move ordered {st,tx,ty,w,t,c}; air = 1 while a worker carries it
   if(d.onVent){ const v=ventAt(S,tx,ty); e.vent=v.id; v.ref=e.id; }
   S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
   const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp*S.players[pid].m.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
-    job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0,mhp:d.hp*S.players[pid].m.hp,xp:0,rank:0,ctile:-1,ct:0,cbad:[],cat:0};   // mhp = this unit's full HP (skills and ranks raise it); xp = supply it has killed; rank = 0 to 3
+    job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0,mhp:d.hp*S.players[pid].m.hp,xp:0,rank:0,ctile:-1,ct:0,cbad:[],cat:0,bur:0};   // mhp = this unit's full HP (skills and ranks raise it); xp = supply it has killed; rank = 0 to 3
   S.units.push(e); S.byId.set(e.id,e); if(!d.worker&&!d.clean) joinSquad(S,e); return e; }   // ctile = the rotten tile a cleaner works on (-1 none), ct = seconds spent on it, cat = 1 once it stands as near as it can get, cbad = tiles it could not get near (forgotten every 5 minutes)
 function rectDist(e,x,y){ const dx=Math.max(e.tx-x,0,x-(e.tx+e.w)), dy=Math.max(e.ty-y,0,y-(e.ty+e.h)); return Math.hypot(dx,dy); }
 function entDist(x,y,e){ return e.k==='u'?Math.max(0,Math.hypot(e.x-x,e.y-y)-e.r):rectDist(e,x,y); }
@@ -873,6 +929,15 @@ function bloomSecond(S){   // once a second: Bloom buildings regrow on roots and
     else if(b.built&&b.hp<d.hp&&S.tick-b.hit>160) b.hp=Math.min(d.hp,b.hp+d.hp*REGROW); }
   for(const p of S.players) if(p.fac==='bloom') bloomEco(S,p);
 }
+function drainSecond(S){   // once a second, for a Bloom side that has grown Draining roots: every enemy ground unit on its roots loses ROOT_DRAIN HP, and that life mends its hurt buildings, the worst hurt first
+  for(const p of S.players){ if(!p.ups.roots) continue; const own=p.id+1, W=S.W; let pool=0;
+    for(const u of S.units.slice()){ if(u.dead||u.owner===p.id||u.bur||UNITS[u.type].fly) continue; if(S.root[Math.floor(u.y)*W+Math.floor(u.x)]!==own) continue;
+      const a=Math.min(u.hp,ROOT_DRAIN); u.hp-=a; u.hit=S.tick; pool+=a; if(S.fx.length<280) S.fx.push({k:'d',x1:u.x,y1:u.y,x2:u.r,y2:0,t:0.7,o:u.owner,b:0}); if(u.hp<=0) kill(S,u,p.id); }
+    if(pool<=0) continue; p.stats.drained=(p.stats.drained||0)+pool; pool*=ROOT_HEAL;
+    const hurt=[]; for(const b of S.blds){ if(b.owner!==p.id||b.dead||!b.built||b.off) continue; const d=BUILDINGS[b.type]; if(b.hp<d.hp) hurt.push(b); }
+    hurt.sort((a,b)=>(a.hp/BUILDINGS[a.type].hp-b.hp/BUILDINGS[b.type].hp)||(a.id-b.id));
+    for(const b of hurt){ if(pool<=0) break; const d=BUILDINGS[b.type], a=Math.min(pool,d.hp-b.hp); b.hp+=a; pool-=a; if(a>=0.5&&S.fx.length<290) S.fx.push({k:'h',x1:b.x,y1:b.y,x2:Math.max(b.w,b.h)*0.5,y2:0,t:0.7,o:b.owner,b:0}); } }
+}
 function mendSecond(S){   // once a second: a unit that has not been hit for 5 s mends. Bloom units on their own roots mend UNIT_REGEN of their full HP; the Self-repair skill (m.regen) works anywhere. A unit with both gets the larger share, not the sum
   for(const u of S.units){ if(u.dead||u.hp>=u.mhp||S.tick-u.hit<=100) continue; let k=S.players[u.owner].m.regen||0;
     if(k<UNIT_REGEN&&UNITS[u.type].regen&&S.root[Math.floor(u.y)*S.W+Math.floor(u.x)]===u.owner+1) k=UNIT_REGEN;
@@ -909,18 +974,18 @@ function tickMeteor(S){
 }
 function rotSecond(S){   // once a second: rot hurts whatever stands on or next to it; idle fighters step off it
   if(!S._rotAny) return; const W=S.W, n=S._rotN;
-  for(const u of S.units.slice()){ if(u.dead||UNITS[u.type].clean) continue; const i=Math.floor(u.y)*W+Math.floor(u.x); if(!n[i]) continue;   // rot does not hurt a cleaner
+  for(const u of S.units.slice()){ if(u.dead||u.bur||UNITS[u.type].clean||UNITS[u.type].fly) continue; const i=Math.floor(u.y)*W+Math.floor(u.x); if(!n[i]) continue;   // rot does not hurt a cleaner, a Drone above it or a Burrower under it
     u.hp-=ROT_UNIT; u.hit=S.tick; if(u.hp<=0){ kill(S,u,-1); continue; }
     if(!u.job&&u.o.t==='idle'){ let best=-1,bd=1e9; const cx=Math.floor(u.x), cy=Math.floor(u.y);
       for(let yy=cy-6;yy<=cy+6;yy++) for(let xx=cx-6;xx<=cx+6;xx++){ if(xx<0||yy<0||xx>=W||yy>=S.H) continue; const j=yy*W+xx; if(n[j]||S.blk[u.owner][j]) continue; const d=(xx-cx)*(xx-cx)+(yy-cy)*(yy-cy); if(d<bd){ bd=d; best=j; } }
       if(best>=0){ const gx=best%W+0.5, gy=Math.floor(best/W)+0.5; u.o={t:'move',x:gx,y:gy,gx:gx,gy:gy}; u.stk=0; } } }   // a short walk to clean ground, then it stands there
-  for(const b of S.blds.slice()){ if(b.dead) continue; let near=false; for(let y=b.ty-1;y<=b.ty+b.h&&!near;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){ if(x<0||y<0||x>=W||y>=S.H) continue; if(S.rot[y*W+x]){ near=true; break; } }
+  for(const b of S.blds.slice()){ if(b.dead||b.air) continue; let near=false; for(let y=b.ty-1;y<=b.ty+b.h&&!near;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){ if(x<0||y<0||x>=W||y>=S.H) continue; if(S.rot[y*W+x]){ near=true; break; } }
     if(near){ b.hp-=ROT_BLD; b.hit=S.tick; if(b.hp<=0) kill(S,b,-1); } }
 }
 
 /* ---------- cleaners: the Scrubber (Builders) and the Grazer (Bloom) clear meteor rot near their owner's buildings, on their own ---------- */
 function cleanTiles(S,pid){   // the rotten tiles within CLEAN_RANGE of one of this player's buildings: {i, x, y, near = distance to the nearest of them}
-  const out=[], W=S.W, bs=[]; if(!S._rotAny) return out; for(const b of S.blds) if(b.owner===pid&&!b.dead) bs.push(b);
+  const out=[], W=S.W, bs=[]; if(!S._rotAny) return out; for(const b of S.blds) if(b.owner===pid&&!b.dead&&!b.air) bs.push(b);
   for(let i=0;i<S.rot.length;i++){ if(!S.rot[i]) continue; const x=i%W+0.5, y=Math.floor(i/W)+0.5; let nd=1e9; for(const b of bs){ const d=rectDist(b,x,y); if(d<nd) nd=d; } if(nd<=CLEAN_RANGE) out.push({i:i,x:x,y:y,near:nd}); }
   return out;
 }
@@ -1050,30 +1115,31 @@ function buildGrid(S){ const g=S._grid, gc=S._gc; for(let i=0;i<g.length;i++) g[
 function forNear(S,x,y,R,fn){ const gc=S._gc, gr=S._gr; const x0=Math.max(0,(x-R)>>1), x1=Math.min(gc-1,(x+R)>>1), y0=Math.max(0,(y-R)>>1), y1=Math.min(gr-1,(y+R)>>1);
   for(let cy=y0;cy<=y1;cy++) for(let cx=x0;cx<=x1;cx++){ const b=S._grid[cy*gc+cx]; for(let i=0;i<b.length;i++) fn(b[i]); } }
 function separate(S){   // fighters push each other apart; workers pass through everyone
-  for(const u of S.units){ if(u.dead||u.job) continue;
-    forNear(S,u.x,u.y,1.4,v=>{ if(v.id<=u.id||v.dead||v.job) return; let dx=v.x-u.x, dy=v.y-u.y, d=Math.hypot(dx,dy); const min=u.r+v.r; if(d>=min) return;
+  for(const u of S.units){ if(u.dead||u.job||u.bur||UNITS[u.type].fly) continue;   // a Drone in the air and a Burrower under the ground push nobody
+    forNear(S,u.x,u.y,1.4,v=>{ if(v.id<=u.id||v.dead||v.job||v.bur||UNITS[v.type].fly) return; let dx=v.x-u.x, dy=v.y-u.y, d=Math.hypot(dx,dy); const min=u.r+v.r; if(d>=min) return;
       if(d<1e-4){ const a=((u.id*7+v.id*13)%628)/100; dx=Math.cos(a); dy=Math.sin(a); d=1; }
       const push=Math.min(0.12,(min-d)*0.5), nx=dx/d, ny=dy/d; moveTo(S,u,u.x-nx*push,u.y-ny*push); moveTo(S,v,v.x+nx*push,v.y+ny*push); }); }
 }
 
 /* ---------- combat ---------- */
 function dmgVs(d,t){ const arm=t.k==='b'?'heavy':UNITS[t.type].arm, armor=t.k==='b'?BLD_ARMOR:UNITS[t.type].armor; return Math.max(1,d.dmg+(d.bonus[arm]||0)-armor); }
-function acquire(S,owner,x,y,R){   // nearest enemy unit in range, else nearest enemy building in range. Walls are never picked: they are only attacked when they block the way
-  let best=null,bd=1e9;
-  forNear(S,x,y,R+0.8,v=>{ if(v.owner===owner||v.dead) return; const d=Math.hypot(v.x-x,v.y-y)-v.r; if(d<=R&&d<bd){ bd=d; best=v; } });
+function acquire(S,owner,x,y,R,melee){   // nearest enemy unit in range, else nearest enemy building in range. Walls are never picked: they are only attacked when they block the way
+  let best=null,bd=1e9;   // a Burrower under the ground is no target for anyone, a flying Drone none for a unit that fights hand to hand (melee), a building in a worker's arms none either
+  forNear(S,x,y,R+0.8,v=>{ if(v.owner===owner||v.dead||v.bur||(melee&&UNITS[v.type].fly)) return; const d=Math.hypot(v.x-x,v.y-y)-v.r; if(d<=R&&d<bd){ bd=d; best=v; } });
   if(best) return best;
-  for(const b of S.blds){ if(b.owner===owner||b.dead||BUILDINGS[b.type].wall) continue; const d=rectDist(b,x,y); if(d<=R&&d<bd){ bd=d; best=b; } }
+  for(const b of S.blds){ if(b.owner===owner||b.dead||b.air||BUILDINGS[b.type].wall) continue; const d=rectDist(b,x,y); if(d<=R&&d<bd){ bd=d; best=b; } }
   return best;
 }
 function rangeOf(S,pid,d){ return d.range>=1.5?d.range+(S.players[pid].m.rng||0):d.range; }   // how far player pid's unit or turret of kind d shoots: the Long barrels skill (m.rng) adds to ranged weapons, melee stays melee
+const SHOT_T={tank:0.2,spitter:0.2,thorn:0.16,burster:0.22,behemoth:0.2};   // seconds a shot is drawn (0.12 where none is given): a shell, a glob, a burst and a slam take longer to see than a bolt
 function fire(S,src,d,t){
-  S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:0.12,o:src.owner,b:d.splash||0}); if(S.fx.length>300) S.fx.splice(0,100);
+  const T=SHOT_T[src.type]||0.12; S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:T,T:T,o:src.owner,b:d.splash||0,u:src.type}); if(S.fx.length>300) S.fx.splice(0,100);   // u = who fired: the drawing and the sound differ by shooter. T = how long the shot is shown
   const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1, km=S.players[src.owner].m.dmg*(src.rank?1+RANK_DMG*src.rank:1); src.fx=dx/l; src.fy=dy/l;   // a unit with a rank hits harder
-  if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k)*km,src.owner,src); }); }
+  if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.bur||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k)*km,src.owner,src); }); }
   damage(S,t,dmgVs(d,t)*km,src.owner,src);
 }
 function damage(S,e,amt,by,src){   // src = the unit or turret that dealt it, if any: a unit earns xp for the kill
-  if(e.dead) return; if(e.k==='u') amt*=S.players[e.owner].m.def; e.hp-=amt; e.hit=S.tick;
+  if(e.dead||e.bur||e.air) return; if(e.k==='u') amt*=S.players[e.owner].m.def; e.hp-=amt; e.hit=S.tick;   // nothing hurts a Burrower under the ground or a building that is being carried
   if((e.k==='b'||e.job)&&S.tick-S._atk[e.owner]>160){ S._atk[e.owner]=S.tick; S.events.push({t:'attack',pid:e.owner,x:e.x,y:e.y}); }
   if(e.hp<=0) kill(S,e,by,src);
 }
@@ -1090,8 +1156,9 @@ function kill(S,e,by,src){   // by = the player who did it; -1 = nobody (a Burst
   if(e.dead) return; e.dead=true; S._sweep=true; const p=S.players[e.owner], kp=by>=0?S.players[by]:null;
   if(src&&src.k==='u') gainXp(S,src,e);
   S.fx.push({k:'x',x1:e.x,y1:e.y,x2:e.k==='b'?Math.max(e.w,e.h)*0.7:0.5,y2:0,t:0.4,o:e.owner,b:0});
-  if(e.k==='u'){ p.stats.lost++; if(kp) kp.stats.kills++; if(e.job) releaseNode(S,e); }
-  else { p.stats.blost++; if(kp) kp.stats.razed++; freeBld(S,e); S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y,starved:by===-2?1:0}); checkOver(S); }
+  if(e.k==='u'){ p.stats.lost++; if(kp) kp.stats.kills++; if(e.job) releaseNode(S,e);
+    if(e.job==='haul'){ const hb=S.byId.get(e.bjob); if(hb&&!hb.dead&&hb.mv&&hb.mv.w===e.id){ if(hb.mv.st==='carry'){ S.events.push({t:'movelost',pid:hb.owner,type:hb.type,x:e.x,y:e.y}); kill(S,hb,by,src); } else hb.mv.w=0; } } }   // the worker fell with the building in its arms: the building is lost with it
+  else { p.stats.blost++; if(kp) kp.stats.razed++; if(e.air) e.air=0; else freeBld(S,e); if(e.mv){ const hw=e.mv.w?S.byId.get(e.mv.w):null; if(hw&&!hw.dead&&hw.bjob===e.id){ hw.job='idle'; hw.bjob=0; } e.mv=null; } S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y,starved:by===-2?1:0}); checkOver(S); }
 }
 function counts(type){ const d=BUILDINGS[type]; return !d.wall&&!d.minor; }
 function checkOver(S){   // a side is beaten when it has no buildings left; walls, gates, brambles and Seeds do not count
@@ -1100,14 +1167,14 @@ function checkOver(S){   // a side is beaten when it has no buildings left; wall
 function tickFighter(S,u,d){
   if(u.cd>0) u.cd-=DT;
   const o=u.o, rg=rangeOf(S,u.owner,d), acq=Math.max(rg+ACQ_EXTRA,ACQ_MIN), spd=d.speed*S.players[u.owner].m.spd; let t=u.tgt?S.byId.get(u.tgt):null;   // rg = this unit's range, with its owner's skills
-  if(t&&t.dead) t=null;
+  if(t&&(t.dead||t.bur||t.air)) t=null;
   if(o.t==='move') t=null;
   else {
     if(t&&entDist(u.x,u.y,t)>(o.t==='hold'?rg:acq+2)) t=null;
     if(t&&o.t==='idle'&&Math.hypot(u.x-o.x,u.y-o.y)>7){ t=null; u.calm=S.tick+40; }    // do not chase far from the post
     if(((S.tick+u.id)&3)===0&&u.calm<=S.tick){
-      if(!t) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?rg:acq);
-      else if(t.k==='b'&&BUILDINGS[t.type].wall){ const e=acquire(S,u.owner,u.x,u.y,rg); if(e) t=e; }   // hitting a wall: switch to a real enemy that comes into range
+      if(!t) t=acquire(S,u.owner,u.x,u.y,o.t==='hold'?rg:acq,d.range<1.5);
+      else if(t.k==='b'&&BUILDINGS[t.type].wall){ const e=acquire(S,u.owner,u.x,u.y,rg,d.range<1.5); if(e) t=e; }   // hitting a wall: switch to a real enemy that comes into range
     }
   }
   u.tgt=t?t.id:0;
@@ -1120,9 +1187,18 @@ function tickFighter(S,u,d){
 }
 function tickTurret(S,b,d){
   if(b.cd>0) b.cd-=DT; const rg=rangeOf(S,b.owner,d); let t=b.tgt?S.byId.get(b.tgt):null;
-  if(t&&(t.dead||entDist(b.x,b.y,t)>rg)) t=null;
+  if(t&&(t.dead||t.bur||t.air||entDist(b.x,b.y,t)>rg)) t=null;
   if(!t&&((S.tick+b.id)&3)===0) t=acquire(S,b.owner,b.x,b.y,rg);
   b.tgt=t?t.id:0; if(t&&b.cd<=0){ fire(S,b,d,t); b.cd=d.cd; }
+}
+
+function tickScout(S,u,d){   // a scout carries no weapon: it goes where it is sent and waits there. A Drone flies straight over everything. A Burrower is under the ground (bur) for as long as it moves
+  const o=u.o, spd=d.speed*S.players[u.owner].m.spd; let moving=false;
+  if(o.t==='amove'||o.t==='move'){ moving=true;
+    if(d.fly){ const dx=o.x-u.x, dy=o.y-u.y, dd=Math.hypot(dx,dy), st=spd*DT; if(dd<=st+0.02){ u.x=o.x; u.y=o.y; moving=false; } else { u.x+=dx/dd*st; u.y+=dy/dd*st; u.fx=dx/dd; u.fy=dy/dd; } }
+    else if(travel(S,u,o,spd,0)) moving=false;
+    if(!moving) u.o={t:'idle',x:u.x,y:u.y}; }
+  if(d.burrow) u.bur=moving?1:0;
 }
 
 /* ---------- workers (Builders) ---------- */
@@ -1133,6 +1209,7 @@ function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp
 function repairCost(b){ const d=BUILDINGS[b.type]; return Math.max(0,d.hp-b.hp)/d.hp*d.cost[0]*REPAIR_COST; }   // ore for a full repair from here
 function tickWorker(S,u,d){
   const spd=d.speed;
+  if(u.job==='haul'){ tickHaul(S,u,d); return; }
   if(u.job==='build'){ const b=S.byId.get(u.bjob); if(!b||b.dead||b.built){ u.job='idle'; u.bjob=0; return; }
     if(approachEnt(S,u,b,spd,0.9)){ const bd=BUILDINGS[b.type]; b.prog+=DT/bd.time; b.hp=Math.min(bd.hp,b.hp+bd.hp*0.9*DT/bd.time); if(b.prog>=1){ finishBld(S,b); u.job='idle'; u.bjob=0; } }
     return; }
@@ -1162,7 +1239,7 @@ function tickWorker(S,u,d){
     if(approachEnt(S,u,h,spd,0.85)){ const p=S.players[u.owner], a=u.carry*p.inc; if(u.ctype==='flux') p.flux+=a; else p.ore+=a; p.stats.mined+=a; u.carry=0; u.gs=0; }
   }
 }
-function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build'||u.job==='repair') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
+function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build'||u.job==='repair'||u.job==='haul') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
 function setBuilder(S,w,b){ releaseNode(S,w); w.job='build'; w.bjob=b.id; w.gs=0; b.builder=w.id; }
 function setRepair(S,w,b){ releaseNode(S,w); w.job='repair'; w.bjob=b.id; w.gs=0; }
 function setGather(S,w,n){ releaseNode(S,w); w.job='gather'; w.node=n.id; w.gs=w.carry>0?2:0; w.wt=0; }
@@ -1173,6 +1250,7 @@ function assignWorkers(S,pid){   // once a second: builders for sites without on
   if(!workers.length) return;
   let wallB=0; for(const w of workers) if(w.job==='build'){ const b=S.byId.get(w.bjob); if(b&&BUILDINGS[b.type].wall) wallB++; }
   for(const b of S.blds){ if(b.owner!==pid||b.dead) continue;
+    if(b.mv){ const w=b.mv.w?S.byId.get(b.mv.w):null; if(!(w&&!w.dead&&w.job==='haul'&&w.bjob===b.id)&&b.mv.st!=='carry'){ if(b.mv.st==='pack') b.mv.st='wait'; const nw=pickBuilder(S,pid,b.x,b.y); if(nw) setHaul(S,nw,b); } continue; }   // a move without its worker gets the next free one
     if(!b.built){ const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.job==='build'&&w.bjob===b.id) continue; if(BUILDINGS[b.type].grow) continue;
       const isW=!!BUILDINGS[b.type].wall; if(isW&&wallB>=WALL_BUILDERS) continue;      // a wall line is built by a small crew, one piece after another
       const nw=pickBuilder(S,pid,b.x,b.y); if(nw){ setBuilder(S,nw,b); if(isW) wallB++; } }
@@ -1183,7 +1261,7 @@ function assignWorkers(S,pid){   // once a second: builders for sites without on
   const nearHub=e=>{ for(const h of hubs) if(Math.hypot(h.x-e.x,h.y-e.y)<=11) return true; return false; };
   for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!=='refinery') continue; const v=S.byId.get(b.vent); if(!v||v.amt<=0||!nearHub(b)) continue; let n=load.get(v.id)||0;
     while(n<b.want){ let best=null,bd=1e9;
-      for(const w of workers){ if(w.job==='build'||w.job==='repair') continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
+      for(const w of workers){ if(w.job==='build'||w.job==='repair'||w.job==='haul') continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
         const d=Math.hypot(w.x-v.x,w.y-v.y)-(w.job==='idle'?100:0); if(d<bd){ bd=d; best=w; } }
       if(!best) break; if(best.job==='gather') load.set(best.node,(load.get(best.node)||1)-1); setGather(S,best,v); n++; load.set(v.id,n); }
     while(n>b.want){ let w=null; for(const x of workers) if(x.job==='gather'&&x.node===v.id&&x.gs!==1){ w=x; break; } if(!w) break; w.job='idle'; w.node=0; n--; load.set(v.id,n); }
@@ -1203,7 +1281,7 @@ function workerTarget(S,pid){   // how many workers this player's bases can use
 }
 
 /* ---------- squads: every fighter is in squad 1, 2 or 3 ---------- */
-function joinSquad(S,u){ const p=S.players[u.owner]; u.sq=p.home[u.type]||1; }
+function joinSquad(S,u){ const p=S.players[u.owner]; u.sq=UNITS[u.type].scout?SCOUT_SQUAD:(p.home[u.type]||1); }   // scouts have a squad of their own
 function squadUnits(S,pid,id){ const out=[]; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.sq===id) out.push(u); return out; }
 function pruneSquads(S){ for(const p of S.players){ for(const s of p.squads) s.n=0; for(const u of S.units) if(u.owner===p.id&&!u.dead&&u.sq) p.squads[u.sq-1].n++; } }
 function assignSlots(S,us,gx,gy,t){   // each unit gets its own spot in a block around the target
@@ -1212,13 +1290,15 @@ function assignSlots(S,us,gx,gy,t){   // each unit gets its own spot in a block 
 }
 
 /* ---------- commands: the only way the player UI and the AI change the game ---------- */
-function hasBuilt(S,pid,type){ for(const b of S.blds) if(b.owner===pid&&b.type===type&&b.built&&!b.dead) return true; return false; }
+function hasBuilt(S,pid,type){ for(const b of S.blds) if(b.owner===pid&&b.type===type&&b.built&&!b.dead&&!b.air) return true; return false; }
+function tierWhy(S,pid,d){ return d.tier&&S.players[pid].tier<d.tier?'Requires '+BUILDINGS[FACTIONS[S.players[pid].fac].core].name+' level '+d.tier:''; }   // '' when the core level allows it
 function canAfford(p,c){ return p.ore>=c[0]&&p.flux>=c[1]; }
 function whyCant(p,c){ return p.ore<c[0]?'Not enough ore':'Not enough flux'; }
-function canPlace(S,type,tx,ty,pid){   // pid matters for Bloom buildings, which need their owner's roots under them
+function canPlace(S,type,tx,ty,pid,skip){   // pid matters for Bloom buildings, which need their owner's roots under them. skip = the id of a building that is to be moved: the ground it stands on counts as free
   const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false;
-  if(d.onVent){ const v=ventAt(S,tx,ty); if(!v||v.ref) return false; return !d.needRoot||rootTouch(S,v,pid+1); }
-  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if(S.solid[i]||S.rot[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
+  if(S._mvAny) for(const x of S.blds){ if(!x.mv||x.dead||x.id===skip) continue; if(tx<x.mv.tx+x.w&&tx+d.w>x.mv.tx&&ty<x.mv.ty+x.h&&ty+d.h>x.mv.ty) return false; }   // that ground is kept for a building on its way there
+  if(d.onVent){ const v=ventAt(S,tx,ty); if(!v||(v.ref&&v.ref!==skip)) return false; return !d.needRoot||rootTouch(S,v,pid+1); }
+  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if((S.solid[i]&&!(skip&&S.occ[i]===skip))||S.rot[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
   return true;
 }
 function whyNoPlace(S,type,tx,ty,pid){   // the reason canPlace said no, for messages
@@ -1230,7 +1310,9 @@ function whyNoPlace(S,type,tx,ty,pid){   // the reason canPlace said no, for mes
 }
 function cmdBuild(S,pid,type,tx,ty){
   const d=BUILDINGS[type], p=S.players[pid]; if(!d||d.fac!==p.fac) return fail('Unknown building');
+  if(d.gone) return fail(d.name+' can no longer be grown');
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
+  const tw=tierWhy(S,pid,d); if(tw) return fail(tw);
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
   if(!canPlace(S,type,tx,ty,pid)) return fail(whyNoPlace(S,type,tx,ty,pid),'place');
   const self=d.wall||d.grow, w=self?null:pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w&&!self) return fail('No worker available');
@@ -1245,7 +1327,8 @@ function cmdDemolish(S,pid,bid){   // remove one of your own buildings
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
   if(!b.built) return cmdCancel(S,pid,bid);
   if(counts(b.type)){ let n=0; for(const x of S.blds) if(x.owner===pid&&!x.dead&&counts(x.type)) n++; if(n<=1) return fail('You cannot remove your last building'); }
-  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; } for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
+  if(b.mv) return fail('It is being moved');
+  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; } if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; } for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
   b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true,ore:r[0],flux:r[1]};
 }
 function cmdRepair(S,pid,bid,on){   // Builders: order (or stop) the repair of a damaged building; a worker walks over and it costs ore
@@ -1262,22 +1345,80 @@ function cmdTrain(S,pid,type,bid){
   const d=UNITS[type], p=S.players[pid]; if(!d||d.fac!==p.fac) return fail('Unknown unit');
   if(!hasBuilt(S,pid,d.from)) return fail('Requires '+BUILDINGS[d.from].name);
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
+  const tw=tierWhy(S,pid,d); if(tw) return fail(tw);
   let best=null; for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!==d.from) continue; if(bid&&b.id!==bid) continue; if(b.q.length>=5) continue; if(!best||b.q.length<best.q.length) best=b; }
   if(!best) return fail('Queue is full');
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
   p.ore-=d.cost[0]; p.flux-=d.cost[1]; best.q.push({u:type,t:d.time,s:0}); return {ok:true,id:best.id};
 }
-function cmdCancel(S,pid,bid){
+function cmdCancel(S,pid,bid,what){   // what = 'up' or 'mv' cancels that only; without it: the building site, else the last unit queued, else the research, else the upgrade, else the move
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
+  if(what==='up'){ if(!b.up) return fail('Nothing to cancel'); p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; return {ok:true}; }
+  if(what==='mv'){ if(!b.mv||b.mv.st==='carry'||b.mv.st==='unpack') return fail(b.mv?'It is on its way':'Nothing to cancel'); return cancelMove(S,b); }
   if(!b.built){ const d=BUILDINGS[b.type]; p.ore+=Math.floor(d.cost[0]*0.75); p.flux+=Math.floor(d.cost[1]*0.75); const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
   if(b.q.length){ const it=b.q.pop(), d=UNITS[it.u]; p.ore+=d.cost[0]; p.flux+=d.cost[1]; return {ok:true}; }
   if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; return {ok:true}; }      // research: the full price back
+  if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; return {ok:true}; }      // an upgrade: the full price back
+  if(b.mv&&b.mv.st!=='carry'&&b.mv.st!=='unpack') return cancelMove(S,b);            // a move that has not left the ground yet
   return fail('Nothing to cancel');
 }
 function techCost(p,id){ const d=TECHS[id], l=p.tech[id]||0; return [d.cost[0]+75*l,d.cost[1]+75*l]; }
+function lvlSup(b){ const T=TIERS[BUILDINGS[b.type].fac]; let n=0; for(let k=2;k<=(b.lvl||1);k++) n+=T[k].sup; return n; }   // the supply a core's levels add
+function cmdUpgrade(S,pid,kind,bid){   // kind 'tier': raise a core building by one level. kind 'roots': grow Draining roots at a Heart (once per battle). One upgrade at a time per building
+  const p=S.players[pid], F=FACTIONS[p.fac]; let b=bid?S.byId.get(bid):null;
+  if(!bid){ for(const x of S.blds){ if(x.owner!==pid||x.dead||!x.built||x.type!==F.core||x.up||x.mv||x.off) continue; if(kind==='tier'&&x.lvl>=TIER_MAX) continue; if(!b||x.lvl>b.lvl) b=x; } }   // no building named: the highest core that is free
+  const cn=BUILDINGS[F.core].name;
+  if(!b||b.dead||b.owner!==pid||b.type!==F.core) return fail('Requires a free '+cn);
+  if(!b.built) return fail('Finish the '+cn+' first'); if(b.up) return fail('The '+cn+' is busy with an upgrade'); if(b.mv) return fail('It is being moved'); if(b.off) return fail('The '+cn+' needs roots');
+  let c,T;
+  if(kind==='roots'){ if(p.fac!=='bloom') return fail('Only Bloom grows roots'); if(p.ups.roots) return fail('Your roots drain already');
+    for(const x of S.blds) if(x.owner===pid&&!x.dead&&x.up&&x.up.k==='roots') return fail(ROOT_UP.name+' is growing already'); c=ROOT_UP.cost; T=ROOT_UP.time; }
+  else if(kind==='tier'){ if(b.lvl>=TIER_MAX) return fail('The '+cn+' is at its top level'); c=TIERS[p.fac][b.lvl+1].cost; T=TIERS[p.fac][b.lvl+1].time; }
+  else return fail('Unknown upgrade');
+  if(!canAfford(p,c)) return fail(whyCant(p,c));
+  p.ore-=c[0]; p.flux-=c[1]; b.up={k:kind,t:T,T:T,c:c.slice()}; return {ok:true,id:b.id};
+}
+/* ---------- Builders: a worker carries a finished building to a new spot ---------- */
+function moveCost(b){ const d=BUILDINGS[b.type]; return Math.max(MOVE_MIN,Math.round((d.cost[0]+d.cost[1])*MOVE_COST/5)*5); }
+function moveWhy(S,b){   // '' when this building can be moved now, else the reason
+  const d=BUILDINGS[b.type]; if(d.fac!=='builders') return 'Bloom buildings are rooted: they cannot be moved'; if(d.wall) return 'Walls and gates are not moved: remove and build again';
+  if(!b.built) return 'Finish building it first'; if(b.mv) return 'It is being moved already'; if(b.q.length||b.rs||b.up) return 'It is busy: let it finish or cancel its work first'; return '';
+}
+function cmdMove(S,pid,bid,tx,ty){
+  const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
+  const why=moveWhy(S,b); if(why) return fail(why);
+  if(tx===b.tx&&ty===b.ty) return fail('It stands there already');
+  if(!canPlace(S,b.type,tx,ty,pid,b.id)) return fail(whyNoPlace(S,b.type,tx,ty,pid),'place');
+  const c=moveCost(b); if(p.ore<c) return fail('Not enough ore');
+  const w=pickBuilder(S,pid,b.x,b.y); if(!w) return fail('No worker available');
+  p.ore-=c; b.mv={st:'wait',tx:tx,ty:ty,w:0,t:0,c:c}; b.rep=0; b.nr=0; S._mvAny=true; setHaul(S,w,b); return {ok:true,cost:c};
+}
+function setHaul(S,w,b){ releaseNode(S,w); w.job='haul'; w.bjob=b.id; w.gs=0; b.mv.w=w.id; }
+function cancelMove(S,b){ const p=S.players[b.owner], w=b.mv.w?S.byId.get(b.mv.w):null; p.ore+=b.mv.c; if(w&&!w.dead&&w.job==='haul'&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.mv=null; return {ok:true}; }
+function liftBld(S,b){ freeBld(S,b); b.vent=0; b.air=1; b.tgt=0; b.rep=0; recalcSupply(S); }   // off the ground: its tiles are free, nobody can aim at it, and it gives nothing until it stands again
+function dropSpot(S,b){   // where the carried building can be set down: the ordered spot, or the nearest free one within 6 tiles of it; null when there is none
+  const m=b.mv, pid=b.owner; if(canPlace(S,b.type,m.tx,m.ty,pid,b.id)) return [m.tx,m.ty]; let best=null,bd=1e9;
+  if(BUILDINGS[b.type].onVent){ for(const v of S.res){ if(v.type!=='vent'||v.dead) continue; const d=Math.hypot(v.tx-m.tx,v.ty-m.ty); if(d<bd&&canPlace(S,b.type,v.tx,v.ty,pid,b.id)){ bd=d; best=[v.tx,v.ty]; } } return best; }   // a Refinery: the nearest vent that is free
+  for(let y=m.ty-6;y<=m.ty+6;y++) for(let x=m.tx-6;x<=m.tx+6;x++){ const d=(x-m.tx)*(x-m.tx)+(y-m.ty)*(y-m.ty); if(d<bd&&canPlace(S,b.type,x,y,pid,b.id)){ bd=d; best=[x,y]; } }
+  return best;
+}
+function dropBld(S,b,tx,ty){ b.tx=tx; b.ty=ty; b.x=tx+b.w/2; b.y=ty+b.h/2; b.air=0; if(BUILDINGS[b.type].onVent){ const v=ventAt(S,tx,ty); b.vent=v.id; v.ref=b.id; } setOcc(S,b,b.id); b.mv.tx=tx; b.mv.ty=ty; recalcSupply(S); }
+function tickHaul(S,u,d){   // the worker's part of a move: walk to the building, pack it, carry it, set it up
+  const b=S.byId.get(u.bjob); if(!b||b.dead||!b.mv||b.mv.w!==u.id){ u.job='idle'; u.bjob=0; return; }
+  const m=b.mv, spd=d.speed;
+  if(m.st==='wait'||m.st==='pack'){ if(!approachEnt(S,u,b,spd,0.9)) return; if(m.st==='wait'){ m.st='pack'; m.t=0; } m.t+=DT; if(m.t>=MOVE_PACK){ liftBld(S,b); m.st='carry'; m.t=0; u.o={t:'move',x:m.tx+b.w/2,y:m.ty+b.h/2,gx:m.tx+b.w/2,gy:m.ty+b.h/2}; u.stk=0; } return; }
+  if(m.st==='carry'){ b.x=u.x; b.y=u.y; m.t+=DT; const near=rectDist({tx:m.tx,ty:m.ty,w:b.w,h:b.h},u.x,u.y)<=0.9;
+    if(!near){ const stuck=travel(S,u,u.o,spd*MOVE_SPEED,0); if(!(stuck&&m.t>4)&&m.t<=90) return;       // on the way
+      if(!BUILDINGS[b.type].onVent){ m.tx=Math.round(u.x-b.w/2); m.ty=Math.round(u.y-b.h/2); } if((S.tick+u.id)%10!==0) return; }   // it cannot get any closer: look for room around where it stands
+    const sp=dropSpot(S,b); if(!sp){ u.stk=0; return; }
+    if(rectDist({tx:sp[0],ty:sp[1],w:b.w,h:b.h},u.x,u.y)>1.5){ m.tx=sp[0]; m.ty=sp[1]; m.t=0; const cx=sp[0]+b.w/2, cy=sp[1]+b.h/2; u.o={t:'move',x:cx,y:cy,gx:cx,gy:cy}; u.stk=0; return; }   // the free spot is not right here: walk on to it
+    dropBld(S,b,sp[0],sp[1]); m.st='unpack'; m.t=0; return; }
+  if(m.st==='unpack'){ if(!approachEnt(S,u,b,spd,0.9)) return; m.t+=DT; if(m.t>=MOVE_SETUP){ b.mv=null; u.job='idle'; u.bjob=0; S.events.push({t:'moved',pid:b.owner,type:b.type,x:b.x,y:b.y}); } }
+}
 function cmdResearch(S,pid,id){   // start the next level of a research item in a free Lab or Catalyst
   const d=TECHS[id], p=S.players[pid]; if(!d) return fail('Unknown research'); const F=FACTIONS[p.fac], l=p.tech[id]||0, tn=BUILDINGS[F.tech].name;
   if(l>=d.max) return fail(d.name+' is at its top level');
+  if(l>=1&&p.tier<TIER_MAX) return fail('Level '+(l+1)+' research requires '+BUILDINGS[F.core].name+' level '+TIER_MAX);
   let lab=null, any=false; for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!==F.tech) continue; any=true; if(b.rs){ if(b.rs.id===id) return fail(d.name+' is already being researched'); continue; } if(!lab) lab=b; }
   if(!lab) return fail(any?'The '+tn+' is busy':'Requires '+tn);
   const c=techCost(p,id); if(!canAfford(p,c)) return fail(whyCant(p,c));
@@ -1293,9 +1434,9 @@ function cmdSquadOrder(S,pid,ids,o){
   for(const s of p.squads) if(ids.indexOf(s.id)>=0) s.ord=o.t;
   return {ok:true,n:us.length};
 }
-function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.clean||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
+function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.clean||d.scout||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
 function cmdTransfer(S,pid,from,to,all){   // move half (every second unit of each type) or all of one squad into another
-  if(from===to||!(to>=1&&to<=3)) return fail('Pick another squad'); const seen={}; let n=0;
+  if(from===to||!(to>=1&&to<=3)||!(from>=1&&from<=3)) return fail('Pick another squad'); const seen={}; let n=0;   // squad 4 is for scouts only: nothing moves in or out
   const us=squadUnits(S,pid,from).sort((a,b)=>a.id-b.id); if(!us.length) return fail('That squad is empty'); if(!all&&us.length<2) return fail('A squad needs 2 units to send half');
   for(const u of us){ const k=seen[u.type]=(seen[u.type]||0)+1; if(all||k%2===0){ u.sq=to; n++; } }
   if(!n){ us[us.length-1].sq=to; n=1; }     // every type had a single unit: send one
@@ -1319,13 +1460,17 @@ function spawnUnit(S,b,type){
   if(d.worker){ let bd=1e9; for(const r of S.res){ if(r.dead) continue; const dd=Math.hypot(r.x-b.x,r.y-b.y); if(dd<bd){ bd=dd; tx=r.x; ty=r.y; } } }
   let bi=-1,b2=1e9; for(const i of adjCells(S,b,pid)){ const cx=i%S.W+0.5, cy=Math.floor(i/S.W)+0.5, dd=(cx-tx)*(cx-tx)+(cy-ty)*(cy-ty); if(dd<b2){ b2=dd; bi=i; } }
   let x=b.x, y=b.y; if(bi>=0){ x=bi%S.W+0.5+(rnd(S)-0.5)*0.4; y=Math.floor(bi/S.W)+0.5+(rnd(S)-0.5)*0.4; }
-  const u=addUnit(S,pid,type,x,y); p.stats.made++;
+  const u=addUnit(S,pid,type,x,y); p.stats.made++; S.events.push({t:'unit',pid:pid,type:type,x:u.x,y:u.y});   // a unit is ready (the sound of it is made in the UI)
   if(!d.worker&&!d.clean){ const k=p.rallyN++, a=k*2.4, rad=0.5+0.5*Math.sqrt(k%36); let rx=p.rally.x+Math.cos(a)*rad, ry=p.rally.y+Math.sin(a)*rad; if(!passable(S,rx,ry,pid)){ rx=p.rally.x; ry=p.rally.y; } u.o={t:'amove',x:rx,y:ry,gx:p.rally.x,gy:p.rally.y}; }
   return u;
 }
 function tickBld(S,b){
   const d=BUILDINGS[b.type], p=S.players[b.owner];
+  if(b.mv&&b.mv.st!=='wait') return;                    // packed, carried or being set up: it does nothing
   if(d.dmg) tickTurret(S,b,d);
+  if(b.up&&!b.off){ b.up.t-=DT; if(b.up.t<=0){ const k=b.up.k; b.up=null;
+    if(k==='roots'){ p.ups.roots=1; S.events.push({t:'up',pid:b.owner,k:'roots',x:b.x,y:b.y}); }
+    else { b.lvl++; if(b.lvl>p.tier) p.tier=b.lvl; recalcSupply(S); S.events.push({t:'up',pid:b.owner,k:'tier',lvl:b.lvl,x:b.x,y:b.y}); } } }
   if(b.rs&&!b.off){ b.rs.t-=DT; if(b.rs.t<=0){ const id=b.rs.id, td=TECHS[id]; p.tech[id]=(p.tech[id]||0)+1; if(td.dmg) p.m.dmg+=td.dmg; if(td.arm) p.m.def-=td.arm; b.rs=null; S.events.push({t:'tech',pid:b.owner,id:id,lvl:p.tech[id]}); } }
   if(!b.q.length){ b.stall=0; return; }
   if(b.off){ b.stall=2; return; }                 // a Bloom building off its roots hatches nothing
@@ -1344,23 +1489,24 @@ function autoRepeat(S,pid){   // "keep training": refill empty queues for the un
     for(const t in UNITS){ const d=UNITS[t]; if(d.from!==b.type||!p.repeat[t]) continue; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
       if(d.worker){ if(wneed===null){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&u.job) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].worker) have++; wneed=workerTarget(S,pid)-have; } if(wneed<=0) continue; }
       if(d.clean){ if(cneed===null){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&UNITS[u.type].clean) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].clean) have++; cneed=(S._clean[pid]&&S._clean[pid].length?1:0)-have; } if(cneed<=0) continue; }   // keep training a cleaner = keep one on duty while there is rot to clear
+      if(d.scout){ let have=0; for(const u of S.units) if(u.owner===pid&&!u.dead&&UNITS[u.type].scout) have++; for(const x of S.blds) if(x.owner===pid&&!x.dead) for(const q of x.q) if(UNITS[q.u].scout) have++; if(have>=1) continue; }   // keep training a scout = keep one in the field
       opts.push(t); }
     if(!opts.length) continue; b.rr=(b.rr+1)%opts.length; const t=opts[b.rr], d=UNITS[t];
     if(canAfford(p,d.cost)&&sup+usup(d)<=p.supCap&&cmdTrain(S,pid,t,b.id).ok){ sup+=usup(d); if(d.worker) wneed--; if(d.clean) cneed--; } }
 }
 function recalcSupply(S){
   for(const p of S.players){ p.supUsed=0; p.supCap=0; p.nWorkers=0; p.armySup=0; }
-  for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else if(!d.clean) p.armySup+=d.sup; }   // a cleaner is neither a worker nor army
-  for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built) p.supCap+=BUILDINGS[b.type].supply||0; if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
+  for(const u of S.units){ if(u.dead) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else if(!d.clean&&!d.scout) p.armySup+=d.sup; }   // a cleaner or a scout is neither a worker nor army
+  for(const b of S.blds){ if(b.dead) continue; const p=S.players[b.owner]; if(b.built&&!b.air) p.supCap+=(BUILDINGS[b.type].supply||0)+lvlSup(b); if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
   for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap+p.m.sup);
 }
 
 /* ---------- one step of the game: 1/20 s ---------- */
 function tickUnit(S,u){
   const W=S.W;
-  if(S.blk[u.owner][Math.floor(u.y)*W+Math.floor(u.x)]){   // something was built on top of this unit: walk out
+  if(S.blk[u.owner][Math.floor(u.y)*W+Math.floor(u.x)]&&!UNITS[u.type].fly){   // something was built on top of this unit: walk out (a Drone flies over whatever is below)
     const j=nearCell(S,u.x,u.y,u.owner); if(j>=0){ const dx=j%W+0.5-u.x, dy=Math.floor(j/W)+0.5-u.y, dd=Math.hypot(dx,dy)||1, st=Math.min(dd,5*DT); u.x+=dx/dd*st; u.y+=dy/dd*st; } return; }
-  const d=UNITS[u.type]; if(d.worker) tickWorker(S,u,d); else if(d.clean) tickCleaner(S,u,d); else tickFighter(S,u,d);
+  const d=UNITS[u.type]; if(d.worker) tickWorker(S,u,d); else if(d.clean) tickCleaner(S,u,d); else if(d.scout) tickScout(S,u,d); else tickFighter(S,u,d);
 }
 function sweep(S){ S._sweep=false; const f=e=>{ if(e.dead){ S.byId.delete(e.id); return false; } return true; }; S.units=S.units.filter(f); S.blds=S.blds.filter(f); S.res=S.res.filter(f); }
 function simTick(S){
@@ -1373,7 +1519,7 @@ function simTick(S){
   const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead) continue; if(b.built) tickBld(S,b); else growBld(S,b); }
   if(S.tick%ROOT_EVERY===3) tickRoots(S);
   if(S.met) tickMeteor(S);
-  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); cleanSecond(S); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
+  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); drainSecond(S); cleanSecond(S); S._mvAny=S.blds.some(b=>b.mv&&!b.dead); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
   fogTick(S);   // fog of war (fog.js): what player 0 sees. It changes nothing else
   for(let i=S.fx.length-1;i>=0;i--){ const f=S.fx[i]; f.t-=DT; if(f.t<=0) S.fx.splice(i,1); }
@@ -1422,18 +1568,19 @@ function fogTick(S){   // called by simTick. The player looks around every FOG_E
 // and a Bloom player's rooted ground is always in sight. only = just rebuild _vis (after a load) and leave what is saved alone.
 function fogCalc(S,only){
   const W=S.W, H=S.H, N=W*H, nv=S._visN, mark=S._fmark, vis=S._vis, root=S.root; nv.fill(0); mark.fill(0);
-  for(const u of S.units){ if(u.owner!==0||u.dead) continue; const R=SIGHT[u.type]||SIGHT_UNIT, tx=Math.floor(u.x), ty=Math.floor(u.y), i=ty*W+tx;
+  for(const u of S.units){ if(u.owner!==0||u.dead) continue; const R=u.bur?SIGHT_BUR:(SIGHT[u.type]||SIGHT_UNIT), tx=Math.floor(u.x), ty=Math.floor(u.y), i=ty*W+tx;
     if(mark[i]>=R) continue; mark[i]=R; fogStamp(nv,W,H,tx,ty,fogSpans(R,0.5,0.5)); }                    // many units on one tile: one circle is enough
-  for(const b of S.blds){ if(b.owner!==0||b.dead) continue; const R=b.built?(SIGHT[b.type]||SIGHT_BLD):SIGHT_SITE, tx=Math.floor(b.x), ty=Math.floor(b.y); fogStamp(nv,W,H,tx,ty,fogSpans(R,b.x-tx,b.y-ty)); }
+  for(const b of S.blds){ if(b.owner!==0||b.dead||b.air) continue; const R=(b.built?(SIGHT[b.type]||SIGHT_BLD):SIGHT_SITE)+(b.lvl>1?b.lvl-1:0), tx=Math.floor(b.x), ty=Math.floor(b.y); fogStamp(nv,W,H,tx,ty,fogSpans(R,b.x-tx,b.y-ty)); }
   if(S.players[0].fac==='bloom') for(let i=0;i<N;i++) if(root[i]===1) nv[i]=1;                             // the roots feel what walks on them
   if(only){ vis.set(nv); return; }
   const seen=S.seen, gh=S.ghosts, gm=S._gh; let chg=false, kchg=false;
   for(let i=0;i<N;i++){ const v=nv[i]; if(v!==vis[i]){ vis[i]=v; chg=true; }
     if(v){ const k=1+root[i]; if(seen[i]!==k){ seen[i]=k; kchg=true; } }
     else if(seen[i]===2){ seen[i]=1; kchg=true; } }                                                       // the player's own roots died out of sight: he knows
-  for(let k=gh.length-1;k>=0;k--){ const g=gh[k]; if(!fogRect(vis,W,g)) continue; const e=S.byId.get(g.id); if(e&&!e.dead) continue;
+  for(let k=gh.length-1;k>=0;k--){ const g=gh[k]; if(!fogRect(vis,W,g)) continue; const e=S.byId.get(g.id); if(e&&!e.dead&&!(g.k==='b'&&(e.air||e.tx!==g.tx||e.ty!==g.ty))) continue;   // still there. A building that was carried away is gone from this spot
     gh.splice(k,1); gm.delete(g.id); chg=true; if(g.k==='b'&&BUILDINGS[g.type].root) kchg=true; }          // seen again and gone: forget it
-  for(const b of S.blds){ if(b.owner===0||b.dead||!fogRect(vis,W,b)) continue; let g=gm.get(b.id);
+  for(const b of S.blds){ if(b.owner===0||b.dead||b.air||!fogRect(vis,W,b)) continue; let g=gm.get(b.id);
+    if(g&&(g.tx!==b.tx||g.ty!==b.ty)){ g.tx=b.tx; g.ty=b.ty; chg=true; if(BUILDINGS[b.type].root) kchg=true; }   // seen at its new spot before the old one was seen empty: the memory moves with it
     if(!g){ g={id:b.id,k:'b',type:b.type,owner:b.owner,tx:b.tx,ty:b.ty,w:b.w,h:b.h,built:!b.built,prog:0,fx:1,fy:0}; gh.push(g); gm.set(b.id,g); chg=true; }
     if(g.built!==b.built){ g.built=b.built; if(BUILDINGS[b.type].root) kchg=true; }                        // a remembered Heart or Seed: the root lines run toward it
     g.prog=b.built?1:Math.round(b.prog*100)/100; g.fx=Math.round(b.fx*100)/100; g.fy=Math.round(b.fy*100)/100; }
@@ -1444,7 +1591,7 @@ function fogCalc(S,only){
 }
 
 /* ================= ENEMY AI: plays either faction through the same commands as the player ================= */
-const AI_ROLE={hub:'core',depot:'supply',refinery:'gas',barracks:'t1',workshop:'t2',lab:'tech',turret:'turret'};   // build-order entries are written in Builders terms
+const AI_ROLE={hub:'core',depot:'supply',refinery:'gas',barracks:'t1',workshop:'t2',lab:'tech',turret:'turret'};   // build-order entries are written in Builders terms. A side without that role (Bloom has no turret) skips the entry
 const AI_MIX={builders:{trooper:4.5,lancer:2.5,rover:3,tank:2.5},bloom:{mite:8,spitter:4,burster:3,behemoth:1}};        // army make-up, in units
 function aiInit(S,pid,lvl){
   const F=FACTIONS[S.players[pid].fac]; let core=null; for(const b of S.blds) if(b.owner===pid&&b.type===F.core){ core=b; break; }
@@ -1518,7 +1665,7 @@ function aiSeedFor(S,pid,type){
   return best>=0?cmdBuild(S,pid,'seed',best%W,Math.floor(best/W)):fail('No rooted ground');
 }
 function aiPlace(S,pid,type){ const r=aiBuild(S,pid,type); if(!r.ok&&r.err==='No room'&&BUILDINGS[type].needRoot) aiSeedFor(S,pid,type); return r; }
-function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
+function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||b.air||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
 function aiMix(S,pid,L){   // army make-up: the usual mix, pushed toward the units that beat what the enemy has on the field
   const base=AI_MIX[S.players[pid].fac], K=L.adapt||0; if(!K) return base; const val={}; let tot=0;
   for(const u of S.units){ if(u.owner===pid||u.dead||u.job) continue; const d=UNITS[u.type], v=(d.cost[0]+d.cost[1])/(d.batch||1); val[u.type]=(val[u.type]||0)+v; tot+=v; }
@@ -1531,16 +1678,23 @@ function aiThink(S,pid){
   const my=[], cnt={}; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; my.push(b); cnt[b.type]=(cnt[b.type]||0)+1; }
   if(!my.length) return;
   const have={}, queued={}; for(const u of S.units) if(u.owner===pid&&!u.dead) have[u.type]=(have[u.type]||0)+1; for(const b of my) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+(UNITS[it.u].batch||1);
-  let saving=false;
+  let saving=false, hold=0;   // saving = short of ore for the next thing: no new units. hold = flux kept back for the next building or core level: units and research may only spend what lies above it
   // supply
   const prod=(cnt[F.t1]||0)+(cnt[F.t2]||0), room=F.core==='hub'?2+prod:3+2*prod;
   if(p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=room&&!my.some(b=>b.type===F.supply&&!b.built)){ if(p.ore>=BUILDINGS[F.supply].cost[0]) aiPlace(S,pid,F.supply); else saving=true; }
   // build order
-  for(const it of L.bo){ const ty=F[AI_ROLE[it.type]]; if(t<it.at||(cnt[ty]||0)>=it.n) continue; if(ty===F.supply&&F.core!=='hub') continue;   // a Bloom side has no workers to house: Canopies only when supply runs short
-    const d=BUILDINGS[ty]; if(d.req&&!hasBuilt(S,pid,d.req)) continue;
+  // core levels: raise the core when the clock says so. The flux for it is kept back from the moment it is wanted (a side that spends every drop on units never gets there)
+  const gas=hasBuilt(S,pid,F.gas); let coreUp=false; for(const b of my) if(b.up) coreUp=true;
+  if(!coreUp){ const want=t>=L.tierAt[1]*(p.fac==='bloom'?AI_BLOOM_L3:1)?3:(t>=L.tierAt[0]?2:1);
+    if(p.tier<want&&(p.tier<2||p.fac==='bloom'||(hasBuilt(S,pid,F.t2)&&hasBuilt(S,pid,F.tech)))){ const c=TIERS[p.fac][p.tier+1].cost;      // Builders pay flux for level 3: not before there is a Workshop and a Lab to use it
+      if(canAfford(p,c)){ if(cmdUpgrade(S,pid,'tier').ok) coreUp=true; } else if(p.flux>=c[1]) saving=true; else if(gas) hold=Math.max(hold,c[1]); } }
+  for(const it of L.bo){ const ty=F[AI_ROLE[it.type]]; if(!ty||t<it.at||(cnt[ty]||0)>=it.n) continue; if(ty===F.supply&&F.core!=='hub') continue;   // a Bloom side has no workers to house: Canopies only when supply runs short
+    const d=BUILDINGS[ty]; if(d.req&&!hasBuilt(S,pid,d.req)) continue; if(d.tier&&p.tier<d.tier) continue;
     if(ty===F.core&&it.n>1&&(cnt[ty]||0)>=1&&(A.threat||p.armySup<8)) continue;                 // expand only with an army at home and no enemy in the base
-    if(canAfford(p,d.cost)){ if(!aiPlace(S,pid,ty).ok) continue; } else if(p.ore<d.cost[0]) saving=true;
+    if(canAfford(p,d.cost)){ if(!aiPlace(S,pid,ty).ok) continue; } else { if(p.ore<d.cost[0]) saving=true; if(gas&&p.flux<d.cost[1]) hold=Math.max(hold,d.cost[1]); }
     break; }
+  // Bloom: Draining roots, its only fixed defence, once the flux for it is not needed for a building or a level
+  if(!coreUp&&p.fac==='bloom'&&!p.ups.roots&&t>=L.rootsAt&&hasBuilt(S,pid,F.t1)&&canAfford(p,ROOT_UP.cost)&&p.flux>=ROOT_UP.cost[1]+hold) cmdUpgrade(S,pid,'roots');
   // economy: workers for Builders, Seeds for Bloom
   if(F.core==='hub'){ const wantW=Math.min(L.workers+((cnt.hub||0)>1?8:0),workerTarget(S,pid));
     if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } } }
@@ -1554,14 +1708,15 @@ function aiThink(S,pid){
   if(!saving||A.threat){
     const tech=hasBuilt(S,pid,F.tech), mix=aiMix(S,pid,L);
     for(const b of my){ if(!b.built||(b.type!==F.t1&&b.type!==F.t2)) continue; if(b.q.length>=(p.ore>500?2:1)) continue; if(armyNow>=armyCap) break;
-      let pick=null,ps=1e9; for(const ty in mix){ const ud=UNITS[ty]; if(ud.from!==b.type||(ud.req&&!tech)) continue; const s=((have[ty]||0)+(queued[ty]||0))/mix[ty]; if(s<ps){ ps=s; pick=ty; } }
+      let pick=null,ps=1e9; for(const ty in mix){ const ud=UNITS[ty]; if(ud.from!==b.type||(ud.req&&!tech)||(ud.tier&&p.tier<ud.tier)) continue; const s=((have[ty]||0)+(queued[ty]||0))/mix[ty]; if(s<ps){ ps=s; pick=ty; } }
       if(!pick) continue;
-      if(!canAfford(p,UNITS[pick].cost)&&b.type===F.t1) pick=F.basic;                 // short on flux: the basic unit only needs ore
+      const free=ty=>{ const c=UNITS[ty].cost; return canAfford(p,c)&&(!c[1]||p.flux-c[1]>=hold); };
+      if(!free(pick)&&b.type===F.t1) pick=F.basic;                                    // short on flux, or the flux is kept back: the basic unit only needs ore
       const ud=UNITS[pick];
-      if(canAfford(p,ud.cost)&&p.supUsed+usup(ud)<=p.supCap&&cmdTrain(S,pid,pick,b.id).ok){ queued[pick]=(queued[pick]||0)+(ud.batch||1); armyNow+=usup(ud); } }
+      if(free(pick)&&p.supUsed+usup(ud)<=p.supCap&&cmdTrain(S,pid,pick,b.id).ok){ queued[pick]=(queued[pick]||0)+(ud.batch||1); armyNow+=usup(ud); } }
   }
   // research, once the base is running
-  if(L.techMax&&t>=L.techAt&&!saving&&!A.threat&&hasBuilt(S,pid,F.tech)){ for(const id in TECHS){ if((p.tech[id]||0)>=L.techMax) continue; const c=techCost(p,id); if(p.ore>=c[0]+150&&p.flux>=c[1]&&cmdResearch(S,pid,id).ok) break; } }
+  if(L.techMax&&t>=L.techAt&&!saving&&!A.threat&&hasBuilt(S,pid,F.tech)){ for(const id in TECHS){ if((p.tech[id]||0)>=L.techMax||((p.tech[id]||0)>=1&&p.tier<TIER_MAX)) continue; const c=techCost(p,id); if(p.ore>=c[0]+150&&p.flux>=c[1]+hold&&cmdResearch(S,pid,id).ok) break; } }
   // Builders repair what is left standing after a fight
   if(F.core==='hub'&&!A.threat&&S.tick%100===10){ for(const b of my){ const d=BUILDINGS[b.type]; if(b.built&&!b.rep&&!d.wall&&b.hp<d.hp*0.7&&p.ore>=50){ cmdRepair(S,pid,b.id,true); break; } } }
   aiTactics(S,pid,A,L,p,t);
@@ -1569,7 +1724,7 @@ function aiThink(S,pid){
 function aiTactics(S,pid,A,L,p,t){
   const sq=p.squads.map(s=>s.id), army=p.armySup;
   let threat=null;
-  for(const u of S.units){ if(u.owner===pid||u.dead||u.job) continue; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; if(Math.abs(u.x-b.x)<10&&Math.abs(u.y-b.y)<10){ threat=u; break; } } if(threat) break; }
+  for(const u of S.units){ if(u.owner===pid||u.dead||u.job||u.bur||UNITS[u.type].scout||UNITS[u.type].clean) continue; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; if(Math.abs(u.x-b.x)<10&&Math.abs(u.y-b.y)<10){ threat=u; break; } } if(threat) break; }   // a scout or a cleaner near the base is no reason to call the army home
   A.threat=threat?1:0;
   if(!army){ if(A.mode==='attack') A.mode='build'; return; }
   if(A.mode==='build'){
@@ -1962,13 +2117,140 @@ const Music=(function(){
     notes:notes,describe:describe,renderTest:renderTest,level:level,seek:function(bar){ jump=Math.max(0,Math.floor(bar)); }};   // seek: test hook, jump to a bar of the piece
 })();
 
+/* ================= SOUND EFFECTS: every sound is made here from oscillators and hiss. No recordings, no spoken words. =================
+   Builders sound like machines: robot "voices" (a buzzing tone pushed through two vowel filters and chopped), beeps, servos, guns.
+   Bloom sounds like small animals: cricket chirps, frog croaks, a bee's buzz, growls, bird calls, rustling.
+   The sounds have their own audio output, apart from the music: the music can be off while they are on, and the other way round.
+   Sfx.play(name, volume 0..1, pan -1..1) plays one; a sound that was played less than its own gap ago is dropped, and so is anything beyond MAXLIVE at once.
+   Which sound goes with what happens in the battle is decided in ui.js (sfxScan, sfxEvent). */
+const Sfx=(function(){
+  const MAXLIVE=14, MASTER=0.62;
+  let ctx=null, out=null, nbuf=null, on=true, touched=false, live=0, err='', asleep=false; const last={}, count={};
+  const VOW={a:[730,1090],e:[530,1840],i:[270,2290],o:[570,840],u:[300,870]};   // the two strongest bands of five vowels: what makes a buzz sound like a voice
+  // what each kind of unit "says": Builders = [pitch Hz, vowels, chop Hz]; Bloom = the name of an animal sound below
+  const ROBO={worker:[210,'io',62],trooper:[150,'oe',55],lancer:[128,'ai',50],rover:[176,'eoi',70],tank:[84,'ou',38],drone:[320,'ii',90],scrubber:[190,'ue',48]};
+  const BEAST={mite:'cricket',spitter:'frog',burster:'bee',behemoth:'growl',grazer:'grunt',burrower:'scratch'};
+  function boot(){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+    try{ ctx=new AC(); }catch(e){ err=String(e); return false; }
+    out=rig(ctx); return true;
+  }
+  function rig(c){   // master volume, then a compressor so that a big fight cannot clip
+    const g=c.createGain(); g.gain.value=MASTER; const k=c.createDynamicsCompressor(); k.threshold.value=-14; k.knee.value=8; k.ratio.value=6; k.attack.value=0.004; k.release.value=0.18; g.connect(k); k.connect(c.destination);
+    const n=c.createBuffer(1,c.sampleRate,c.sampleRate), d=n.getChannelData(0); let x=0x1F3D5B79; for(let i=0;i<d.length;i++){ x^=x<<13; x^=x>>>17; x^=x<<5; d[i]=((x>>>0)/2147483648)-1; }   // one second of hiss
+    g._n=n; return g;
+  }
+  /* ---------- building blocks. c = audio context, t = start time, dst = where the sound goes ---------- */
+  function fade(g,t,dur,vol,a,h){ a=a||0.004; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+a); g.gain.setValueAtTime(vol,t+Math.max(a,dur*(h||0.35))); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); }
+  function chain(c,src,t,dur,dst,vol,o){   // source -> filter -> tremolo -> fade -> dst. o.flt = [type, Hz, Q, Hz at the end], o.am = [Hz, depth 0..1, wave], o.a = attack s, o.h = share of the time at full level
+    o=o||{}; let n=src;
+    if(o.flt){ const f=c.createBiquadFilter(); f.type=o.flt[0]; f.frequency.setValueAtTime(o.flt[1],t); if(o.flt[3]) f.frequency.exponentialRampToValueAtTime(o.flt[3],t+dur); f.Q.value=o.flt[2]||1; n.connect(f); n=f; }
+    if(o.am){ const m=c.createGain(), l=c.createOscillator(), lg=c.createGain(); m.gain.value=1-o.am[1]/2; l.type=o.am[2]||'sine'; l.frequency.value=o.am[0]; lg.gain.value=o.am[1]/2; l.connect(lg); lg.connect(m.gain); l.start(t); l.stop(t+dur+0.02); n.connect(m); n=m; }
+    const g=c.createGain(); fade(g,t,dur,vol,o.a,o.h); n.connect(g); g.connect(dst);
+  }
+  function tone(c,type,t,dur,f0,f1,dst,vol,o){   // a tone that glides from f0 to f1. o.fm = [Hz, depth in Hz] makes it wobble
+    const s=c.createOscillator(); s.type=type; s.frequency.setValueAtTime(f0,t); if(f1&&f1!==f0) s.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    if(o&&o.fm){ const l=c.createOscillator(), lg=c.createGain(); l.frequency.value=o.fm[0]; lg.gain.value=o.fm[1]; l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t+dur+0.02); }
+    chain(c,s,t,dur,dst,vol,o); s.start(t); s.stop(t+dur+0.02);
+  }
+  function hiss(c,t,dur,dst,vol,o){ const s=c.createBufferSource(); s.buffer=c===ctx?out._n:c._n; s.loop=true; chain(c,s,t,dur,dst,vol,o); s.start(t,(t*7.13)%0.9); s.stop(t+dur+0.02); }
+  function robo(c,t,dst,vol,pitch,vowels,chop,len){   // a robot voice: one syllable per vowel, a buzz through that vowel's two bands, chopped by a square wave
+    len=len||0.085; for(let i=0;i<vowels.length;i++){ const v=VOW[vowels[i]], ts=t+i*(len+0.028), p=pitch*(i===vowels.length-1&&vowels.length>1?0.84:1);
+      for(let k=0;k<2;k++) tone(c,'sawtooth',ts,len,p,p*0.97,dst,vol*(k?0.55:1),{flt:['bandpass',v[k],k?9:6],am:[chop,0.85,'square'],a:0.006,h:0.7}); }
+    return vowels.length*(len+0.028);
+  }
+  /* ---------- the sounds. Each gets (c, t, dst) and returns how long it lasts ---------- */
+  const REC={
+    // Builders: weapons
+    shot_trooper(c,t,d){ tone(c,'square',t,0.07,980,300,d,0.16,{flt:['lowpass',2600,1]}); hiss(c,t,0.03,d,0.12,{flt:['highpass',2500,1]}); return 0.08; },
+    shot_lancer(c,t,d){ tone(c,'sawtooth',t,0.16,1900,170,d,0.2,{flt:['bandpass',1500,2,400]}); tone(c,'sine',t,0.16,2400,300,d,0.08); return 0.17; },
+    shot_rover(c,t,d){ for(let i=0;i<2;i++){ hiss(c,t+i*0.045,0.03,d,0.15,{flt:['bandpass',1900,2]}); tone(c,'square',t+i*0.045,0.03,430,330,d,0.1); } return 0.09; },
+    shot_tank(c,t,d){ tone(c,'sine',t,0.34,130,38,d,0.5,{h:0.2}); hiss(c,t,0.26,d,0.4,{flt:['lowpass',900,1,140]}); return 0.36; },
+    shot_turret(c,t,d){ tone(c,'square',t,0.09,640,230,d,0.17,{flt:['lowpass',2000,1]}); return 0.1; },
+    // Builders: units and buildings
+    place_b(c,t,d){ hiss(c,t,0.05,d,0.3,{flt:['bandpass',1300,3]}); tone(c,'triangle',t,0.09,190,150,d,0.3); return 0.1; },
+    built_b(c,t,d){ tone(c,'sawtooth',t,0.24,80,165,d,0.16,{flt:['lowpass',520,2]}); [440,554,659].forEach((f,i)=>tone(c,'square',t+0.2+i*0.075,0.07,f,f,d,0.13,{flt:['lowpass',2400,1]})); return 0.45; },
+    up_b(c,t,d){ [392,494,587,784].forEach((f,i)=>tone(c,'square',t+i*0.085,0.11,f,f,d,0.14,{flt:['lowpass',3000,1]})); tone(c,'sawtooth',t,0.5,60,240,d,0.12,{flt:['lowpass',700,3]}); return 0.5; },
+    move_b(c,t,d){ tone(c,'sawtooth',t,0.42,70,118,d,0.2,{flt:['lowpass',480,3],a:0.05,h:0.6}); hiss(c,t+0.3,0.08,d,0.18,{flt:['bandpass',900,2]}); return 0.44; },
+    die_unit_b(c,t,d){ hiss(c,t,0.2,d,0.34,{flt:['lowpass',1700,1,200]}); tone(c,'sine',t,0.2,170,48,d,0.3); return 0.22; },
+    die_bld_b(c,t,d){ hiss(c,t,0.7,d,0.5,{flt:['lowpass',1100,1,70],h:0.15}); tone(c,'sine',t,0.6,95,28,d,0.5,{h:0.15}); hiss(c,t+0.08,0.25,d,0.2,{flt:['bandpass',2400,2]}); return 0.72; },
+    alert_b(c,t,d){ for(let i=0;i<2;i++) tone(c,'square',t+i*0.2,0.15,i?392:523,i?392:523,d,0.2,{flt:['lowpass',1800,1]}); return 0.36; },
+    // Bloom: the animals
+    cricket(c,t,d,v){ v=v||1; for(let i=0;i<2;i++) tone(c,'sine',t+i*0.12,0.085,4300,4150,d,0.13*v,{am:[62,1,'square'],a:0.003,h:0.8}); return 0.21; },
+    frog(c,t,d,v){ v=v||1; tone(c,'sawtooth',t,0.22,104,76,d,0.34*v,{flt:['bandpass',680,4],am:[25,0.85,'square'],h:0.6}); tone(c,'sawtooth',t,0.22,104,76,d,0.16*v,{flt:['bandpass',1450,6],am:[25,0.85,'square'],h:0.6}); return 0.23; },
+    bee(c,t,d,v){ v=v||1; tone(c,'sawtooth',t,0.27,205,188,d,0.2*v,{fm:[24,20],flt:['lowpass',1700,1],a:0.04,h:0.6}); return 0.28; },
+    growl(c,t,d,v){ v=v||1; tone(c,'sawtooth',t,0.52,62,42,d,0.42*v,{flt:['lowpass',430,2],am:[13,0.7],a:0.04,h:0.55}); hiss(c,t,0.45,d,0.14*v,{flt:['lowpass',520,1],am:[13,0.7],a:0.05}); return 0.54; },
+    grunt(c,t,d,v){ v=v||1; tone(c,'triangle',t,0.3,152,112,d,0.36*v,{flt:['bandpass',420,2],am:[8,0.5],a:0.03,h:0.5}); return 0.31; },
+    scratch(c,t,d,v){ v=v||1; hiss(c,t,0.19,d,0.2*v,{flt:['bandpass',2600,1.5],am:[23,1,'square'],h:0.8}); tone(c,'sine',t+0.17,0.06,1700,2700,d,0.12*v); return 0.24; },
+    // Bloom: attacks, units and buildings
+    spit(c,t,d){ hiss(c,t,0.13,d,0.26,{flt:['bandpass',1900,3,480]}); tone(c,'sine',t,0.11,520,190,d,0.14); return 0.14; },
+    bite(c,t,d){ hiss(c,t,0.018,d,0.16,{flt:['highpass',3200,1]}); tone(c,'sine',t,0.03,1250,560,d,0.1); return 0.04; },
+    pop(c,t,d){ tone(c,'sine',t,0.1,230,58,d,0.42,{h:0.2}); hiss(c,t,0.13,d,0.3,{flt:['bandpass',950,2,300]}); return 0.14; },
+    thud(c,t,d){ tone(c,'sine',t,0.2,92,42,d,0.5,{h:0.2}); hiss(c,t,0.11,d,0.22,{flt:['lowpass',420,1]}); return 0.21; },
+    thorn(c,t,d){ hiss(c,t,0.05,d,0.42,{flt:['bandpass',3400,4,1500]}); return 0.06; },
+    hatch(c,t,d){ tone(c,'sine',t,0.05,300,880,d,0.24); hiss(c,t,0.05,d,0.12,{flt:['bandpass',1500,2]}); return 0.06; },
+    place_l(c,t,d){ hiss(c,t,0.2,d,0.2,{flt:['bandpass',3100,1,1500],a:0.06,h:0.5}); tone(c,'sine',t+0.05,0.12,112,70,d,0.3); return 0.22; },
+    built_l(c,t,d){ tone(c,'sine',t,0.075,2100,3000,d,0.17,{a:0.01}); tone(c,'sine',t+0.13,0.085,2500,3350,d,0.17,{a:0.01}); hiss(c,t,0.25,d,0.07,{flt:['bandpass',3600,1],a:0.08}); return 0.27; },
+    up_l(c,t,d){ tone(c,'sine',t,0.62,110,139,d,0.3,{am:[6,0.35],a:0.08,h:0.6}); tone(c,'sine',t,0.62,165,208,d,0.18,{am:[6,0.35],a:0.08,h:0.6}); hiss(c,t,0.5,d,0.07,{flt:['bandpass',3000,1],a:0.12}); return 0.64; },
+    roots(c,t,d){ hiss(c,t,0.75,d,0.34,{flt:['lowpass',210,1],a:0.15,h:0.6}); tone(c,'sawtooth',t+0.1,0.55,58,47,d,0.2,{flt:['lowpass',330,3],am:[11,0.9,'square'],a:0.05}); return 0.78; },
+    drain(c,t,d){ hiss(c,t,0.22,d,0.34,{flt:['bandpass',320,3,880],a:0.07,h:0.6}); return 0.23; },
+    die_unit_l(c,t,d){ tone(c,'sine',t,0.13,940,290,d,0.2); hiss(c,t,0.1,d,0.18,{flt:['bandpass',1250,2]}); return 0.14; },
+    die_bld_l(c,t,d){ for(let i=0;i<2;i++) hiss(c,t+i*0.07,0.035,d,0.34,{flt:['highpass',1500,1]}); tone(c,'sawtooth',t+0.05,0.55,84,38,d,0.34,{flt:['lowpass',310,2],h:0.3}); return 0.62; },
+    alert_l(c,t,d){ tone(c,'sawtooth',t,0.32,1050,1050,d,0.16,{fm:[15,190],flt:['bandpass',1500,2],a:0.02,h:0.7}); return 0.33; },
+    // both sides
+    meteor(c,t,d){ tone(c,'sine',t,2.6,1700,260,d,0.11,{a:0.3,h:0.9}); return 2.6; },
+    impact(c,t,d){ hiss(c,t,1.1,d,0.6,{flt:['lowpass',700,1,55],h:0.12}); tone(c,'sine',t,0.9,74,24,d,0.6,{h:0.12}); return 1.15; },
+    rank(c,t,d){ tone(c,'triangle',t,0.1,1320,1320,d,0.15); tone(c,'triangle',t+0.08,0.16,1760,1760,d,0.15); return 0.25; },
+    clean(c,t,d){ hiss(c,t,0.05,d,0.2,{flt:['bandpass',2300,2]}); return 0.06; },
+    supply(c,t,d){ for(let i=0;i<2;i++) tone(c,'square',t+i*0.13,0.09,196,196,d,0.16,{flt:['lowpass',1200,1]}); return 0.24; },
+    deny(c,t,d){ tone(c,'square',t,0.11,150,118,d,0.15,{flt:['lowpass',900,1]}); return 0.12; },
+    win(c,t,d){ [523,659,784,1047].forEach((f,i)=>tone(c,'triangle',t+i*0.13,i===3?0.5:0.16,f,f,d,0.22)); return 0.95; },
+    lose(c,t,d){ [392,330,262,196].forEach((f,i)=>tone(c,'triangle',t+i*0.17,i===3?0.6:0.2,f,f*0.985,d,0.22)); return 1.15; }
+  };
+  const GAP={shot_trooper:70,shot_rover:85,shot_lancer:110,shot_tank:140,shot_turret:90,spit:90,bite:60,pop:80,thud:120,thorn:90,die_unit_b:70,die_unit_l:70,die_bld_b:150,die_bld_l:150,drain:900,clean:260,hatch:250,rank:400,voice:900,sel:1600,deny:300};   // ms: the same sound is not started again sooner than this (120 where none is given)
+  function voiceRec(fac,type,short){   // what a unit of this kind says: a function (c, t, dst) -> seconds
+    if(fac==='bloom'){ const k=BEAST[type]||'cricket'; return (c,t,d)=>REC[k](c,t,d,short?0.8:1); }
+    const r=ROBO[type]||ROBO.trooper; return (c,t,d)=>robo(c,t,d,0.3,r[0],short?r[1].slice(0,1):r[1],r[2]);
+  }
+  function run(key,fn,vol,pan,gap){   // start one sound now, unless its gap or the limit of sounds at once says no
+    if(!on||!touched) return false; if(!ctx&&!boot()) return false; if(ctx.state!=='running'){ wake(); if(ctx.state!=='running') return false; }
+    const now=performance.now(); if(now-(last[key]||-1e9)<(gap||GAP[key]||120)) return false; if(live>=MAXLIVE) return false; last[key]=now;
+    try{ const c=ctx, t=c.currentTime+0.012, g=c.createGain(); g.gain.value=Math.max(0,Math.min(1,vol===undefined?1:vol)); let dst=g;
+      if(pan&&c.createStereoPanner){ const p=c.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); g.connect(p); p.connect(out); } else g.connect(out);
+      const dur=fn(c,t,dst)||0.3; live++; count[key]=(count[key]||0)+1; setTimeout(()=>{ live--; try{ g.disconnect(); }catch(e){} },dur*1000+150); return true;
+    }catch(e){ err=String(e&&e.stack||e); return false; }
+  }
+  function wake(){ asleep=false; try{ const p=ctx.resume(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+  function renderTest(name,fac,type){   // test hook: make the sound into memory and measure it. name 'voice' = what a unit of that side and kind says
+    const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext, sr=44100, fn=name==='voice'?voiceRec(fac,type,false):REC[name]; if(!OC||!fn) return Promise.resolve(null);
+    const c=new OC(1,Math.floor(sr*3.2),sr), g=rig(c); c._n=g._n; let dur=0; try{ dur=fn(c,0.02,g); }catch(e){ return Promise.resolve({err:String(e)}); }
+    const done=b=>{ const d=b.getChannelData(0); let peak=0, ss=0, nan=0, lastLoud=0, zc=0, n=0; const end=Math.min(d.length,Math.floor((dur+0.1)*sr));
+      for(let i=0;i<d.length;i++){ const v=d[i]; if(v!==v){ nan++; continue; } const a=Math.abs(v); if(a>peak) peak=a; if(a>0.004) lastLoud=i; if(i<end){ ss+=v*v; n++; if(i&&(v>=0)!==(d[i-1]>=0)) zc++; } }
+      return {dur:Math.round(dur*1000)/1000,peak:Math.round(peak*1000)/1000,rms:Math.round(Math.sqrt(ss/(n||1))*1000)/1000,nan:nan,tail:Math.round(lastLoud/sr*1000)/1000,hz:Math.round(zc/2/((n||1)/sr))}; };   // hz = crossings of zero per second / 2: a rough "how high does it sound"
+    return new Promise(res=>{ c.oncomplete=e=>res(done(e.renderedBuffer)); const p=c.startRendering(); if(p&&p.then) p.then(b=>res(done(b))).catch(e=>res({err:String(e)})); });
+  }
+  return {
+    play:function(name,vol,pan){ const fn=REC[name]; return fn?run(name,fn,vol,pan):false; },
+    voice:function(fac,type,vol,pan,kind){ return run(kind==='sel'?'sel':'voice',voiceRec(fac,type,kind==='sel'),vol,pan); },   // kind 'sel' = the short form, when a squad is picked
+    ready:function(fac,type,vol,pan){ const v=voiceRec(fac,type,true); return run('ready_'+type,(c,t,d)=>{ if(fac==='bloom'){ REC.hatch(c,t,d); return 0.07+v(c,t+0.07,d); } tone(c,'square',t,0.05,880,880,d,0.12,{flt:['lowpass',2600,1]}); return 0.08+v(c,t+0.08,d); },vol,pan,450); },   // a unit is ready: a blip or a pop, then what it says
+    unlock:function(){ touched=true; if(!on) return; if(!ctx) boot(); if(ctx&&(ctx.state!=='running'||asleep)) wake(); },   // call from a touch: phones only allow sound after one
+    hush:function(){ if(ctx){ asleep=true; try{ const p=ctx.suspend(); if(p&&p.catch) p.catch(function(){}); }catch(e){} } },   // the page was hidden
+    set:function(v){ on=!!v; if(!on) this.hush(); else if(touched) this.unlock(); },
+    isOn:function(){ return on; },
+    names:function(){ return Object.keys(REC); },
+    voices:function(){ return {robo:ROBO,beast:BEAST}; },   // test hook: what each kind of unit says
+    info:function(){ return {on:on,touched:touched,state:ctx?ctx.state:'none',live:live,count:Object.assign({},count),err:err}; },
+    renderTest:renderTest
+  };
+})();
+
 /* ================= ART: how units, buildings and roots look =================
    The body comes from the faction: Builders are steel machines, Bloom is leaves, bark and roots.
    The outline and the lights come from the side: blue = you, red = the enemy (COL in ui.js).
    Every drawing takes a 2D context g, so the same code draws on the map and makes the icons of the Train list. */
 const STEEL=[{hi:'#d5e2ea',mid:'#9bb0bc',lo:'#647a87',dk:'#2d3d46'},{hi:'#ecddd6',mid:'#bca69d',lo:'#876e64',dk:'#46342d'}];
 const LEAF=[{hi:'#c2f27e',mid:'#63c659',lo:'#2f8a43',dk:'#1a4f29',bark:'#94714a',barkD:'#553d26'},{hi:'#e6e684',mid:'#aebd4c',lo:'#738530',dk:'#3f4c1c',bark:'#a36844',barkD:'#5e3622'}];
-const CHIPCOL={worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff',tank:'#7fb2ff',mite:'#c2f27e',spitter:'#63c659',burster:'#e6e684',behemoth:'#c9a26b'};   // the letters on the squad buttons
+const CHIPCOL={worker:'#a9c1cd',trooper:'#5cc8ff',lancer:'#3ee6c4',rover:'#a3a0ff',tank:'#7fb2ff',mite:'#c2f27e',spitter:'#63c659',burster:'#e6e684',behemoth:'#c9a26b',drone:'#ffd24a',burrower:'#d9a66b'};   // the letters on the squad buttons
 const T2=6.2832;
 function leafIdx(o){ return o&&S&&S.players[0].fac==='bloom'&&S.players[1].fac==='bloom'?1:0; }   // the enemy's Bloom is as green as yours, except when both sides are Bloom: then its leaves turn olive so the two can be told apart
 function leafOf(o){ return LEAF[leafIdx(o)]; }
@@ -2031,6 +2313,19 @@ const UNIT_ART={
     g.fillStyle=fl?'#ffffff':L.bark; g.strokeStyle=c.f; g.lineWidth=0.065; g.beginPath(); for(let k=0;k<8;k++){ const a=k*T2/8+0.2; g.lineTo(Math.cos(a)*r*R[k],Math.sin(a)*r*R[k]); } g.closePath(); g.fill(); g.stroke();   // gnarled trunk
     crown(g,L,[[-r*0.5,-r*0.34,r*0.4,0],[-r*0.5,r*0.34,r*0.4,0],[-r*0.24,0,r*0.44,1]]);                                                // leaves on its back
     g.fillStyle=c.s; pc(g,r*0.58,-r*0.22,r*0.1); g.fill(); pc(g,r*0.58,r*0.22,r*0.1); g.fill(); },                                   // eyes
+  drone(g,r,o,fl,u){ const s=STEEL[o], c=COL[o], a=(u&&S?S.tick:0)*0.9, k=r*0.86;                                                      // the Builders' scout: four rotors on a cross, seen from above
+    g.strokeStyle=s.dk; g.lineWidth=0.06; pl(g,-k,-k,k,k); pl(g,-k,k,k,-k);                                                            // arms
+    for(const q of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const x=q[0]*k, y=q[1]*k, t=a*q[0]*q[1]+q[0]; g.fillStyle='rgba(213,226,234,.3)'; pc(g,x,y,r*0.52); g.fill(); g.strokeStyle=s.hi; g.lineWidth=0.035; pl(g,x-Math.cos(t)*r*0.48,y-Math.sin(t)*r*0.48,x+Math.cos(t)*r*0.48,y+Math.sin(t)*r*0.48); }   // rotor discs, each with a blade that spins
+    g.fillStyle=fl?'#ffffff':s.hi; g.strokeStyle=c.f; g.lineWidth=0.05; pn(g,4,r*0.66,0); g.fill(); g.stroke();                         // body
+    g.fillStyle=c.f; pc(g,r*0.2,0,r*0.2); g.fill(); g.fillStyle=c.s; pc(g,r*0.26,0,r*0.08); g.fill(); },                              // camera eye
+  burrower(g,r,o,fl,u){ const L=leafOf(o), c=COL[o];                                                                                  // the Bloom's scout: a root grub that digs
+    if(u&&u.bur){ g.fillStyle='rgba(60,42,26,.85)'; g.beginPath(); g.ellipse(-r*0.3,0,r*1.6,r*0.9,0,0,T2); g.fill(); g.strokeStyle=L.bark; g.lineWidth=0.05; g.beginPath(); g.ellipse(-r*0.1,0,r*1.0,r*0.5,0,0,T2); g.stroke();
+      g.strokeStyle=c.f; g.lineWidth=0.035; g.setLineDash([0.09,0.09]); g.beginPath(); g.ellipse(-r*0.3,0,r*1.6,r*0.9,0,0,T2); g.stroke(); g.setLineDash([]); return; }   // under the ground: only a ridge of earth shows, and only to its owner
+    g.fillStyle=L.barkD; pc(g,-r*0.8,0,r*0.5); g.fill();                                                                               // tail
+    g.fillStyle=fl?'#ffffff':L.bark; g.strokeStyle=c.f; g.lineWidth=0.05; g.beginPath(); g.ellipse(0,0,r*1.05,r*0.74,0,0,T2); g.fill(); g.stroke();   // body
+    g.strokeStyle=L.barkD; g.lineWidth=0.04; pl(g,-r*0.35,-r*0.62,-r*0.35,r*0.62); pl(g,r*0.1,-r*0.68,r*0.1,r*0.68);                    // rings
+    g.fillStyle=L.hi; g.beginPath(); g.moveTo(r*1.4,0); g.lineTo(r*0.72,-r*0.46); g.lineTo(r*0.72,r*0.46); g.closePath(); g.fill();     // digging snout
+    g.fillStyle=c.s; pc(g,r*0.56,-r*0.3,r*0.09); g.fill(); pc(g,r*0.56,r*0.3,r*0.09); g.fill(); },                                   // eyes
   scrubber(g,r,o,fl,u){ const s=STEEL[o], c=COL[o], w=u&&u.ctile>=0&&u.cat||u&&u.ct>0;                                                // the Builders' cleaner: a round floor machine with two brushes in front
     g.fillStyle=s.dk; g.strokeStyle=w?'#b8ffd0':s.lo; g.lineWidth=0.05; pc(g,r*0.86,-r*0.56,r*0.44); g.fill(); g.stroke(); pc(g,r*0.86,r*0.56,r*0.44); g.fill(); g.stroke();   // brushes: their rims glow pale green while it works
     g.fillStyle=fl?'#ffffff':s.mid; g.strokeStyle=c.f; g.lineWidth=0.055; pc(g,-r*0.08,0,r*0.98); g.fill(); g.stroke();                 // round body
@@ -2049,8 +2344,21 @@ function plate(g,w,h,o,fl){   // Builders: a steel base plate with the side's co
   g.fillStyle=fl?'#ffffff':s.dk; g.strokeStyle=c.f; g.lineWidth=0.09; pr(g,0.07,0.07,w-0.14,h-0.14,0.2); g.fill(); g.stroke();
   g.fillStyle=fl?'#ffffff':s.lo; pr(g,0.22,0.22,w-0.44,h-0.44,0.12); g.fill();
   g.fillStyle=s.hi; for(const q of [[0.36,0.36],[w-0.36,0.36],[0.36,h-0.36],[w-0.36,h-0.36]]){ pc(g,q[0],q[1],0.055); g.fill(); } }
-function grove(g,w,h,o,fl){   // Bloom: a patch of dark undergrowth with the side's colour round it
-  const L=leafOf(o), c=COL[o]; g.fillStyle=fl?'#ffffff':L.dk; g.strokeStyle=c.f; g.lineWidth=0.08; g.beginPath(); g.ellipse(w/2,h/2,w/2-0.08,h/2-0.08,0,0,T2); g.fill(); g.stroke(); }
+function lump(g,cx,cy,rx,ry,seed,amp){   // a closed outline that wavers around an oval: nothing that grows is a perfect oval
+  const N=18, rad=a=>1+amp*Math.sin(a*3+seed)+amp*0.6*Math.sin(a*5+seed*2.3); g.beginPath();
+  for(let k=0;k<=N;k++){ const a=k*T2/N, r=rad(a), x=cx+Math.cos(a)*rx*r, y=cy+Math.sin(a)*ry*r; if(!k){ g.moveTo(x,y); continue; }
+    const m=(k-0.5)*T2/N, q=rad(m)*1.02; g.quadraticCurveTo(cx+Math.cos(m)*rx*q,cy+Math.sin(m)*ry*q,x,y); }
+  g.closePath(); }
+function grove(g,w,h,o,fl){   // Bloom: a patch of dark undergrowth with an uneven edge in the side's colour, and roots that grip the ground around it
+  const L=leafOf(o), c=COL[o], cx=w/2, cy=h/2, rx=w/2-0.13, ry=h/2-0.13, sd=w*1.7+h*2.9, n=5+Math.round(w+h);
+  g.strokeStyle=L.barkD; g.lineCap='round';
+  for(let k=0;k<n;k++){ const a=k*T2/n+sd, e=0.15+0.09*Math.sin(k*2.1+sd); g.lineWidth=0.12-0.03*(k%2); g.beginPath(); g.moveTo(cx+Math.cos(a)*rx*0.75,cy+Math.sin(a)*ry*0.75);
+    g.quadraticCurveTo(cx+Math.cos(a+0.22)*rx,cy+Math.sin(a+0.22)*ry,cx+Math.cos(a+0.1)*(rx+e),cy+Math.sin(a+0.1)*(ry+e)); g.stroke(); }
+  g.lineCap='butt';
+  lump(g,cx,cy,rx,ry,sd,0.055); g.fillStyle=fl?'#ffffff':L.dk; g.fill(); g.strokeStyle=c.f; g.lineWidth=0.06; g.stroke();
+  if(!fl){ g.fillStyle='rgba(0,0,0,.2)'; lump(g,cx+0.04,cy+0.07,rx*0.8,ry*0.78,sd+1.3,0.08); g.fill();                                   // shade under the leaves
+    g.fillStyle=L.lo; for(let k=0;k<n;k++){ const a=k*T2/n+sd+0.5, q=0.86+0.06*Math.sin(k*3.3); pc(g,cx+Math.cos(a)*rx*q,cy+Math.sin(a)*ry*q,0.1+0.03*(k%3)); g.fill(); } }   // tufts of leaves along the edge
+}
 const BLD_ART={
   hub(g,b,w,h,o,fl,now){ const s=STEEL[o], c=COL[o], cy=h/2-0.2; plate(g,w,h,o,fl);
     g.fillStyle=c.f; g.fillRect(0.52,0.66,0.12,h-1.32); g.fillRect(w-0.64,0.66,0.12,h-1.32);                                           // light strips
@@ -2129,27 +2437,64 @@ const BLD_ART={
 
 function drawBld(b,labels,now){
   const c=COL[b.owner], d=BUILDINGS[b.type], flash=S.tick-b.hit<3, seld=ui.info===b.id, small=b.w===1&&b.h===1;
+  const m=b.mv, mk=m?(m.st==='pack'?1-0.55*clamp(m.t/MOVE_PACK,0,1):(m.st==='unpack'?0.45+0.55*clamp(m.t/MOVE_SETUP,0,1):1)):1;   // being packed for a move it folds up; being set up again it unfolds
   ctx.save(); ctx.translate(b.tx,b.ty); ctx.globalAlpha=b.built?1:0.55; ctx.lineJoin='round';
   if(!b.built&&d.grow&&!d.wall){ const k=0.45+0.55*clamp(b.prog,0,1); ctx.translate(b.w/2,b.h/2); ctx.scale(k,k); ctx.translate(-b.w/2,-b.h/2); }   // a Bloom building grows as it is built
+  if(mk<1){ ctx.translate(b.w/2,b.h/2); ctx.scale(mk,mk); ctx.translate(-b.w/2,-b.h/2); }
   BLD_ART[b.type](ctx,b,b.w,b.h,b.owner,flash,now); ctx.restore();
   if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(b.tx-0.06,b.ty-0.06,b.w+0.12,b.h+0.12,0.24); ctx.stroke();
     if(d.range){ ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,d),0,TAU); ctx.stroke(); } }
-  if(d.abbr&&!small) labels.push({x:b.x,y:b.ty+b.h-0.56,t:d.abbr,s:Math.min(b.w,b.h)*0.2+0.1,c:c.s});
+  if(d.abbr&&!small) labels.push({x:b.x,y:b.ty+b.h-0.56,t:d.abbr+(b.lvl>1?' '+b.lvl:''),s:Math.min(b.w,b.h)*0.2+0.1,c:c.s});   // a Hub or Heart above level 1 shows its level
   const bx=b.tx+(small?0.12:0.2), bw=b.w-(small?0.24:0.4), by=b.ty+b.h-(small?0.24:0.3);
   if(!b.built) bar(bx,by,bw,b.prog,'#ffcf5a');
   else if(b.q.length){ const it=b.q[0]; bar(bx,by,bw,1-it.t/UNITS[it.u].time,b.stall?'#ff8a78':'#7dffa8'); }
   else if(b.rs) bar(bx,by,bw,1-b.rs.t/b.rs.T,'#c79bff');                                                                              // research under way
+  if(b.up) bar(bx,by-(b.q.length?0.2:0),bw,1-b.up.t/b.up.T,RANK_GOLD);                                                                // a level or Draining roots under way: a gold bar, above the training bar if there is one
+  if(m&&(m.st==='pack'||m.st==='unpack')) bar(bx,by,bw,m.st==='pack'?m.t/MOVE_PACK:m.t/MOVE_SETUP,'#8fd3ff');
   if(b.built&&b.hp<d.hp) bar(bx,b.ty+(small?0.08:0.14),bw,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
   if(b.rep){ const px=b.tx+b.w-(small?0.5:0.34), py=b.ty+0.5; ctx.strokeStyle=b.nr?'#ff8a78':'#ffcf5a'; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(px-0.18,py); ctx.lineTo(px+0.18,py); ctx.moveTo(px,py-0.18); ctx.lineTo(px,py+0.18); ctx.stroke(); }   // a "+" marks a building under repair
 }
+function drawCarried(b,now){   // a building on its way to a new spot: a small copy of it rides on the worker that carries it
+  const k=0.42; ctx.save(); ctx.translate(b.x-b.w*k/2,b.y-b.h*k/2-0.3); ctx.scale(k,k); ctx.lineJoin='round'; BLD_ART[b.type](ctx,b,b.w,b.h,b.owner,false,now); ctx.restore(); }
 function drawUnit(u,x,y,sel){
-  const r=u.r;
+  const r=u.r, ud=UNITS[u.type];
   if(sel){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(x,y,r+0.17,0,TAU); ctx.stroke(); }
   if(u.rank>=3){ ctx.strokeStyle=RANK_GOLD; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(x,y,r+0.085,0,TAU); ctx.stroke(); }   // top rank: a thin gold ring (the stripes are drawn by drawRank)
-  ctx.fillStyle='rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(x+0.06,y+0.1,r*1.05,r*0.82,0,0,TAU); ctx.fill();                          // a soft shadow lifts the unit off the ground
+  if(ud.fly){ ctx.fillStyle='rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x+0.2,y+0.46,r*0.9,r*0.6,0,0,TAU); ctx.fill(); }               // what flies throws its shadow far below it
+  else if(!u.bur){ ctx.fillStyle='rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(x+0.06,y+0.1,r*1.05,r*0.82,0,0,TAU); ctx.fill(); }       // a soft shadow lifts the unit off the ground
   ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(u.fy,u.fx)); ctx.lineJoin='round';
   UNIT_ART[u.type](ctx,r,u.owner,S.tick-u.hit<3,u); ctx.restore();
   if(u.hp<u.mhp) bar(x-0.35,y-r-0.3,0.7,u.hp/u.mhp,u.hp/u.mhp>0.4?'#6fe08a':'#ff8a78');
+}
+/* ---------- shots: who fired decides the shape, the side decides the colour: blue = yours, red = the enemy's.
+   A Builders shot is light: a bolt, a beam, a shell. A Bloom shot is a living thing, green, with the side's colour as its rim. f.t runs from f.T down to 0. ---------- */
+const SHOT={trooper:'tr',turret:'tr',rover:'tw',lancer:'bm',tank:'sh',spitter:'gl',thorn:'dart',mite:'bite',behemoth:'slam',burster:'pop'};
+function drawShot(f){
+  const T=f.T||0.12, k=clamp(1-f.t/T,0,1), o=f.o?1:0, c=COL[o], dx=f.x2-f.x1, dy=f.y2-f.y1, D=Math.hypot(dx,dy)||1, ux=dx/D, uy=dy/D, kind=SHOT[f.u]||'tr', big=f.u==='turret';
+  const X=q=>f.x1+dx*clamp(q,0,1), Y=q=>f.y1+dy*clamp(q,0,1);
+  const seg=(q0,q1,w,col,al,ox,oy)=>{ ctx.globalAlpha=al; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(X(q0)+(ox||0),Y(q0)+(oy||0)); ctx.lineTo(X(q1)+(ox||0),Y(q1)+(oy||0)); ctx.stroke(); };
+  const dot=(x,y,r,col,al)=>{ ctx.globalAlpha=al; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill(); };
+  const ring=(x,y,r,w,col,al)=>{ ctx.globalAlpha=al; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.stroke(); };
+  ctx.lineCap='round';
+  if(kind==='tr'){ seg(k-0.34,k,big?0.2:0.14,c.f,0.6); seg(k-0.3,k,big?0.075:0.05,'#ffffff',1);                                             // a bolt of light: Trooper, Turret
+    if(k<0.4) dot(f.x1+ux*0.2,f.y1+uy*0.2,(big?0.16:0.11)*(1-k),c.s,0.9); if(k>0.7){ dot(f.x2,f.y2,0.1,c.s,1); ring(f.x2,f.y2,0.1+0.25*(k-0.7),0.04,c.f,1-(k-0.7)*3); } }
+  else if(kind==='tw'){ for(const sgn of [-1,1]){ const ox=-uy*0.1*sgn, oy=ux*0.1*sgn, q=k-(sgn>0?0.08:0); seg(q-0.26,q,0.1,c.f,0.6,ox,oy); seg(q-0.22,q,0.04,'#ffffff',1,ox,oy); }   // two bolts side by side, one a step behind: Rover
+    if(k>0.7) dot(f.x2,f.y2,0.09,c.s,1); }
+  else if(kind==='bm'){ const a=1-k; seg(0,1,0.24*(1-0.5*k),c.f,0.5*a); seg(0,1,0.07,'#ffffff',Math.min(1,a*1.4));                         // a beam the whole way: Lancer
+    dot(f.x2,f.y2,0.17*(1-0.4*k),c.s,a); ctx.globalAlpha=a; ctx.strokeStyle=c.s; ctx.lineWidth=0.04; ctx.beginPath(); for(let i=0;i<4;i++){ const g=i*1.571+0.6; ctx.moveTo(f.x2,f.y2); ctx.lineTo(f.x2+Math.cos(g)*0.3,f.y2+Math.sin(g)*0.3); } ctx.stroke(); }
+  else if(kind==='sh'){ seg(0,k,0.07,'#c9d3d8',0.22); seg(k-0.2,k,0.26,c.f,0.45); seg(k-0.16,k,0.15,'#3a4850',1); dot(X(k),Y(k),0.09,'#fff1cc',1);                      // a shell with smoke behind it: Tank
+    if(k<0.3){ dot(f.x1+ux*0.5,f.y1+uy*0.5,0.24*(1-k*2),'#fff6d8',0.95); ring(f.x1+ux*0.5,f.y1+uy*0.5,0.26,0.05,c.f,0.8*(1-k*3)); }
+    if(k>0.75){ const q=(k-0.75)*4, R=(f.b||0.9); dot(f.x2,f.y2,R*(0.35+0.4*q),'#ffd27a',0.75*(1-q*0.6)); ring(f.x2,f.y2,R*(0.5+0.5*q),0.07,c.f,1-q*0.7); } }
+  else if(kind==='gl'){ const L=leafOf(o); dot(X(k-0.2),Y(k-0.2),0.06,L.mid,0.5); dot(X(k-0.1),Y(k-0.1),0.09,L.mid,0.75); dot(X(k),Y(k),0.14,L.hi,1); ring(X(k),Y(k),0.14,0.04,c.f,1);   // a glob of sap with drops behind it: Spitter
+    if(k>0.8){ const q=(k-0.8)*5; for(let i=0;i<5;i++){ const g=i*1.257+f.x1; dot(f.x2+Math.cos(g)*0.38*q,f.y2+Math.sin(g)*0.38*q,0.055,L.hi,1-q*0.5); } ring(f.x2,f.y2,0.12+0.2*q,0.035,c.f,1-q); } }
+  else if(kind==='dart'){ const L=leafOf(o); seg(k-0.22,k,0.06,L.bark,1); dot(X(k),Y(k),0.05,c.s,1); }                                    // a thorn (battles saved before version 1.4)
+  else if(kind==='bite'){ const a=1-k*0.7, g0=Math.atan2(uy,ux), sp=0.95*(1-k); ctx.globalAlpha=a; ctx.strokeStyle=c.f; ctx.lineWidth=0.07; ctx.beginPath();   // two jaws snap shut on the target: Mite
+    for(const sgn of [-1,1]){ const g=g0+3.1416+sgn*(0.25+sp); ctx.moveTo(f.x2+Math.cos(g)*0.32,f.y2+Math.sin(g)*0.32); ctx.lineTo(f.x2,f.y2); } ctx.stroke(); dot(f.x2,f.y2,0.055,'#ffffff',a); }
+  else if(kind==='slam'){ const L=leafOf(o), R=(f.b||0.8), a=1-k; ring(f.x2,f.y2,R*(0.35+0.65*k),0.12,L.bark,a); ring(f.x2,f.y2,R*(0.3+0.6*k),0.04,c.f,a);                 // the ground shakes in a ring: Behemoth
+    for(let i=0;i<5;i++){ const g=i*1.257+f.y1; dot(f.x2+Math.cos(g)*R*(0.4+0.5*k),f.y2+Math.sin(g)*R*(0.4+0.5*k),0.06,L.barkD,a); } }
+  else { const R=(f.b||0.9), a=1-k; dot(f.x2,f.y2,R*0.3*(1-k*0.5),'#fff3c4',a); ring(f.x2,f.y2,R*(0.25+0.75*k),0.06,c.f,a);                 // a pod that bursts: Burster
+    ctx.globalAlpha=a; ctx.strokeStyle='#ffb83d'; ctx.lineWidth=0.07; ctx.beginPath(); for(let i=0;i<8;i++){ const g=i*0.785+f.x1*2, r0=R*(0.2+0.55*k), r1=r0+0.22; ctx.moveTo(f.x2+Math.cos(g)*r0,f.y2+Math.sin(g)*r0); ctx.lineTo(f.x2+Math.cos(g)*r1,f.y2+Math.sin(g)*r1); } ctx.stroke(); }
+  ctx.lineCap='butt'; ctx.globalAlpha=1;
 }
 const RANK_GOLD='#ffd24a';
 function drawRank(x,y,r,n){   // rank marks, the same gold for both sides: n stripes at the unit's upper right, pointing up on the screen whichever way the unit faces. Drawn after all units, so a crowd cannot hide them
@@ -2197,7 +2542,9 @@ function paintTerrain(c,m,S,TP){   // c = the big picture (TP pixels per tile), 
     c.restore(); }
 }
 
-/* ---------- roots: mossy ground with root lines that run back toward the Heart or Seed they grow from ---------- */
+/* ---------- roots: a forest floor. Dark earth, moss, fallen leaves and twigs, with roots that run back toward the Heart or Seed they grow from.
+   The edge of the rooted ground wavers and its outer corners are round; a thin line in the side's colour follows it. Painted tile by tile (RP pixels a tile) into a picture of the whole map. ---------- */
+const RP=24;
 let _rootD=0;
 function hash3(x,y,k){ return ((((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1000)/1000; }
 function rootSources(){ const out=[]; for(const b of S.blds) if(!b.dead&&b.built&&BUILDINGS[b.type].root) out.push({x:b.x,y:b.y,v:b.owner+1,id:b.id}); return out; }
@@ -2209,25 +2556,53 @@ function rootParent(x,y,v,seen,W,H,srcs){   // which of the 8 tiles around it a 
   return best;
 }
 function rootGate(x,y,k,px,py){   // where a root line leaves tile (x,y) toward neighbour k: a point on the shared side (both tiles agree on it), or the shared corner
-  if(k===0) return [px+16,py+4+hash3(x,y,20)*8]; if(k===1) return [px,py+4+hash3(x-1,y,20)*8];
-  if(k===2) return [px+4+hash3(x,y,21)*8,py+16]; if(k===3) return [px+4+hash3(x,y-1,21)*8,py];
-  return [px+(DX8[k]>0?16:0),py+(DY8[k]>0?16:0)];
+  const a=RP*0.25, b=RP*0.5;
+  if(k===0) return [px+RP,py+a+hash3(x,y,20)*b]; if(k===1) return [px,py+a+hash3(x-1,y,20)*b];
+  if(k===2) return [px+a+hash3(x,y,21)*b,py+RP]; if(k===3) return [px+a+hash3(x,y-1,21)*b,py];
+  return [px+(DX8[k]>0?RP:0),py+(DY8[k]>0?RP:0)];
 }
-function paintRootTile(c,m,x,y,v,seen,W,H,srcs){   // one 16 by 16 pixel tile of the root picture, and its dot on the small map
-  const px=x*16, py=y*16, n=Math.floor(hash3(x,y,1)*4);
-  if(v===9){ c.fillStyle='rgba(58,16,74,.82)'; c.fillRect(px,py,16,16); c.fillStyle='rgba(190,90,220,.6)'; c.fillRect(px+2+n*3,py+3+n*2,3,3); c.fillRect(px+10-n*2,py+10-n,2,2); m.fillStyle='#8a3fb0'; m.fillRect(x,y,1,1); return; }   // rotten ground
-  const own=v-1, li=leafIdx(own), L=LEAF[li];
-  c.fillStyle=li?'rgba(70,74,30,.66)':'rgba(30,74,42,.66)'; c.fillRect(px,py,16,16);                                                    // moss
-  c.fillStyle=li?'rgba(174,189,76,.4)':'rgba(99,198,89,.4)'; c.fillRect(px+2+n*3,py+3+((n*5)%7),2,2); c.fillRect(px+10-n*2,py+11-n,2,2);
-  const side=COL[own].f; c.fillStyle=side; c.globalAlpha=0.42;                                                                          // the rim of the rooted ground carries the side's colour
-  if(x===0||seen[y*W+x-1]!==v) c.fillRect(px,py,1.5,16); if(x===W-1||seen[y*W+x+1]!==v) c.fillRect(px+14.5,py,1.5,16);
-  if(y===0||seen[(y-1)*W+x]!==v) c.fillRect(px,py,16,1.5); if(y===H-1||seen[(y+1)*W+x]!==v) c.fillRect(px,py+14.5,16,1.5); c.globalAlpha=1;
-  const cx=px+5+hash3(x,y,2)*6, cy=py+5+hash3(x,y,3)*6, links=[], pk=rootParent(x,y,v,seen,W,H,srcs), dist=_rootD; if(pk>=0) links.push(pk);
-  for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx]!==v) continue; const q=rootParent(nx,ny,v,seen,W,H,srcs); if(q>=0&&nx+DX8[q]===x&&ny+DY8[q]===y) links.push(k); }
-  c.strokeStyle=li?'#8f5c3d':'#80623f'; c.lineCap='round'; c.lineWidth=clamp(3.6-0.36*dist,1.3,3.6); c.beginPath();                                    // thick near the tree, thin at the tips
-  for(const k of links){ const e=rootGate(x,y,k,px,py); c.moveTo(cx,cy); c.quadraticCurveTo((cx+e[0])/2+(hash3(x,y,30+k)-0.5)*3,(cy+e[1])/2+(hash3(x,y,40+k)-0.5)*3,e[0],e[1]); }
-  c.stroke();
-  if(!links.length){ c.fillStyle=li?'#8f5c3d':'#80623f'; c.beginPath(); c.arc(cx,cy,1.6,0,T2); c.fill(); }
+function rimIn(u,line,k){ return clamp(2.5+1.7*Math.sin(u*0.31+line*1.9+k*2.4)+1.0*Math.sin(u*0.77+line*0.7+k),0.4,5.4); }   // how far inside its tile the edge of rooted ground is drawn, u pixels along grid line `line`: the same for the two tiles that meet there, so the wavering edge runs on unbroken
+function rootOutline(x,y,v,seen,W,H){   // the shape of one tile of rooted ground, as path steps, and the parts of it that are the outer edge (rims)
+  const at=(xx,yy)=>xx>=0&&yy>=0&&xx<W&&yy<H&&seen[yy*W+xx]===v, px=x*RP, py=y*RP, R=RP*0.3, sm=q=>{ q=clamp(q,0,1); return q*q*(3-2*q); };
+  const SD=[[px,py,1,0,0,1,0,-1,y,0],[px+RP,py,0,1,-1,0,1,0,x+1,1],[px+RP,py+RP,-1,0,0,-1,0,1,y+1,2],[px,py+RP,0,-1,1,0,-1,0,x,3]];   // the four sides, clockwise from the top: start, direction, inward normal, the tile across, grid line, side number
+  const bd=SD.map(s=>!at(x+s[6],y+s[7]));
+  const ends=SD.map((s,i)=>bd[i]?[!at(x-s[2],y-s[3])?'v':(at(x-s[2]+s[6],y-s[3]+s[7])?'c':'s'),!at(x+s[2],y+s[3])?'v':(at(x+s[2]+s[6],y+s[3]+s[7])?'c':'s')]:null);   // each end of an edge side: 'v' an outer corner, 'c' an inner corner (the edge turns away: it closes in on the corner), 's' straight on into the next tile
+  const ins=(i,t)=>{ const s=SD[i], e=ends[i]; let d=rimIn(s[2]?s[0]+s[2]*t:s[1]+s[3]*t,s[8],s[9]); if(e[0]==='c') d*=sm(t/(RP*0.42)); if(e[1]==='c') d*=sm((RP-t)/(RP*0.42)); return d; };
+  const pt=(i,t)=>{ const s=SD[i], d=ins(i,t); return [s[0]+s[2]*t+s[4]*d,s[1]+s[3]*t+s[5]*d]; };
+  const path=[], rims=[]; if(!bd[0]&&!bd[1]&&!bd[2]&&!bd[3]) return {path:null,rims:rims};   // an inner tile: the whole square
+  for(let i=0;i<4;i++){ const s=SD[i], nx=(i+1)%4;
+    if(bd[i]){ const e=ends[i], t0=e[0]==='v'?R:0, t1=e[1]==='v'?RP-R:RP, rim=[];
+      for(let t=t0;;t+=RP/8){ if(t>t1) t=t1; const p=pt(i,t); path.push(['L',p[0],p[1]]); rim.push(['L',p[0],p[1]]); if(t>=t1) break; }
+      if(e[1]==='v'){ const n=SD[nx], d1=ins(i,t1), d2=ins(nx,R), q=pt(nx,R), cx=s[0]+s[2]*RP+s[4]*d1+n[4]*d2, cy=s[1]+s[3]*RP+s[5]*d1+n[5]*d2; path.push(['Q',cx,cy,q[0],q[1]]); rim.push(['Q',cx,cy,q[0],q[1]]); }   // round the outer corner into the next side
+      rims.push(rim); }
+    else { if(!path.length) path.push(['L',s[0],s[1]]); if(!(bd[nx]&&ends[nx][0]!=='v')) path.push(['L',s[0]+s[2]*RP,s[1]+s[3]*RP]); } }
+  return {path:path,rims:rims};
+}
+function trace(c,steps){ c.beginPath(); for(let i=0;i<steps.length;i++){ const q=steps[i]; if(!i) c.moveTo(q[q.length-2],q[q.length-1]); else if(q[0]==='Q') c.quadraticCurveTo(q[1],q[2],q[3],q[4]); else c.lineTo(q[1],q[2]); } }
+const FLOOR=[{base:'#1a2618',pat:['rgba(52,84,40,.55)','rgba(60,45,27,.5)','rgba(34,58,30,.55)'],leaf:['#6f5a26','#7d4b22','#5a6b25','#8c6e30','#44602a','#9a7b3a'],moss:'#62b052',twig:'#4b3621',sprout:'#8fd06a'},
+             {base:'#26240f',pat:['rgba(92,96,40,.5)','rgba(66,46,26,.5)','rgba(70,70,28,.55)'],leaf:['#8a7a2c','#8c5626','#7b7a2a','#a8883a','#6a6a26','#b39a44'],moss:'#b9c653',twig:'#5a3a22',sprout:'#d6de7a'}];   // the floor of your wood, and of an enemy Bloom when both sides are Bloom (olive, like its leaves)
+function paintRootTile(c,m,x,y,v,seen,W,H,srcs){   // one tile of the root picture, and its dot on the small map
+  const px=x*RP, py=y*RP, n=Math.floor(hash3(x,y,1)*4), q=RP/16;
+  if(v===9){ c.fillStyle='rgba(58,16,74,.82)'; c.fillRect(px,py,RP,RP); c.fillStyle='rgba(190,90,220,.6)'; c.fillRect(px+(2+n*3)*q,py+(3+n*2)*q,3*q,3*q); c.fillRect(px+(10-n*2)*q,py+(10-n)*q,2*q,2*q); m.fillStyle='#8a3fb0'; m.fillRect(x,y,1,1); return; }   // rotten ground
+  const own=v-1, li=leafIdx(own), F=FLOOR[li], L=LEAF[li], sh=rootOutline(x,y,v,seen,W,H), drain=!!(S.players[own].ups&&S.players[own].ups.roots);
+  c.save(); if(sh.path){ trace(c,sh.path); c.closePath(); } else { c.beginPath(); c.rect(px,py,RP,RP); } c.clip();
+  c.fillStyle=F.base; c.fillRect(px,py,RP,RP);
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const gx=x+i, gy=y+j; for(let k=0;k<3;k++){ c.fillStyle=F.pat[Math.floor(hash3(gx,gy,50+k)*3)]; c.beginPath(); c.arc((gx+hash3(gx,gy,53+k))*RP,(gy+hash3(gx,gy,56+k))*RP,RP*(0.22+0.22*hash3(gx,gy,59+k)),0,T2); c.fill(); } }   // patches of moss and bare earth. Each tile also paints the part of its neighbours' patches that reaches into it, so a patch runs on across the tile's side and no tile shows as a square
+  for(let k=0;k<6;k++){ const lx=px+hash3(x,y,62+k)*RP, ly=py+hash3(x,y,68+k)*RP, a=hash3(x,y,74+k)*T2, len=RP*(0.09+0.07*hash3(x,y,80+k)); c.fillStyle=F.leaf[Math.floor(hash3(x,y,86+k)*6)]; c.globalAlpha=0.85;
+    c.beginPath(); c.ellipse(lx,ly,len,len*0.45,a,0,T2); c.fill(); }                                                                      // fallen leaves
+  c.globalAlpha=0.75; c.fillStyle=F.moss; for(let k=0;k<4;k++){ c.beginPath(); c.arc(px+hash3(x,y,92+k)*RP,py+hash3(x,y,96+k)*RP,RP*(0.03+0.025*hash3(x,y,100+k)),0,T2); c.fill(); }   // specks of bright moss
+  c.globalAlpha=1; c.lineCap='round';
+  if(hash3(x,y,104)<0.5){ const tx=px+RP*(0.2+0.6*hash3(x,y,105)), ty=py+RP*(0.2+0.6*hash3(x,y,106)), a=hash3(x,y,107)*T2, len=RP*(0.16+0.14*hash3(x,y,108)); c.strokeStyle=F.twig; c.lineWidth=RP*0.04; c.beginPath(); c.moveTo(tx,ty); c.lineTo(tx+Math.cos(a)*len,ty+Math.sin(a)*len); c.moveTo(tx+Math.cos(a)*len*0.5,ty+Math.sin(a)*len*0.5); c.lineTo(tx+Math.cos(a+0.9)*len*0.8,ty+Math.sin(a+0.9)*len*0.8); c.stroke(); }   // a twig
+  if(hash3(x,y,109)<0.1){ const fx=px+RP*(0.25+0.5*hash3(x,y,110)), fy=py+RP*(0.3+0.5*hash3(x,y,111)); c.strokeStyle=F.sprout; c.lineWidth=RP*0.035; c.beginPath(); for(const a of [-2.2,-1.57,-0.95]){ c.moveTo(fx,fy); c.lineTo(fx+Math.cos(a)*RP*0.16,fy+Math.sin(a)*RP*0.16); } c.stroke(); }   // a fern now and then
+  else if(hash3(x,y,109)>0.94){ const fx=px+RP*(0.25+0.5*hash3(x,y,110)), fy=py+RP*(0.3+0.5*hash3(x,y,111)); c.fillStyle='#cdbb8e'; c.fillRect(fx-RP*0.015,fy,RP*0.03,RP*0.09); c.fillStyle='#efe2bf'; c.beginPath(); c.ellipse(fx,fy,RP*0.075,RP*0.05,0,0,T2); c.fill(); }   // or a pale mushroom
+  // roots: thick near the tree, thin at the tips, lit from the upper left
+  const cx=px+RP*(0.31+0.38*hash3(x,y,2)), cy=py+RP*(0.31+0.38*hash3(x,y,3)), links=[], pk=rootParent(x,y,v,seen,W,H,srcs), dist=_rootD; if(pk>=0) links.push(pk);
+  for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx]!==v) continue; const g=rootParent(nx,ny,v,seen,W,H,srcs); if(g>=0&&nx+DX8[g]===x&&ny+DY8[g]===y) links.push(k); }
+  const wd=clamp(RP*0.235-RP*0.022*dist,RP*0.085,RP*0.235), line=(col,w,ox)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); for(const k of links){ const e=rootGate(x,y,k,px,py); c.moveTo(cx+ox,cy+ox); c.quadraticCurveTo((cx+e[0])/2+(hash3(x,y,30+k)-0.5)*RP*0.19+ox,(cy+e[1])/2+(hash3(x,y,40+k)-0.5)*RP*0.19+ox,e[0]+ox,e[1]+ox); } c.stroke(); };
+  if(links.length){ line(L.barkD,wd,0); line(L.bark,wd*0.42,-wd*0.16); if(drain){ c.globalAlpha=0.85; line('#d9ff9a',Math.max(1.6,wd*0.3),0); c.globalAlpha=1; } }   // roots that drain carry a bright pale-green vein
+  else { c.fillStyle=L.barkD; c.beginPath(); c.arc(cx,cy,RP*0.1,0,T2); c.fill(); }
+  c.restore();
+  c.strokeStyle=COL[own].f; c.globalAlpha=0.62; c.lineWidth=RP*0.07; c.lineJoin='round'; for(const r of sh.rims){ trace(c,r); c.stroke(); } c.globalAlpha=1;   // the edge of the rooted ground carries the side's colour
   m.fillStyle=li?'#7d8a2f':'#2f8a48'; m.fillRect(x,y,1,1);
 }
 
@@ -2235,15 +2610,17 @@ function paintRootTile(c,m,x,y,v,seen,W,H,srcs){   // one 16 by 16 pixel tile of
 const $=id=>document.getElementById(id);
 const cv=$('cv'), ctx=cv.getContext('2d'), mini=$('mini'), mctx=mini.getContext('2d');
 const SAVE_KEY='rts_save_v3', OLD_SAVE_KEY='rts_save_v2', PREF_KEY='rts_prefs_v1', TAU=6.2832;
+const OPEN_LEVELS=/[?&]levels=open\b/.test(location.search);   // rts.html?levels=open: both sides start with every core level open, as the game was before version 1.4 (the touch tests of older rules use it)
 const CLASSIC_MAP=/[?&]map=classic\b/.test(location.search);   // rts.html?map=classic: every battle on the old fixed map (the touch tests use it); not a setting, the game has no button for it
 const COL=[{f:'#5cc8ff',d:'#1d5f85',o:'#06202e',s:'#c8ecff'},{f:'#ff7a66',d:'#8a342b',o:'#2e0c07',s:'#ffd6cf'}];
 // COL = the two sides: blue for you, red for the enemy. How things look is in art.js.
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1, rootSig=0;
 const RUN_LEN=7, RAMP={easy:['easy','easy','easy','normal','normal','normal','hard'],normal:['normal','normal','normal','normal','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard']};   // a run: 7 battles, the level rises, the last one is the boss
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true,sfx:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
-if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
+if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run
+if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
   const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
@@ -2272,17 +2649,19 @@ function buildTerrain(){
   const TP=24; terrain=document.createElement('canvas'); terrain.width=S.W*TP; terrain.height=S.H*TP; const c=terrain.getContext('2d');
   miniTer=document.createElement('canvas'); miniTer.width=S.W; miniTer.height=S.H; const m=miniTer.getContext('2d');
   paintTerrain(c,m,S,TP);                                                             // ground and rock are painted in art.js
-  rootCv=document.createElement('canvas'); rootCv.width=S.W*16; rootCv.height=S.H*16; rootCtx=rootCv.getContext('2d');
+  rootCv=document.createElement('canvas'); rootCv.width=S.W*RP; rootCv.height=S.H*RP; rootCtx=rootCv.getContext('2d');
   miniRoot=document.createElement('canvas'); miniRoot.width=S.W; miniRoot.height=S.H; miniRootCtx=miniRoot.getContext('2d');
-  rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1; rootSig=0;
+  rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1; rootSig=0; rootPend=new Set();
 }
+const ROOT_BUDGET=70; let rootPend=new Set();   // root tiles still to be painted. At most ROOT_BUDGET are painted in one frame: a forest floor tile takes many strokes, and when a Heart or Seed comes or goes every root tile is due at once
 function syncRoots(){   // repaint the root tiles that changed since the last frame, and the tiles around them (root lines join from tile to tile)
-  const fog=!!S&&!!S.fog&&!S.over, ver=S?(fog?-S._kVer:S._rootVer)+S._rotVer*1000003:0; if(!S||!rootCv||ver===rootVerSeen) return; rootVerSeen=ver;   // fog: the roots as the player last saw them
-  const W=S.W, H=S.H, root=fog?fogRoots():S.root, rot=S.rot, N=root.length, srcs=fog?fogRootSrc():rootSources(); let sig=0; for(const q of srcs) sig=(sig*31+q.id)|0;
-  const all=sig!==rootSig; rootSig=sig; const dirty=new Set();                       // a Heart or Seed came or went: every root line may point somewhere new
-  for(let i=0;i<N;i++){ const v=rot[i]?9:root[i]; if(v===rootSeen[i]){ if(all&&v) dirty.add(i); continue; } rootSeen[i]=v; const x=i%W, y=(i-x)/W;
-    for(let yy=Math.max(0,y-1);yy<=Math.min(H-1,y+1);yy++) for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++) dirty.add(yy*W+xx); }
-  for(const i of dirty){ const x=i%W, y=(i-x)/W, v=rootSeen[i]; rootCtx.clearRect(x*16,y*16,16,16); miniRootCtx.clearRect(x,y,1,1); if(v) paintRootTile(rootCtx,miniRootCtx,x,y,v,rootSeen,W,H,srcs); }
+  if(!S||!rootCv) return; const fog=!!S.fog&&!S.over, ver=(fog?-S._kVer:S._rootVer)+S._rotVer*1000003, W=S.W, H=S.H;   // fog: the roots as the player last saw them
+  if(ver!==rootVerSeen){ rootVerSeen=ver; const root=fog?fogRoots():S.root, rot=S.rot, N=root.length, srcs=fog?fogRootSrc():rootSources(); let sig=0; for(const q of srcs) sig=(sig*31+q.id)|0;
+    const all=sig!==rootSig; rootSig=sig;                                               // a Heart or Seed came or went: every root line may point somewhere new
+    for(let i=0;i<N;i++){ const v=rot[i]?9:root[i]; if(v===rootSeen[i]){ if(all&&v) rootPend.add(i); continue; } rootSeen[i]=v; const x=i%W, y=(i-x)/W;
+      for(let yy=Math.max(0,y-1);yy<=Math.min(H-1,y+1);yy++) for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++) rootPend.add(yy*W+xx); } }
+  if(!rootPend.size) return; const srcs=fog?fogRootSrc():rootSources(); let n=0;
+  for(const i of rootPend){ rootPend.delete(i); const x=i%W, y=(i-x)/W, v=rootSeen[i]; rootCtx.clearRect(x*RP,y*RP,RP,RP); miniRootCtx.clearRect(x,y,1,1); if(v) paintRootTile(rootCtx,miniRootCtx,x,y,v,rootSeen,W,H,srcs); if(++n>=ROOT_BUDGET) break; }
 }
 
 /* ---------- fog of war: the dark layer and what is remembered under it (the rules are in fog.js) ---------- */
@@ -2346,7 +2725,7 @@ function fogShots(){   // an enemy that shoots out of the fog at something in si
   const V=fogV, W=S.W;
   for(const f of S.fx){ if(f.k!=='s'||!f.o||V[Math.floor(f.y1)*W+Math.floor(f.x1)]||!V[Math.floor(f.y2)*W+Math.floor(f.x2)]) continue;
     const dx=f.x1-f.x2, dy=f.y1-f.y2, n=Math.ceil(Math.hypot(dx,dy)*2)||1; let k=0; while(k<n&&V[Math.floor(f.y2+dy*(k+1)/n)*W+Math.floor(f.x2+dx*(k+1)/n)]) k++;
-    ctx.globalAlpha=clamp(f.t/0.12,0,1); ctx.strokeStyle='#ffc2b3'; ctx.lineWidth=f.b?0.14:0.05; ctx.beginPath(); ctx.moveTo(f.x2+dx*k/n,f.y2+dy*k/n); ctx.lineTo(f.x2,f.y2); ctx.stroke();
+    ctx.globalAlpha=clamp(f.t/(f.T||0.12),0,1); ctx.strokeStyle=COL[1].f; ctx.lineWidth=f.b?0.14:0.07; ctx.beginPath(); ctx.moveTo(f.x2+dx*k/n,f.y2+dy*k/n); ctx.lineTo(f.x2,f.y2); ctx.stroke();
     if(f.b){ ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.arc(f.x2,f.y2,f.b*0.6,0,TAU); ctx.fill(); } }
   ctx.globalAlpha=1;
 }
@@ -2367,11 +2746,11 @@ function drawVent(r,now){ ctx.fillStyle='#2a1f3d'; ctx.beginPath(); ctx.arc(r.x,
 function drawFx(){
   for(const f of S.fx){
     if(fogV&&f.o&&!fogV[Math.floor(f.y1)*S.W+Math.floor(f.x1)]&&!(f.k==='x'&&f.x2===METEOR_R)) continue;   // fog: an enemy shot or blast shows only where the player sees it start; a meteor shows everywhere
-    if(f.k==='s'){ ctx.globalAlpha=clamp(f.t/0.12,0,1); ctx.strokeStyle=f.o?'#ffc2b3':'#d6f3ff'; ctx.lineWidth=f.b?0.14:0.05; ctx.beginPath(); ctx.moveTo(f.x1,f.y1); ctx.lineTo(f.x2,f.y2); ctx.stroke();
-      ctx.fillStyle='#fff6d8'; ctx.beginPath(); ctx.arc(f.x1,f.y1,f.b?0.17:0.1,0,TAU); ctx.fill();                                          // muzzle flash
-      if(f.b){ ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.arc(f.x2,f.y2,f.b*0.6,0,TAU); ctx.fill(); } else { ctx.fillStyle=f.o?'#ffd9cf':'#eafaff'; ctx.beginPath(); ctx.arc(f.x2,f.y2,0.08,0,TAU); ctx.fill(); } }   // blast, or the spark of a hit
+    if(f.k==='s') drawShot(f);                                                                                              // a shot: its look depends on who fired (art.js)
     else if(f.k==='c'){ const k=1-f.t/0.5; ctx.globalAlpha=clamp(1.2-1.2*k,0,1); ctx.strokeStyle='#b8ffd0'; ctx.lineWidth=0.07; ctx.beginPath(); ctx.arc(f.x1,f.y1,0.18+k*0.5,0,TAU); ctx.stroke(); ctx.fillStyle='#eafff2'; ctx.globalAlpha=clamp(0.9-2*k,0,1); ctx.beginPath(); ctx.arc(f.x1,f.y1,0.16,0,TAU); ctx.fill(); }   // a cleaner finished a tile: a pale green ring opens over it
     else if(f.k==='r'){ const u=S.byId.get(f.id), k=1-f.t/0.6; ctx.globalAlpha=clamp(1.6-1.6*k,0,1); ctx.strokeStyle=RANK_GOLD; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(u?u.x:f.x1,u?u.y:f.y1,f.x2+0.12+k*0.75,0,TAU); ctx.stroke(); }   // a unit gained a rank: a gold ring opens around it
+    else if(f.k==='d'){ const k=1-f.t/0.7; ctx.globalAlpha=clamp(1-k,0,1)*0.85; ctx.strokeStyle='#b6ff6a'; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(f.x1,f.y1,(f.x2+0.34)*(1-0.55*k),0,TAU); ctx.stroke(); ctx.fillStyle='#b6ff6a'; for(let i=0;i<3;i++){ const g=i*2.094+f.x1*3; ctx.beginPath(); ctx.arc(f.x1+Math.cos(g)*(f.x2+0.3)*(1-k),f.y1+Math.sin(g)*(f.x2+0.3)*(1-k)+0.12*k,0.045,0,TAU); ctx.fill(); } }   // Draining roots pull life out of a unit: a pale green ring closes on it and three motes sink in
+    else if(f.k==='h'){ const k=1-f.t/0.7, y=f.y1-0.15-k*0.55; ctx.globalAlpha=clamp(1.3-1.3*k,0,1); ctx.strokeStyle='#7dffa8'; ctx.lineWidth=0.09; ctx.beginPath(); ctx.moveTo(f.x1-0.2,y); ctx.lineTo(f.x1+0.2,y); ctx.moveTo(f.x1,y-0.2); ctx.lineTo(f.x1,y+0.2); ctx.stroke(); }   // that life mends a building: a green plus rises from it
     else { const k=1-f.t/0.4, a=clamp(1-k,0,1), R=f.x2;                                                                                   // something died or a meteor landed: a flash, a ring that opens, sparks that fly out
       ctx.globalAlpha=a*0.55; ctx.fillStyle='#ffe9b8'; ctx.beginPath(); ctx.arc(f.x1,f.y1,R*(0.25+0.45*k),0,TAU); ctx.fill();
       ctx.globalAlpha=a; ctx.strokeStyle='#ffd27a'; ctx.lineWidth=0.12; ctx.beginPath(); ctx.arc(f.x1,f.y1,R*(0.4+k),0,TAU); ctx.stroke();
@@ -2384,6 +2763,7 @@ function drawMarks(now){
   const r=S.players[0].rally;   // rally flag
   ctx.strokeStyle='#e6eef2'; ctx.lineWidth=0.07; ctx.beginPath(); ctx.moveTo(r.x,r.y+0.35); ctx.lineTo(r.x,r.y-0.6); ctx.stroke();
   ctx.fillStyle=ui.rally?'#ffffff':COL[0].f; ctx.beginPath(); ctx.moveTo(r.x,r.y-0.6); ctx.lineTo(r.x+0.55,r.y-0.38); ctx.lineTo(r.x,r.y-0.16); ctx.closePath(); ctx.fill();
+  for(const b of S.blds){ const m=b.mv; if(!m||b.dead||b.owner!==0||m.st==='unpack') continue; ctx.setLineDash([0.3,0.2]); ctx.strokeStyle=COL[0].s; ctx.lineWidth=0.07; rrect(m.tx+0.07,m.ty+0.07,b.w-0.14,b.h-0.14,0.18); ctx.stroke(); ctx.setLineDash([]); }   // a dashed outline: where the building that is being moved will stand
   for(let i=ui.pings.length-1;i>=0;i--){ const g=ui.pings[i], k=(now-g.t)/500; if(k>=1){ ui.pings.splice(i,1); continue; } ctx.globalAlpha=1-k; ctx.strokeStyle=g.c; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(g.x,g.y,0.3+k*0.9,0,TAU); ctx.stroke(); }
   ctx.globalAlpha=1;
 }
@@ -2406,10 +2786,13 @@ function render(alpha){
     ctx.strokeStyle='#ff5a4a'; ctx.lineWidth=0.14; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R,0,TAU); ctx.stroke(); ctx.globalAlpha=0.4; ctx.fillStyle='#ff5a4a'; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R*(1-k),0,TAU); ctx.fill(); ctx.globalAlpha=1; }
   const hw=cw/2/sc+1.5, hh=ch/2/sc+1.5, x0=cam.x-hw, x1=cam.x+hw, y0=cam.y-hh, y1=cam.y+hh, now=performance.now(), labels=[];
   for(const r of S.res){ if(r.dead||r.x<x0||r.x>x1||r.y<y0||r.y>y1||(fogV&&!fogSees(S,r))) continue; if(r.type==='ore') drawOre(r); else if(!r.ref) drawVent(r,now); }
-  for(const b of S.blds){ if(b.dead||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue; drawBld(b,labels,now); if(b.owner) fogN.eb++; }
-  const all=ui.selAll, sel=ui.sel;
-  for(const u of S.units){ if(u.dead||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue; drawUnit(u,x,y,u.owner===0&&u.sq!==0&&(all||sel.has(u.sq))); if(u.owner) fogN.eu++; }
-  for(const u of S.units){ if(!u.rank||u.dead||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue; drawRank(x,y,u.r,u.rank); }   // rank stripes go on top of every unit
+  for(const b of S.blds){ if(b.dead||b.air||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue; drawBld(b,labels,now); if(b.owner) fogN.eb++; }
+  const all=ui.selAll, sel=ui.sel, fly=[];
+  for(const u of S.units){ if(u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue;   // an enemy Burrower under the ground is not drawn at all
+    if(UNITS[u.type].fly){ fly.push(u,x,y); continue; } drawUnit(u,x,y,u.owner===0&&u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq))); if(u.owner) fogN.eu++; }
+  for(const b of S.blds){ if(!b.air||b.dead||(fogV&&b.owner&&!fogV[Math.floor(b.y)*S.W+Math.floor(b.x)])) continue; drawCarried(b,now); }   // a building on its way to a new spot rides on its worker
+  for(let i=0;i<fly.length;i+=3){ const u=fly[i]; drawUnit(u,fly[i+1],fly[i+2],u.owner===0&&sel.has(u.sq)); if(u.owner) fogN.eu++; }                  // what flies is drawn over everything on the ground
+  for(const u of S.units){ if(!u.rank||u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue; drawRank(x,y,u.r,u.rank); }   // rank stripes go on top of every unit
   drawFx(); if(fogV) fogShots(); drawMarks(now); if(ui.place) drawGhost();
   ctx.setTransform(1,0,0,1,0,0); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   for(const l of labels){ const px=l.s*sc; if(px<6) continue; ctx.font='700 '+Math.round(px)+'px system-ui,-apple-system,sans-serif'; ctx.lineWidth=Math.max(2,px*0.22); ctx.strokeStyle='rgba(4,10,12,.75)'; ctx.strokeText(l.t,ox+l.x*sc,oy+l.y*sc); ctx.fillStyle=l.c; ctx.fillText(l.t,ox+l.x*sc,oy+l.y*sc); }
@@ -2418,9 +2801,9 @@ function drawMini(){
   const w=mini.width, h=mini.height, sx=w/S.W, sy=h/S.H; mctx.setTransform(1,0,0,1,0,0); mctx.imageSmoothingEnabled=false; mctx.drawImage(miniTer,0,0,w,h); if(miniRoot) mctx.drawImage(miniRoot,0,0,w,h);
   for(const r of S.res){ if(r.dead||(fogV&&!fogSees(S,r))) continue; mctx.fillStyle=r.type==='ore'?'#2fb4cc':'#a678ff'; mctx.fillRect(r.tx*sx,r.ty*sy,Math.max(2,r.w*sx),Math.max(2,r.h*sy)); }
   fogN.meu=fogN.meb=fogN.mgh=0; if(fogV) miniFog(w,h,sx,sy);
-  for(const b of S.blds){ if(b.dead||(fogV&&b.owner&&!fogSees(S,b))) continue; const wl=BUILDINGS[b.type].wall; mctx.fillStyle=wl?COL[b.owner].d:COL[b.owner].f; const m=wl?2:3; mctx.fillRect(b.tx*sx,b.ty*sy,Math.max(m,b.w*sx),Math.max(m,b.h*sy)); if(b.owner) fogN.meb++; }
+  for(const b of S.blds){ if(b.dead||(fogV&&b.owner&&!fogSees(S,b))) continue; const wl=BUILDINGS[b.type].wall; mctx.fillStyle=wl?COL[b.owner].d:COL[b.owner].f; const m=wl?2:3; if(b.air){ if(!fogV||!b.owner||fogV[Math.floor(b.y)*S.W+Math.floor(b.x)]) mctx.fillRect(b.x*sx-1.5,b.y*sy-1.5,3,3); continue; } mctx.fillRect(b.tx*sx,b.ty*sy,Math.max(m,b.w*sx),Math.max(m,b.h*sy)); if(b.owner) fogN.meb++; }
   const dot=Math.max(2,Math.round(1.5*DPR));
-  for(const u of S.units){ if(u.dead||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; mctx.fillStyle=u.job?COL[u.owner].d:COL[u.owner].s; mctx.fillRect(u.x*sx-dot/2,u.y*sy-dot/2,dot,dot); if(u.owner) fogN.meu++; }
+  for(const u of S.units){ if(u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; mctx.fillStyle=u.job?COL[u.owner].d:COL[u.owner].s; mctx.fillRect(u.x*sx-dot/2,u.y*sy-dot/2,dot,dot); if(u.owner) fogN.meu++; }
   const vw=VW/cam.z, vh=VH/cam.z; mctx.strokeStyle='#ffffff'; mctx.lineWidth=Math.max(1,DPR); mctx.strokeRect((cam.x-vw/2)*sx,(cam.y-vh/2)*sy,vw*sx,vh*sy);
   if(ui.alert){ const age=performance.now()-ui.alert.t; if(age>7000) ui.alert=null; else if(Math.floor(age/300)%2===0){ mctx.strokeStyle='#ffdd55'; mctx.lineWidth=2*DPR; mctx.beginPath(); mctx.arc(ui.alert.x*sx,ui.alert.y*sy,6*DPR,0,TAU); mctx.stroke(); } }
 }
@@ -2457,9 +2840,9 @@ mini.addEventListener('pointerup',()=>{ miniDown=false; }); mini.addEventListene
 function selIds(){ if(!S) return []; return ui.selAll?[1,2,3]:[...ui.sel]; }
 function ping(x,y,c){ ui.pings.push({x:x,y:y,c:c,t:performance.now()}); }
 function enemyAt(w){   // an enemy unit or building under the finger: one the player sees, or a building he remembers there
-  let hit=null,bd=22/cam.z+0.35; for(const u of S.units){ if(u.dead||u.owner!==1||!fogSees(S,u)) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; hit=u; } }
+  let hit=null,bd=22/cam.z+0.35; for(const u of S.units){ if(u.dead||u.owner!==1||u.bur||!fogSees(S,u)) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; hit=u; } }
   if(hit) return hit;
-  for(const b of S.blds){ if(b.dead||b.owner!==1||!fogSees(S,b)) continue; if(w.x>=b.tx-0.3&&w.x<=b.tx+b.w+0.3&&w.y>=b.ty-0.3&&w.y<=b.ty+b.h+0.3) return b; }
+  for(const b of S.blds){ if(b.dead||b.owner!==1||b.air||!fogSees(S,b)) continue; if(w.x>=b.tx-0.3&&w.x<=b.tx+b.w+0.3&&w.y>=b.ty-0.3&&w.y<=b.ty+b.h+0.3) return b; }
   if(S.fog&&!S.over) for(const g of S.ghosts){ if(g.k!=='b'||fogSees(S,g)) continue; if(w.x>=g.tx-0.3&&w.x<=g.tx+g.w+0.3&&w.y>=g.ty-0.3&&w.y<=g.ty+g.h+0.3) return g; }
   return null;
 }
@@ -2469,15 +2852,49 @@ function onTap(sx,sy){
   if(ui.rally){ const r=cmdRally(S,0,w.x,w.y); if(r.ok){ ping(S.players[0].rally.x,S.players[0].rally.y,'#ffffff'); toast('Rally point set. New units gather here.'); } else toast(r.err); ui.rally=false; hudRefresh(); return; }
   const ids=selIds();
   if(ids.length){   // a tap moves the squad; a tap on an enemy, or after the Attack button, is an attack-move
-    const t=(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdSquadOrder(S,0,ids,{t:t,x:w.x,y:w.y});
-    if(r.ok) ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); else toast(r.err);
+    const scouts=ids.length===1&&ids[0]===SCOUT_SQUAD, t=!scouts&&(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdSquadOrder(S,0,ids,{t:t,x:w.x,y:w.y});   // scouts carry no weapon: they only ever move
+    if(r.ok){ ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); sfxVoice(ids,'ack'); } else toast(r.err);
     ui.mode='move'; ui.force=false; updateOrders(); return; }
   let best=null,bd=22/cam.z+0.3;   // nothing selected: pick what is under the finger
   for(const u of S.units){ if(u.dead||u.owner!==0||!u.sq) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; best=u; } }
-  if(best){ ui.sel.clear(); ui.sel.add(best.sq); ui.selAll=false; ui.info=0; closePanel(); hudRefresh(); return; }
-  let hit=null; for(const b of S.blds){ if(b.dead||(b.owner&&!fogSees(S,b))) continue; if(w.x>=b.tx-0.2&&w.x<=b.tx+b.w+0.2&&w.y>=b.ty-0.2&&w.y<=b.ty+b.h+0.2){ hit=b; break; } }
+  if(best){ ui.sel.clear(); ui.sel.add(best.sq); ui.selAll=false; ui.info=0; closePanel(); hudRefresh(); sfxVoice([best.sq],'sel'); return; }
+  let hit=null; for(const b of S.blds){ if(b.dead||b.air||(b.owner&&!fogSees(S,b))) continue; if(w.x>=b.tx-0.2&&w.x<=b.tx+b.w+0.2&&w.y>=b.ty-0.2&&w.y<=b.ty+b.h+0.2){ hit=b; break; } }
   ui.info=hit?hit.id:0; ui.infoKey=''; if(hit) closePanel(); hudRefresh();
 }
+
+/* ---------- sound effects: which sound goes with what happens. The sounds themselves are made in sfx.js ---------- */
+const SHOT_SND={trooper:'shot_trooper',lancer:'shot_lancer',rover:'shot_rover',tank:'shot_tank',turret:'shot_turret',spitter:'spit',mite:'bite',burster:'pop',behemoth:'thud',thorn:'thorn'};
+let sfxSeen=new WeakSet();
+function facKey(pid){ return S.players[pid].fac==='bloom'?'l':'b'; }
+function hear(x,y,owner){   // how loud (0..1) and how far left or right (-1..1) a thing at tile x,y sounds: full inside the view, fading beyond its edge. null = out of earshot, or an enemy thing in the fog
+  if(owner&&S.fog&&!S.over&&S._vis&&!S._vis[Math.floor(y)*S.W+Math.floor(x)]) return null;
+  const dx=(x-cam.x)/(VW/2/cam.z), dy=(y-cam.y)/(VH/2/cam.z), d=Math.max(Math.abs(dx),Math.abs(dy)); if(d>2.2) return null;
+  return [d<=1?1:0.8*(1-(d-1)/1.2),clamp(dx,-1,1)*0.6];
+}
+function sfxScan(){   // after every step of the battle: the shots, deaths and other effects that are new
+  for(const f of S.fx){ if(sfxSeen.has(f)) continue; sfxSeen.add(f); if(f.k==='h'||(f.k==='x'&&f.x2===METEOR_R)) continue;   // a meteor strike has its own sound (the 'impact' event)
+    const h=hear(f.x1,f.y1,f.k==='d'?0:f.o); if(!h) continue;
+    if(f.k==='s'){ const n=SHOT_SND[f.u]; if(n) Sfx.play(n,h[0]*(f.o?0.85:1),h[1]); }
+    else if(f.k==='x') Sfx.play((f.x2>0.6?'die_bld_':'die_unit_')+facKey(f.o),h[0],h[1]);
+    else if(f.k==='d') Sfx.play('drain',h[0],h[1]);
+    else if(f.k==='c') Sfx.play('clean',h[0],h[1]);
+    else if(f.k==='r'&&!f.o) Sfx.play('rank',h[0],h[1]); }
+}
+function sfxEvent(e){   // the events of the battle that make a sound for the player
+  const me=e.pid===0, k=S?facKey(0):'b', h=e.x!==undefined?hear(e.x,e.y,0):[1,0], v=h?h[0]:0.35, pan=h?h[1]:0;   // what happens to the player's own side is heard everywhere, softer when it is far from the view
+  if(e.t==='unit'&&me){ if(h) Sfx.ready(S.players[0].fac,e.type,h[0],h[1]); }
+  else if(e.t==='built'&&me) Sfx.play('built_'+k,v,pan);
+  else if((e.t==='tech'||e.t==='moved'||e.t==='repaired')&&me) Sfx.play('built_'+k,v*0.8,pan);
+  else if(e.t==='up'&&me) Sfx.play(e.k==='roots'?'roots':'up_'+k,Math.max(0.6,v),pan);
+  else if(e.t==='attack'&&me) Sfx.play('alert_'+k,0.9,pan);
+  else if(e.t==='supply'&&me) Sfx.play('supply',0.8,0);
+  else if(e.t==='meteor') Sfx.play('meteor',h?0.9:0.5,pan);
+  else if(e.t==='impact') Sfx.play('impact',h?1:0.45,pan);
+  else if(e.t==='over') Sfx.play(e.winner===0?'win':'lose',1,0);
+}
+function squadKind(ids){ const n={}; let best='',bn=0; for(const u of S.units){ if(u.owner!==0||u.dead||ids.indexOf(u.sq)<0) continue; const c=n[u.type]=(n[u.type]||0)+1; if(c>bn){ bn=c; best=u.type; } } return best; }   // the kind of unit a squad has most of: it answers for the squad
+function sfxVoice(ids,kind){ const t=squadKind(ids); if(t) Sfx.voice(S.players[0].fac,t,kind==='sel'?0.7:0.9,0,kind); }
+function sfxButtons(){ const t='Sounds: '+(prefs.sfx!==false?'on':'off'); $('bSfx').textContent=t; $('pSfx').textContent=t; }
 
 /* ---------- HUD ---------- */
 function setTxt(id,v){ v=String(v); if(ui.txt[id]!==v){ const el=$(id); if(!el) return; ui.txt[id]=v; el.textContent=v; } }
@@ -2496,17 +2913,17 @@ function hudRefresh(){
 }
 function ptsText(){ return 'Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')'; }
 function canBuySkill(){ for(const id in TREE){ const n=TREE[id]; if(!prefs.tree[id]&&prefs.pts>=n.cost&&(!n.need||prefs.tree[n.need])) return true; } return false; }
-$('squads').innerHTML='<button class="chip all" data-id="all" aria-label="All squads"><span class="g">ALL</span><b></b></button>'+[1,2,3].map(n=>'<button class="chip" data-id="'+n+'" aria-label="Squad '+n+'"><span class="g">'+n+'</span><b></b><small></small><em><s></s></em></button>').join('');
+$('squads').innerHTML='<button class="chip all" data-id="all" aria-label="All squads"><span class="g">ALL</span><b></b></button>'+[1,2,3,SCOUT_SQUAD].map(n=>'<button class="chip'+(n===SCOUT_SQUAD?' sc hidden':'')+'" data-id="'+n+'" aria-label="'+(n===SCOUT_SQUAD?'Scouts':'Squad '+n)+'"><span class="g">'+(n===SCOUT_SQUAD?'S':n)+'</span><b></b><small></small><em><s></s></em></button>').join('');   // squad S holds the scouts and nothing else; its button shows once there is a scout
 function squadCount(n){ let k=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===n) k++; return k; }
 function renderSquads(){
-  const cnt=[null,{},{},{}], tot=[0,0,0,0], hp=[0,0,0,0];
+  const cnt=[null,{},{},{},{}], tot=[0,0,0,0,0], hp=[0,0,0,0,0], F=FACTIONS[S.players[0].fac];
   for(const u of S.units){ if(u.owner!==0||u.dead||!u.sq) continue; const c=cnt[u.sq]; c[u.type]=(c[u.type]||0)+1; tot[u.sq]++; hp[u.sq]+=u.hp/u.mhp; }
   for(const n of [...ui.sel]) if(!tot[n]) ui.sel.delete(n);
   let all=0; const box=$('squads');
-  for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=+id; all+=tot[n];
-    let h=''; for(const t of FACTIONS[S.players[0].fac].army) if(cnt[n][t]) h+='<u style="color:'+CHIPCOL[t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
+  for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=+id, sc=n===SCOUT_SQUAD; if(sc) el.classList.toggle('hidden',!tot[n]); else all+=tot[n];   // ALL means the army: squads 1 to 3
+    let h=''; for(const t of (sc?[F.scout]:F.army)) if(cnt[n][t]) h+='<u style="color:'+CHIPCOL[t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
     const b=el.querySelector('b'), sm=el.querySelector('small'); if(b.textContent!==String(tot[n])) b.textContent=tot[n]; if(sm._h!==h){ sm._h=h; sm.innerHTML=h; }
-    el.querySelector('s').style.width=(tot[n]?Math.round(100*hp[n]/tot[n]):0)+'%'; el.classList.toggle('empty',!tot[n]); el.classList.toggle('on',!!tot[n]&&(ui.selAll||ui.sel.has(n))); }
+    el.querySelector('s').style.width=(tot[n]?Math.round(100*hp[n]/tot[n]):0)+'%'; el.classList.toggle('empty',!tot[n]); el.classList.toggle('on',!!tot[n]&&((ui.selAll&&!sc)||ui.sel.has(n))); }
   const a=box.querySelector('.all'), ab=a.querySelector('b'); if(ab.textContent!==String(all)) ab.textContent=all; a.classList.toggle('on',ui.selAll); a.classList.toggle('empty',!all);
 }
 function centerOnSquad(id){ let x=0,y=0,n=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===id){ x+=u.x; y+=u.y; n++; } if(n){ cam.x=x/n; cam.y=y/n; clampCam(); } }
@@ -2518,14 +2935,15 @@ $('squads').addEventListener('click',e=>{
     else if(!ui.selAll&&ui.sel.has(n)&&ui.sel.size===1) ui.sel.clear();
     else { ui.selAll=false; ui.sel.clear(); ui.sel.add(n); }
     ui.lastChip=n; ui.lastChipT=now; }
-  ui.mode='move'; ui.force=false; closePanel(); cancelPlace(); ui.rally=false; ui.info=0; hudRefresh();
+  ui.mode='move'; ui.force=false; closePanel(); cancelPlace(); ui.rally=false; ui.info=0; hudRefresh(); { const ids=selIds(); if(ids.length) sfxVoice(ids,'sel'); }   // the squad that was picked answers
 });
 function otherSquads(){ const s=[...ui.sel][0]; return [1,2,3].filter(n=>n!==s); }
 function updateOrders(){
   const ids=selIds(), box=$('orders'); let any=false; if(ui.selAll){ for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq){ any=true; break; } } else any=ids.length>0;
   box.classList.toggle('hidden',!any); if(!any){ ui.mode='move'; return; }
   for(const b of box.querySelectorAll('button[data-o]')){ const o=b.dataset.o; if(o==='amove'||o==='move') b.classList.toggle('on',ui.mode===o); }
-  const one=!ui.selAll&&ui.sel.size===1; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
+  const scouts=!ui.selAll&&ui.sel.size===1&&ui.sel.has(SCOUT_SQUAD), one=!ui.selAll&&ui.sel.size===1&&!scouts; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
+  box.querySelector('button[data-o="amove"]').classList.toggle('hidden',scouts); if(scouts) ui.mode='move';   // scouts: Move, Hold and Retreat only, and they stay in their own squad
   if(one){ const o=otherSquads(); for(const b of box.querySelectorAll('button[data-x]')){ const k=b.dataset.x, lab=(k[0]==='h'?'½ ▸ ':'All ▸ ')+o[+k[1]]; if(b.textContent!==lab) b.textContent=lab; } }
 }
 $('orders').addEventListener('click',e=>{
@@ -2533,14 +2951,15 @@ $('orders').addEventListener('click',e=>{
   const o=b.dataset.o, x=b.dataset.x;
   if(o==='move'){ ui.mode='move'; ui.force=true; toast('Move: tap the map. Units walk there without fighting, even past enemies.'); }     // tapping Move forces a plain move for the next order
   else if(o==='amove'){ ui.mode=ui.mode==='amove'?'move':'amove'; ui.force=false; if(ui.mode==='amove') toast('Attack: tap the map. Units fight what they meet on the way.'); }
-  else if(o==='hold'||o==='retreat'){ const r=cmdSquadOrder(S,0,ids,{t:o}); toast(r.ok?(o==='hold'?'Holding position':'Retreating to the rally flag'):r.err); }
+  else if(o==='hold'||o==='retreat'){ const r=cmdSquadOrder(S,0,ids,{t:o}); toast(r.ok?(o==='hold'?'Holding position':'Retreating to the rally flag'):r.err); if(r.ok) sfxVoice(ids,'ack'); }
   else if(x&&ui.sel.size===1){ const from=[...ui.sel][0], to=otherSquads()[+x[1]], r=cmdTransfer(S,0,from,to,x[0]==='a'); toast(r.ok?r.n+(r.n===1?' unit':' units')+' sent to squad '+to:r.err); }
   hudRefresh();
 });
 function closePanel(){ ui.panel=''; $('panel').classList.add('hidden'); }
 function togglePanel(k){ cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; const el=$('panel'); el.classList.remove('hidden'); el.classList.toggle('pb',k==='build'); el.classList.toggle('pt',k==='train'); renderPanel(true); } hudRefresh(); }
 function unitLines(t){   // the stat lines of the Train list, straight from the unit table
-  const d=UNITS[t], spd=d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed'), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
+  const d=UNITS[t], spd=d.speed>=5?'Very fast':(d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed')), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
+  if(d.scout) return ['HP '+d.hp+' · no weapon',spd+' · sees '+SIGHT[t]+' tiles',d.note];
   if(d.worker||d.clean) return ['HP '+d.hp+' · no weapon',spd,d.note];
   let a='HP '+d.hp+' · DPS '+f(d.dmg/d.cd); for(const k in d.bonus) a+=' ('+f((d.dmg+d.bonus[k])/d.cd)+' vs '+d.vs+')';
   return [a,(d.range<1.5?'Melee':'Range '+rangeOf(S,0,d))+' · '+spd+(d.splash?' · Area damage':''),matchNote(t)];   // the range counts the Long barrels skill
@@ -2549,30 +2968,40 @@ function matchNote(t){   // "Beats / Loses to" against the units of the race you
   const d=UNITS[t], ef=FACTIONS[S.players[1].fac].army, nm=a=>(a||[]).filter(x=>ef.indexOf(x)>=0).map(x=>UNITS[x].name+'s').join(', '), b=nm(d.beats), l=nm(d.loses);
   return ((b?'Beats '+b+'. ':'')+(l?'Loses to '+l+'.':'')).trim()||'Even against all of them.';
 }
+function coreShort(fac){ return fac==='bloom'?'Heart':'Hub'; }
+function tierNeed(d){ const p=S.players[0]; return d.tier&&p.tier<d.tier?'Needs '+coreShort(p.fac)+' level '+d.tier:''; }   // the lock line of the Build and Train lists
+function tierOpens(fac,n){   // what core level n opens for that side, from the tables: buildings and units marked with the level, and what a building of that level makes
+  const F=FACTIONS[fac], out=[]; for(const t of F.blds) if(BUILDINGS[t].tier===n) out.push(BUILDINGS[t].name);
+  for(const t of F.units){ const d=UNITS[t]; if(d.tier===n||(!d.tier&&BUILDINGS[d.from].tier===n)) out.push(d.name); }
+  if(n===TIER_MAX) out.push('research level 2'); return out.join(', '); }
 function renderPanel(rebuild){
   const p=S.players[0], box=$('panel');
   if(rebuild){ let h='';
     if(ui.panel==='build'){ for(const t of FACTIONS[p.fac].blds){ const d=BUILDINGS[t]; h+='<button class="it" data-b="'+t+'"><span class="nm">'+d.name+'</span><span class="cs">'+costHtml(d.cost)+(d.tag?' · '+d.tag:'')+'</span><span class="rq"></span></button>'; }
       h+='<button class="rl" aria-label="Set the rally point"><span class="nm"><svg viewBox="0 0 12 12" width="13" height="13"><path d="M2 1v10.5" stroke="#e6eef2" stroke-width="1.6" fill="none"/><path d="M3 1.4l8 3-8 3z" fill="#5cc8ff"/></svg>Rally point</span><span class="cs">New units gather here</span></button>'; }   // the rally point is put on the map like a building: last tile of the list, far from the Build and Train buttons
-    else { for(const t of FACTIONS[p.fac].units){ const d=UNITS[t], L=unitLines(t);
+    else { const units=FACTIONS[p.fac].units, util=units.filter(t=>UNITS[t].clean||UNITS[t].scout);   // the helpers without a weapon (cleaner, scout) share the last row, so that the list fits a phone screen without scrolling
+      for(const t of units){ if(util.indexOf(t)>=0) continue; const d=UNITS[t], L=unitLines(t);
       h+='<div class="tr"><button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+(d.batch>1?' ×'+d.batch:'')+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+usup(d)+' supply</span><span class="rq"></span></span><span class="st"><span>'+L[0]+'</span><span>'+L[1]+'</span><span>'+L[2]+'</span></span></button>'+
-        (d.worker||d.clean?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; } }
+        (d.worker?'<span class="hm sp"></span>':'<button class="hm" data-h="'+t+'" aria-label="Squad for new '+d.name+'s"></button>')+'<button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button></div>'; }
+      if(util.length){ h+='<div class="tr two">'; for(const t of util){ const d=UNITS[t];
+        h+='<button class="it" data-u="'+t+'" aria-label="Train '+d.name+'">'+unitIcon(t)+'<span class="a"><span class="nm">'+d.name+'<i></i></span><span class="cs">'+costHtml(d.cost)+' · '+usup(d)+' supply</span><span class="rq"></span><span class="sh">'+d.short+' · HP '+d.hp+'</span></span></button><button class="rep" data-r="'+t+'" aria-label="Keep training '+d.name+'">∞</button>'; }
+        h+='</div>'; } }
     box.innerHTML=h; }
   const queued={}; for(const b of S.blds) if(b.owner===0&&!b.dead) for(const it of b.q) queued[it.u]=(queued[it.u]||0)+1;
   for(const el of box.querySelectorAll('.it')){ let need='', cost;
-    if(el.dataset.b){ const d=BUILDINGS[el.dataset.b]; cost=d.cost; if(d.req&&!hasBuilt(S,0,d.req)) need='Needs '+BUILDINGS[d.req].name; }
-    else { const t=el.dataset.u, d=UNITS[t]; cost=d.cost; if(!hasBuilt(S,0,d.from)) need='Needs '+BUILDINGS[d.from].name; else if(d.req&&!hasBuilt(S,0,d.req)) need='Needs '+BUILDINGS[d.req].name; const q=queued[t]||0, qe=el.querySelector('i'), qs=q?' ×'+q:''; if(qe.textContent!==qs) qe.textContent=qs; }
+    if(el.dataset.b){ const d=BUILDINGS[el.dataset.b]; cost=d.cost; if(d.req&&!hasBuilt(S,0,d.req)) need='Needs '+BUILDINGS[d.req].name; else need=tierNeed(d); }
+    else { const t=el.dataset.u, d=UNITS[t]; cost=d.cost; if(!hasBuilt(S,0,d.from)) need=BUILDINGS[d.from].tier>p.tier?tierNeed(BUILDINGS[d.from]):'Needs '+BUILDINGS[d.from].name; else if(d.req&&!hasBuilt(S,0,d.req)) need='Needs '+BUILDINGS[d.req].name; else need=tierNeed(d); const q=queued[t]||0, qe=el.querySelector('i'), qs=q?' ×'+q:''; if(qe.textContent!==qs) qe.textContent=qs; }
     const rq=el.querySelector('.rq'); if(rq.textContent!==need) rq.textContent=need; el.classList.toggle('lock',!!need); el.classList.toggle('poor',!need&&!canAfford(p,cost)); }
   for(const el of box.querySelectorAll('.rep')) el.classList.toggle('on',!!p.repeat[el.dataset.r]);
   for(const el of box.querySelectorAll('button.hm')){ const lab='Sq '+p.home[el.dataset.h]; if(el.textContent!==lab) el.textContent=lab; }
 }
 $('panel').addEventListener('click',e=>{
   if(!S) return; const p=S.players[0], r=e.target.closest('.rep'), hm=e.target.closest('button.hm');
-  if(r){ const t=r.dataset.r; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?(UNITS[t].clean?': one is kept on duty while there is rot to clear':': keep training is ON'):': keep training is off')); renderPanel(false); return; }
+  if(r){ const t=r.dataset.r; p.repeat[t]=!p.repeat[t]; toast(UNITS[t].name+(p.repeat[t]?(UNITS[t].clean?': one is kept on duty while there is rot to clear':(UNITS[t].scout?': one is kept in the field':': keep training is ON')):': keep training is off')); renderPanel(false); return; }
   if(hm){ const t=hm.dataset.h, n=p.home[t]%3+1; cmdHome(S,0,t,n); toast('New '+UNITS[t].name+'s join squad '+n); renderPanel(false); return; }
   if(e.target.closest('.rl')){ closePanel(); cancelPlace(); ui.info=0; ui.rally=true; hudRefresh(); return; }   // rally mode: the hint at the top says what to do, the next tap on the map sets the flag, Cancel leaves it where it is
   const it=e.target.closest('.it'); if(!it) return;
-  if(it.dataset.b) startPlace(it.dataset.b); else { const res=cmdTrain(S,0,it.dataset.u); if(!res.ok) toast(res.err); hudRefresh(); }
+  if(it.dataset.b) startPlace(it.dataset.b); else { const t=it.dataset.u, d=UNITS[t], res=cmdTrain(S,0,t); if(!res.ok) toast(res.err); else if(d.clean||d.scout) toast(d.name+': '+d.note); hudRefresh(); }   // the helpers have no stat lines in the list: say what they do when one is ordered
 });
 function fogHides(type,tx,ty){ const d=BUILDINGS[type];   // fog: is any of this ground still unseen? Nothing may be built there, and the placement marks must not give away what stands in the dark
   if(!S.fog||S.over||!S.seen) return false; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(!S.seen[y*S.W+x]) return true; return false; }
@@ -2585,10 +3014,12 @@ function lineCells(ax,ay,bx,by){   // straight run of tiles that touch side to s
 }
 function startPlace(type){
   const d=BUILDINGS[type]; if(d.req&&!hasBuilt(S,0,d.req)) return toast('Requires '+BUILDINGS[d.req].name);
+  const tw=tierWhy(S,0,d); if(tw) return toast(tw+'. Tap your '+coreShort(S.players[0].fac)+' to raise it');
   if(d.wall){ closePanel(); ui.place={type:type,line:true,a:null,b:null,cells:[],good:[],ok:false,tx:0,ty:0}; hudRefresh(); return; }
   let tx,ty; if(d.onVent){ const v=nearVent(cam.x,cam.y); if(!v) return toast('No free flux vent'); tx=v.tx; ty=v.ty; cam.x=v.x; cam.y=v.y; clampCam(); } else { tx=clamp(Math.round(cam.x-d.w/2),0,S.W-d.w); ty=clamp(Math.round(cam.y-d.h/2),0,S.H-d.h); }
   closePanel(); ui.place={type:type,tx:tx,ty:ty,ok:false}; hudRefresh();
 }
+function startMove(b){ closePanel(); ui.rally=false; ui.place={type:b.type,tx:b.tx,ty:b.ty,ok:false,mv:b.id}; hudRefresh(); }   // Builders: pick a new spot for a building that stands. The placement works as for a new one; Place sends a worker to carry it
 function movePlace(wx,wy){
   const g=ui.place, d=BUILDINGS[g.type];
   if(g.line){ const cx=clamp(Math.floor(wx),0,S.W-1), cy=clamp(Math.floor(wy),0,S.H-1); if(!g.a||g.b){ g.a=[cx,cy]; g.b=null; g.cells=[[cx,cy]]; } else { g.b=[cx,cy]; g.cells=lineCells(g.a[0],g.a[1],cx,cy); } }
@@ -2602,38 +3033,52 @@ function updatePlace(){   // a building is being placed, or the rally point is b
   const d=BUILDINGS[g.type], p=S.players[0];
   if(g.line){ g.good=g.cells.filter(c=>canPut(g.type,c[0],c[1])); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
     setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
-  const dark=fogHides(g.type,g.tx,g.ty), can=!dark&&canPlace(S,g.type,g.tx,g.ty,0), money=canAfford(p,d.cost); g.ok=can;
-  setTxt('placeMsg',d.name+': '+(!can?(dark?'You have not seen that ground yet':whyNoPlace(S,g.type,g.tx,g.ty,0))+'. Tap another spot':(!money?whyCant(p,d.cost).toLowerCase():'tap the map to move it, then Place')));
+  const mb=g.mv?S.byId.get(g.mv):null; if(g.mv&&(!mb||mb.dead||moveWhy(S,mb))){ ui.place=null; return updatePlace(); }   // the building to be moved is gone or busy now
+  const same=!!mb&&g.tx===mb.tx&&g.ty===mb.ty, dark=fogHides(g.type,g.tx,g.ty), cost=mb?[moveCost(mb),0]:d.cost, can=!dark&&!same&&canPlace(S,g.type,g.tx,g.ty,0,g.mv||0), money=canAfford(p,cost); g.ok=can;
+  setTxt('placeMsg',(mb?'Move '+d.name+' (◆'+cost[0]+')':d.name)+': '+(same?'tap the map where it should stand':(!can?(dark?'You have not seen that ground yet':whyNoPlace(S,g.type,g.tx,g.ty,0))+'. Tap another spot':(!money?whyCant(p,cost).toLowerCase():'tap the map to move it, then Place'))));
   $('pOk').classList.toggle('dim',!(can&&money));
 }
 function cancelPlace(){ ui.place=null; updatePlace(); }
 $('pOk').onclick=()=>{
   const g=ui.place; if(!g||!S) return; const d=BUILDINGS[g.type];
-  if(g.line){ if(!g.good.length){ toast(g.a?'Nothing can be built there':'Tap the map where the '+d.name.toLowerCase()+' starts'); return; } const r=cmdBuildLine(S,0,g.type,g.good); if(r.ok){ toast(d.name+': '+r.n+' piece'+(r.n===1?'':'s')+' started'+(r.n<g.good.length?'. '+r.err:'')); cancelPlace(); } else toast(r.err); hudRefresh(); return; }
+  if(g.line){ if(!g.good.length){ toast(g.a?'Nothing can be built there':'Tap the map where the '+d.name.toLowerCase()+' starts'); return; } const r=cmdBuildLine(S,0,g.type,g.good); if(r.ok){ toast(d.name+': '+r.n+' piece'+(r.n===1?'':'s')+' started'+(r.n<g.good.length?'. '+r.err:'')); cancelPlace(); Sfx.play('place_b',0.9,0); } else toast(r.err); hudRefresh(); return; }
   if(fogHides(g.type,g.tx,g.ty)){ toast('You have not seen that ground yet'); return; }
-  const r=cmdBuild(S,0,g.type,g.tx,g.ty); if(r.ok){ toast(d.name+' started'); cancelPlace(); } else toast(r.err); hudRefresh();
+  if(g.mv){ const r=cmdMove(S,0,g.mv,g.tx,g.ty); if(r.ok){ toast('A worker is on the way to carry the '+d.name+'. ◆'+r.cost+' paid'); ui.info=g.mv; ui.infoKey=''; cancelPlace(); Sfx.play('move_b',0.9,0); } else { toast(r.err); Sfx.play('deny',0.8,0); } hudRefresh(); return; }
+  const r=cmdBuild(S,0,g.type,g.tx,g.ty); if(r.ok){ toast(d.name+' started'); cancelPlace(); Sfx.play('place_'+facKey(0),0.9,0); } else { toast(r.err); Sfx.play('deny',0.8,0); } hudRefresh();
 };
 $('pCancel').onclick=()=>{ ui.rally=false; cancelPlace(); hudRefresh(); };
 function renderInfo(){
   const box=$('info'), b=ui.info?S.byId.get(ui.info):null;
-  if(!b||b.dead||ui.place){ if(!b||b.dead) ui.info=0; box.classList.add('hidden'); return; }
-  const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, p0=S.players[0], lab=mine&&b.built&&b.type===FACTIONS[p0.fac].tech, key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'');
-  if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':'Enemy ')+d.name+'</b><span id="iHp"></span><span id="iSt"></span>';
+  if(!b||b.dead||ui.place){ if(!b||b.dead) ui.info=0; box.classList.add('hidden'); if(ui.infoH){ ui.infoH=0; $('hud').style.setProperty('--ih','0px'); } return; }
+  const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, p0=S.players[0], lab=mine&&b.built&&b.type===FACTIONS[p0.fac].tech,
+    core=b.built&&b.type===FACTIONS[S.players[b.owner].fac].core, mv=b.mv?b.mv.st:'', up=b.up?b.up.k:'',
+    key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'')+'|'+up+'|'+b.lvl+'|'+mv+'|'+(p0.ups.roots?1:0);
+  if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':'Enemy ')+d.name+(core?' · level '+b.lvl:'')+'</b><span id="iHp"></span><span id="iSt"></span>';
     if(mine&&!b.built) h+='<button data-a="cancel">Cancel (75% back)</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
     if(lab&&b.rs) h+='<button data-a="cancel">Cancel research</button>';
     if(lab&&!b.rs) for(const k in TECHS){ const l=p0.tech[k]||0; if(l<TECHS[k].max){ const c=techCost(p0,k); h+='<button data-a="rs" data-k="'+k+'" title="'+TECHS[k].text+'">'+TECHS[k].name+' '+(l+1)+' ◆'+c[0]+' ●'+c[1]+'</button>'; } }
-    if(mine&&b.built&&b.type==='refinery') h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
-    if(mine&&b.built&&d.fac==='builders'&&(hurt||b.rep)) h+=b.rep?'<button data-a="norep">Stop repair</button>':'<button data-a="rep" id="iRep">Repair</button>';
-    if(mine&&b.built) h+=arm?'<button data-a="demo2" class="danger">Tap again to remove</button>':'<button data-a="demo" id="iDemo">Remove</button>';
+    if(mine&&core){                                                                      // the Hub and the Heart: raise the level; the Heart also grows Draining roots
+      if(up) h+='<button data-a="cancelup">Cancel upgrade</button>';
+      else if(!mv){ if(b.lvl<TIER_MAX){ const c=TIERS[p0.fac][b.lvl+1].cost; h+='<button data-a="tier" id="iTier">Level '+(b.lvl+1)+' ◆'+c[0]+(c[1]?' ●'+c[1]:'')+'</button>'; }
+        if(p0.fac==='bloom'&&!p0.ups.roots) h+='<button data-a="roots" id="iRoots">'+ROOT_UP.name+' ◆'+ROOT_UP.cost[0]+(ROOT_UP.cost[1]?' ●'+ROOT_UP.cost[1]:'')+'</button>'; } }
+    if(mine&&b.built&&b.type==='refinery'&&!mv) h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
+    if(mine&&b.built&&d.fac==='builders'&&!d.wall){ if(mv==='wait'||mv==='pack') h+='<button data-a="cancelmv">Cancel move</button>'; else if(!mv) h+='<button data-a="move" id="iMove">Move ◆'+moveCost(b)+'</button>'; }
+    if(mine&&b.built&&d.fac==='builders'&&!mv&&(hurt||b.rep)) h+=b.rep?'<button data-a="norep">Stop repair</button>':'<button data-a="rep" id="iRep">Repair</button>';
+    if(mine&&b.built&&!mv) h+=arm?'<button data-a="demo2" class="danger">Tap again to remove</button>':'<button data-a="demo" id="iDemo">Remove</button>';
     box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=ui.txt.iRep=ui.txt.iDemo=null; }
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
   setTxt('iSt',!b.built?(b.off?'No roots: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No roots: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No roots: withering':(d.range?'Range '+rangeOf(S,b.owner,d)+' tiles':(d.gate?'Your units pass':''))))));
-  if(lab){ const lv=Object.keys(TECHS).map(k=>TECHS[k].name+' '+(p0.tech[k]||0)).join(' · '); setTxt('iSt',b.rs?'Researching '+TECHS[b.rs.id].name+' '+((p0.tech[b.rs.id]||0)+1)+': '+Math.floor(100*(1-b.rs.t/b.rs.T))+'%':lv+'. Weapons: +10% damage. Armor: 10% less damage taken'); }
-  if(mine&&b.built&&d.feed&&!b.q.length){ const p0=S.players[0]; setTxt('iSt','Roots touch '+p0.touched+' crystals, '+p0.tapped+' harvested'+(p0.touched>p0.tapped?'. Plant Seeds for more':'')); }
+  if(lab){ const lv=Object.keys(TECHS).map(k=>TECHS[k].name+' '+(p0.tech[k]||0)).join(' · '); setTxt('iSt',b.rs?'Researching '+TECHS[b.rs.id].name+' '+((p0.tech[b.rs.id]||0)+1)+': '+Math.floor(100*(1-b.rs.t/b.rs.T))+'%':lv+'. Weapons: +10% damage. Armor: 10% less damage taken'+(p0.tier<TIER_MAX?'. Level 2 needs '+coreShort(p0.fac)+' level '+TIER_MAX:'')); }
+  if(mine&&core&&!b.q.length&&!b.rep&&!b.off){ const nx=b.lvl<TIER_MAX?'Level '+(b.lvl+1)+' opens: '+tierOpens(p0.fac,b.lvl+1)+', +'+TIERS[p0.fac][b.lvl+1].sup+' supply':'Top level';
+    setTxt('iSt',d.feed&&p0.touched>p0.tapped?'Roots touch '+p0.touched+' crystals, '+p0.tapped+' harvested. Plant Seeds for more':nx); }
+  if(up) setTxt('iSt',(up==='roots'?'Growing '+ROOT_UP.name:'Raising to level '+(b.lvl+1))+': '+Math.floor(100*(1-b.up.t/b.up.T))+'%');
+  if(mv) setTxt('iSt',mv==='wait'?'A worker is coming to carry it':(mv==='pack'?'Packing up: '+Math.floor(100*b.mv.t/MOVE_PACK)+'%':(mv==='carry'?'On its way. It is lost if the worker dies':'Setting up: '+Math.floor(100*b.mv.t/MOVE_SETUP)+'%')));
   if(mine&&b.built){ const r=refundOf(b); setTxt('iRep','Repair ◆'+Math.max(1,Math.ceil(repairCost(b)))); setTxt('iDemo','Remove (◆'+r[0]+(r[1]?' ●'+r[1]:'')+' back)'); }
   setTxt('iW',b.want+' workers');
+  const ih=box.offsetHeight; if(ih!==ui.infoH){ ui.infoH=ih; $('hud').style.setProperty('--ih',ih+'px'); }   // messages appear above this bar, however many lines it takes
+  const tb=$('iTier'), rb=$('iRoots'), mb=$('iMove'); if(tb) tb.classList.toggle('dim',!canAfford(p0,TIERS[p0.fac][Math.min(TIER_MAX,b.lvl+1)].cost)); if(rb) rb.classList.toggle('dim',!canAfford(p0,ROOT_UP.cost)); if(mb) mb.classList.toggle('dim',p0.ore<moveCost(b)||!!moveWhy(S,b));
 }
 $('info').addEventListener('click',e=>{
   const bt=e.target.closest('button'); if(!bt||!ui.info||!S) return; const a=bt.dataset.a, b=S.byId.get(ui.info);
@@ -2641,6 +3086,11 @@ $('info').addEventListener('click',e=>{
   else if(a==='demo'){ ui.armRemove=ui.info; ui.armUntil=performance.now()+3000; }                                         // Remove asks for a second tap
   else if(a==='demo2'){ const r=cmdDemolish(S,0,ui.info); toast(r.ok?'Removed'+(r.ore?'. ◆'+r.ore+(r.flux?' ●'+r.flux:'')+' back':''):r.err); ui.armRemove=0; if(r.ok) ui.info=0; }
   else if(a==='rs'){ const r=cmdResearch(S,0,bt.dataset.k); toast(r.ok?TECHS[bt.dataset.k].name+' research started':r.err); ui.infoKey=''; }
+  else if(a==='tier'){ const r=cmdUpgrade(S,0,'tier',ui.info); toast(r.ok?'Raising the '+BUILDINGS[b.type].name+' to level '+(b.lvl+1):r.err); ui.infoKey=''; Sfx.play(r.ok?'place_'+facKey(0):'deny',0.9,0); }
+  else if(a==='roots'){ const r=cmdUpgrade(S,0,'roots',ui.info); toast(r.ok?ROOT_UP.name+' are growing. '+ROOT_UP.text:r.err); ui.infoKey=''; Sfx.play(r.ok?'place_l':'deny',0.9,0); }
+  else if(a==='cancelup'){ const r=cmdCancel(S,0,ui.info,'up'); toast(r.ok?'Upgrade cancelled. The price is back':r.err); ui.infoKey=''; }
+  else if(a==='move'){ const why=b?moveWhy(S,b):'No building'; if(why) toast(why); else { startMove(b); return; } }
+  else if(a==='cancelmv'){ const r=cmdCancel(S,0,ui.info,'mv'); toast(r.ok?'Move cancelled. The price is back':r.err); ui.infoKey=''; }
   else if(a==='rep'){ const r=cmdRepair(S,0,ui.info,true); toast(r.ok?'A worker is on the way to repair it':r.err); }
   else if(a==='norep'){ cmdRepair(S,0,ui.info,false); toast('Repair stopped'); }
   else if(b&&(a==='wm'||a==='wp')) cmdRefWorkers(S,0,ui.info,b.want+(a==='wp'?1:-1));
@@ -2655,7 +3105,7 @@ $('pHelp').onclick=()=>{ const on=$('pCtl').classList.toggle('hidden'); $('pHelp
 
 /* ---------- battle flow ---------- */
 function handleEvents(){
-  for(const e of S.events){
+  for(const e of S.events){ sfxEvent(e); if(e.t==='up'&&e.k==='roots'){ rootSig=NaN; rootVerSeen=NaN; }   // roots that drain look different: paint them all again
     if(e.t==='attack'&&e.pid===0){ ui.alert={x:e.x,y:e.y,t:performance.now()}; const el=$('alert'); el.classList.remove('hidden'); clearTimeout(ui.alertT); ui.alertT=setTimeout(()=>el.classList.add('hidden'),7000); }
     else if(e.t==='built'&&e.pid===0) toast(BUILDINGS[e.type].name+' ready');
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
@@ -2663,6 +3113,9 @@ function handleEvents(){
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
     else if(e.t==='meteor'){ toast('Meteor incoming. Watch the red ring.'); ping(e.x,e.y,'#ff5a4a'); }
     else if(e.t==='tech'&&e.pid===0) toast(TECHS[e.id].name+' level '+e.lvl+' researched');
+    else if(e.t==='up'&&e.pid===0){ const fac=S.players[0].fac; toast(e.k==='roots'?ROOT_UP.name+' have grown. Enemies on your roots lose life':BUILDINGS[FACTIONS[fac].core].name+' is level '+e.lvl+'. Now open: '+tierOpens(fac,e.lvl)); if(ui.panel) renderPanel(false); }
+    else if(e.t==='moved'&&e.pid===0) toast(BUILDINGS[e.type].name+' moved. It works again');
+    else if(e.t==='movelost'&&e.pid===0) toast(BUILDINGS[e.type].name+' lost: the worker carrying it was killed');
     else if(e.t==='over') showEnd();
   }
 }
@@ -2675,13 +3128,14 @@ function begin(){
   ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
   for(const id of ['title','pause','end','panel','place','info','alert']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden');
   setTxt('ttlA',(battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.newTrack((((S.seed||7)*31+(S.battle||1))>>>0)||1); Music.start();      // the title strip: which battle this is. Every battle gets its own piece of music
+  sfxSeen=new WeakSet(); for(const f of S.fx) sfxSeen.add(f);   // what is already in the air when the battle is opened makes no sound
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
 function startRun(lvl,again){ prefs.run=freshRun(lvl); prefs.run.on=true; nextBattle(again); }
 function nextBattle(again){   // the next battle of the run: its level comes from the run, the last one is the boss. again = "Restart battle": the same map and the same start
   const r=prefs.run, k=Math.min(r.i,r.len-1), diff=RAMP[r.lvl][k], boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
   const classic=again?S.map.kind==='classic':CLASSIC_MAP, seed=again?S.seed:(classic?7:1+Math.floor(Math.random()*4294967295));   // a new battle gets a new random map; the seed is kept in the battle, so a save or a restart brings the same map back
-  S=newState({seed:seed,map:classic?'':'random',diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false,fog:prefs.fog!==false}); S.run={i:k+1,n:r.len,boss:boss};
+  S=newState({seed:seed,map:classic?'':'random',diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false,fog:prefs.fog!==false,tier:OPEN_LEVELS?TIER_MAX:0}); S.run={i:k+1,n:r.len,boss:boss};
   if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
   begin(); save();
   toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build: plant a Seed on your roots, then a Nursery.':'Tap Build to place a Depot.'));
@@ -2710,7 +3164,7 @@ function showTitle(){
   for(const b of $('enemyRow').querySelectorAll('button[data-e]')) b.classList.toggle('on',b.dataset.e===prefs.enemy);
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
   $('bFog').textContent='Fog: '+(prefs.fog!==false?'on':'off');
-  $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off');
+  $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off'); sfxButtons();
   $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss.'; $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building.';
 }
@@ -2718,7 +3172,7 @@ function setPaused(v,kind){   // kind 'back' = paused because the app was left o
   paused=v; $('pause').classList.toggle('hidden',!v);
   if(v){ save(); $('pTitle').textContent=kind==='back'?'Welcome back':'Paused'; $('pResume').textContent=kind==='back'?'Continue battle':'Resume';
     $('pSub').textContent=battleName()+' · '+vsLine()+' · '+cap1(S.diff)+' · '+fmtTime(S.tick/TICK_RATE)+' played.'+(kind==='back'?' Saved and paused while you were away.':'');
-    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; $('pCtl').classList.add('hidden'); $('pHelp').textContent='Controls'; }
+    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; $('pCtl').classList.add('hidden'); $('pHelp').textContent='Controls'; sfxButtons(); }
   else { lastTs=performance.now(); acc=0; }
   hudRefresh();   // the HUD shows at once that the battle is paused, or runs again
 }
@@ -2738,7 +3192,7 @@ function showEnd(){
   $('picks').innerHTML=h; $('eNew').textContent='Back to the title'; $('eNew').classList.toggle('pri',!(win&&inRun&&prefs.run.on)); savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
-  $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined));
+  $('endStats').innerHTML=statRow('Battle',(S.battle||'-')+' · '+vsLine())+statRow('Time',fmtTime(S.over.tick/TICK_RATE))+statRow('Difficulty',cap1(S.diff))+statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed)+statRow('Resources gathered',Math.floor(p.stats.mined))+(p.stats.drained?statRow('Life drained by your roots',Math.round(p.stats.drained)+' HP'):'');
   ui.place=null; ui.rally=false;   // a placement or rally pick that was open ends with the battle
   for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden');
 }
@@ -2780,6 +3234,7 @@ $('picks').addEventListener('click',e=>{
 $('bRun').onclick=()=>nextBattle();
 $('bFog').onclick=()=>{ prefs.fog=prefs.fog===false; savePrefs(); $('bFog').textContent='Fog: '+(prefs.fog?'on':'off'); };   // fog of war for the next battle; a saved battle keeps its own
 $('bMet').onclick=()=>{ prefs.meteors=prefs.meteors===false; savePrefs(); $('bMet').textContent='Meteors: '+(prefs.meteors?'on':'off'); };
+$('bSfx').onclick=$('pSfx').onclick=()=>{ prefs.sfx=prefs.sfx===false; savePrefs(); Sfx.set(prefs.sfx); sfxButtons(); if(prefs.sfx) Sfx.play(S&&facKey(0)==='l'?'built_l':'built_b',0.8,0); };   // sound effects on or off; switching them on plays one, so that the player hears the change
 function renderTree(msg){
   let h=''; for(const pa of ['Economy','Arsenal','Doctrine','Command']){ h+='<div class="tp"><h2>'+pa+'</h2>';
     for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
@@ -2806,14 +3261,14 @@ $('treeGrid').addEventListener('click',e=>{ const b=e.target.closest('.tn'); if(
   if(live){ applyMods(S,0,n); save(); if(inBattle){ if(ui.panel) renderPanel(true); hudRefresh(); } }
   renderTree(n.name+' bought.'+(inBattle?' It works at once.':(live?' It works in your saved battle too.':''))); });
 $('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music); };
-document.addEventListener('pointerup',()=>{ if(prefs.music&&!document.hidden) Music.start(); });   // sound may only start from a touch
+document.addEventListener('pointerup',e=>{ if(prefs.music&&!document.hidden) Music.start(); if(prefs.sfx!==false&&!document.hidden&&e.isTrusted!==false) Sfx.unlock(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
 $('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; $('pause').classList.add('hidden'); if(S.run&&prefs.run.on) nextBattle(true); else startRun(S.diff,true); };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ save(); Music.stop(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
+  if(document.hidden){ save(); Music.stop(); Sfx.hush(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
   else if(autoPaused){ autoPaused=false; if(Date.now()-hiddenAt<2000){ paused=false; lastTs=performance.now(); acc=0; } else setPaused(true,'back'); }   // back after more than 2 s: stay paused and say which battle this is
 });
 window.addEventListener('pagehide',save);
@@ -2825,7 +3280,7 @@ function musicMood(){   // twice a second: the music tightens while a fight is o
 }
 function frame(ts){
   requestAnimationFrame(frame); const dt=Math.min(0.25,Math.max(0,(ts-lastTs)/1000)||0); lastTs=ts; frameN++;
-  if(S&&!paused&&!S.over){ acc+=dt*speed; let n=0; while(acc>=DT&&n<10&&!S.over){ simTick(S); handleEvents(); acc-=DT; n++; } if(n>=10) acc=0; if(S.tick-ui.savedTick>=200) save(); }
+  if(S&&!paused&&!S.over){ acc+=dt*speed; let n=0; while(acc>=DT&&n<10&&!S.over){ simTick(S); handleEvents(); sfxScan(); acc-=DT; n++; } if(n>=10) acc=0; if(S.tick-ui.savedTick>=200) save(); }
   if(S&&S.over&&!ui.ended) showEnd();
   render(S&&!paused&&!S.over?acc/DT:1);
   if(S&&ts-ui.hudAt>200){ ui.hudAt=ts; if(!$('hud').classList.contains('hidden')) hudRefresh(); }
@@ -2834,7 +3289,7 @@ function frame(ts){
 }
 try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version 0.1 cannot be read
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250));
-Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music);
+Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music); Sfx.set(prefs.sfx!==false);
 resize(); if(hasSave()) resume(true); else showTitle();   // after a reload, go straight back into the saved battle
 requestAnimationFrame(frame);
 
