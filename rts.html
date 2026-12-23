@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="16">
+<meta name="rts-build" content="17">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -232,7 +232,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.6</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.7</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
@@ -247,7 +247,14 @@ button.on{border-color:#fff;background:#1b4458}
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.6</h2>
+      <h2>New in version 1.7</h2>
+      <ul>
+        <li><b>Every run starts at zero</b>: skills and skill points last one run. Win or lose, the next run begins with none.</li>
+        <li><b>A run is 10 battles</b>. Battle 10 is the boss. Each win gives 2 skill points.</li>
+        <li><b>Harder</b>: Easy is the old Normal, Normal is the old Hard, and Hard is a new, stronger enemy.</li>
+        <li><b>Restart run</b> on the Pause card goes back to battle 1. There is no Restart battle in a run any more.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.6</h2>
       <ul>
         <li><b>Practice battle</b>: a coach tells you what to tap, step by step, against an enemy that waits. It counts for nothing.</li>
         <li><b>Manual</b>: every unit and building with its price, HP, damage, range, and what it beats and loses to. Also workers, roots, levels, meteors, fog, ranks and runs. Here and on the Pause card.</li>
@@ -283,7 +290,7 @@ button.on{border-color:#fff;background:#1b4458}
       <h2 style="margin-top:8px">Version 1.0</h2>
       <ul>
         <li><b>New look</b>: Builders are steel machines. Bloom is trees, leaves and roots.</li>
-        <li><b>Random maps</b>: every battle has a new map and you start in a new place. Restart battle replays the same map.</li>
+        <li><b>Random maps</b>: every battle has a new map and you start in a new place.</li>
         <li><b>Fog of war</b>: you see only near your own units and buildings. Switch it under Battle.</li>
         <li><b>Ranks</b>: units earn gold stripes from kills.</li>
         <li><b>Skills in battle</b>: tap ★. New skills: Long barrels and Self-repair.</li>
@@ -311,9 +318,9 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>Fog</b>: you see only near your units and buildings. Dim ground is shown as you last saw it.</li>
         <li><b>Research</b>: tap your Lab (Bloom: Catalyst) for Weapons and Armor, two levels each.</li>
         <li>The enemy builds what beats your army, takes a second ore field and researches. Mix your units.</li>
-        <li>A <b>run</b> is 7 battles. The level rises and the last one is the boss. After a win pick 1 of 3 upgrades and your next enemy. Lose and the run ends. Every battle earns skill points.</li>
+        <li>A <b>run</b> is 10 battles. The level rises and the last one is the boss. After a win pick 1 of 3 upgrades and your next enemy. Lose and the run ends. Each win gives 2 skill points.</li>
         <li><b>Ranks</b>: a unit earns up to 3 gold stripes from kills. Each stripe gives it +10% damage and HP. Enemy units earn them too.</li>
-        <li><b>Skills</b>: tap ★ at the top of a battle, or Skills on the Pause card. A skill you buy works at once.</li>
+        <li><b>Skills</b>: tap ★ at the top of a battle, or Skills on the Pause card. A skill you buy works at once. Skills last one run: every run starts with none.</li>
       </ul>
     </div>
   </div>
@@ -322,7 +329,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="pause" class="screen hidden">
   <div class="card">
     <div class="ph"><h1 id="pTitle">Paused</h1><p id="pSub"></p></div>
-    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart battle</button><button id="pQuit">Save and quit</button><button id="pSfx">Sounds: on</button><button id="pManual">Manual</button><button id="pHelp">Controls</button></div>
+    <div class="row"><button id="pResume" class="pri">Resume</button><button id="pSkills">Skills</button><button id="pRestart">Restart run</button><button id="pQuit">Save and quit</button><button id="pSfx">Sounds: on</button><button id="pManual">Manual</button><button id="pHelp">Controls</button></div>
     <div id="pCtl" class="hidden">
       <ul>
         <li>While paused: drag or pinch the map, or tap the small map, to look around. Orders wait until you resume.</li>
@@ -371,7 +378,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.6', BUILD=16;
+const VERSION='1.7', BUILD=17;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -491,18 +498,22 @@ const BUILDINGS={
 // tierAt = the clock (s) from which it raises its core to level 2 and to level 3, as soon as it can pay. rootsAt = from when a Bloom AI grows Draining roots.
 // A Bloom AI goes to level 3 at AI_BLOOM_L3 of that clock: without Behemoths its army of the middle minutes loses on open ground, and ore, all that the level costs it, is what it has to spare.
 // Measured on random maps, 200 battles of Bloom against Builders with the AI on both sides: at the full clock Bloom won 42%, at 0.75 53%, at 0.65 65%.
+// Version 1.7 moved every setting up one step: Easy is what Normal was up to 1.6, Normal is what Hard was, and Hard is new (more income, a faster clock, larger waves, a fourth Barracks).
+// Measured on random maps with the AI on both sides: the new Hard beat the old one (now Normal) in 191 of 200 battles. One step was worth about as much before: old Hard beat old Normal 64 of 64, old Normal beat old Easy 64 of 64.
+// Hard's Turrets and its first attack are timed for the two factions to be even at that setting: Bloom won 104 of 200 against Builders. With the Turrets at 2:00 and the first attack from 2:20,
+// Hard beat the old Hard 80 of 80, but its Bloom side won only 9 of 60 against its Builders side: Bloom threw its first wave away on Turrets, and Hard against Bloom would have been the easier pick.
 // A Bloom AI reads the same list through the roles above (barracks = Nursery ...) and plants Seeds instead of training workers: workers / 2 = crystals it wants.
 const AI_BLOOM_L3=0.75;
 const AI_LEVELS={
-  easy:{tierAt:[200,520],rootsAt:260,income:0.75,adapt:0.5,techMax:0,techAt:0,workers:12,armyStart:100,armyPace:16,firstAt:240,waves:[5,10,16,24,34,46],firstBy:300,maxGap:160,retreat:0.3,
-    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:12},{type:'barracks',n:1,at:45},{type:'refinery',n:1,at:130},{type:'lab',n:1,at:210},{type:'barracks',n:2,at:270},{type:'workshop',n:1,at:340}]},
-  normal:{tierAt:[140,360],rootsAt:150,income:1.0,adapt:0.8,techMax:1,techAt:300,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
+  easy:{tierAt:[140,360],rootsAt:150,income:1.0,adapt:0.8,techMax:1,techAt:300,workers:16,armyStart:75,armyPace:11,firstAt:170,waves:[6,13,22,34,48,64],firstBy:230,maxGap:130,retreat:0.3,
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:8},{type:'barracks',n:1,at:30},{type:'refinery',n:1,at:75},{type:'barracks',n:2,at:135},{type:'lab',n:1,at:155},{type:'workshop',n:1,at:205},{type:'barracks',n:3,at:330},{type:'hub',n:2,at:390},{type:'workshop',n:2,at:410}]},
-  hard:{tierAt:[105,270],rootsAt:100,income:1.35,adapt:1.5,techMax:2,techAt:240,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
-    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'hub',n:2,at:290},{type:'workshop',n:2,at:320}]}
+  normal:{tierAt:[105,270],rootsAt:100,income:1.35,adapt:1.5,techMax:2,techAt:240,workers:18,armyStart:50,armyPace:8,firstAt:155,waves:[8,16,28,42,58,76],firstBy:190,maxGap:100,retreat:0.25,
+    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:22},{type:'refinery',n:1,at:55},{type:'barracks',n:2,at:95},{type:'lab',n:1,at:120},{type:'workshop',n:1,at:160},{type:'turret',n:2,at:200},{type:'barracks',n:3,at:250},{type:'hub',n:2,at:290},{type:'workshop',n:2,at:320}]},
+  hard:{tierAt:[90,230],rootsAt:85,income:1.8,adapt:1.8,techMax:2,techAt:200,workers:20,armyStart:40,armyPace:6,firstAt:150,waves:[10,20,34,50,68,88],firstBy:175,maxGap:85,retreat:0.25,
+    bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:18},{type:'refinery',n:1,at:45},{type:'barracks',n:2,at:70},{type:'lab',n:1,at:100},{type:'workshop',n:1,at:135},{type:'turret',n:2,at:165},{type:'barracks',n:3,at:200},{type:'hub',n:2,at:240},{type:'workshop',n:2,at:265},{type:'barracks',n:4,at:330}]}
 };
 
-// Run upgrades: pick 1 of 3 after every win; they last until the run ends with a defeat.
+// Run upgrades: pick 1 of 3 after every win; they last until the run ends.
 // Fields add to the player's modifiers: inc income, dmg unit damage, hp unit HP, ts training speed, spd unit speed (all shares), ore starting ore, sup supply.
 const UPGRADES={
   rich: {name:'Rich veins', text:'+20% ore and flux income',inc:0.2},
@@ -512,7 +523,8 @@ const UPGRADES={
   stock:{name:'Stockpile',  text:'Start with 200 more ore',ore:200},
   room: {name:'Deep bunkers',text:'+6 supply from the start',sup:6}
 };
-// Permanent skills, bought with skill points (2 per win, 1 per defeat). need = the skill that must be owned first.
+// Skills, bought with skill points: 2 for each battle won in a run. need = the skill that must be owned first.
+// Since version 1.7 skills and points last one run: a new run starts with none (ui.js, startRun and endRun).
 // Two more modifier fields: rng = tiles added to the range of ranged units (range 1.5 or more) and of Turrets and Thorns; regen = share of full HP a unit mends per second once it has not been hit for 5 s.
 // A skill bought in the middle of a battle works at once (applyMods in sim.js). The enemy AI never has skills.
 const TREE={
@@ -2653,6 +2665,9 @@ function manRole(t){ const d=UNITS[t];
   if(d.fly) return 'Scout. Flies in a straight line over rock, rot and roots. Sees '+SIGHT[t]+' tiles. Units that fight hand to hand cannot reach it. Squad S.';
   if(d.burrow) return 'Scout. Under the ground while it moves: not seen, not hit, and it sees only '+SIGHT_BUR+' tiles. Where it stops it comes up and sees '+SIGHT[t]+' tiles. Squad S.';
   return d.note||''; }
+function manRamp(lvl){   // "battles 1 to 6 Easy, 7 to 10 Normal": the enemy levels of a run on this difficulty, read from RAMP
+  const a=RAMP[lvl], out=[]; for(let i=0;i<a.length;){ let j=i; while(j+1<a.length&&a[j+1]===a[i]) j++; out.push((i===0&&j===a.length-1?'all '+a.length+' battles':(i===j?'battle '+(i+1):'battles '+(i+1)+' to '+(j+1)))+' '+cap1(a[i])); i=j+1; }
+  return out.join(', '); }
 function manUnit(t){   // one unit: price, where it is made, what it needs, HP, weapon, what it beats and loses to (against both sides)
   const d=UNITS[t], F=FACTIONS[d.fac], from=BUILDINGS[d.from], need=[], tr=d.tier||from.tier; if(d.req) need.push(BUILDINGS[d.req].name); if(tr) need.push(BUILDINGS[F.core].name+' level '+tr);
   let h='<div class="mu">'+unitIcon(t)+'<div><b>'+d.name+(d.batch>1?' ×'+d.batch:'')+'</b> '+manCost(d.cost)+' · '+usup(d)+' supply · '+d.time+' s at the '+from.name+(need.length?' · needs '+need.join(' and '):'')+'<br>';
@@ -2688,7 +2703,7 @@ function manPage(tab){
       sec('Meteors and rot',li(['The first falls after about '+METEOR_FIRST+' s, then one every '+METEOR_GAP[0]+' to '+METEOR_GAP[1]+' s. A red ring warns '+METEOR_WARN+' s ahead. Starting bases are never aimed at.','The hit does '+METEOR_UNIT+' damage to units and '+METEOR_BLD+' to buildings in the ring, and rots the ground.','On or next to rot: units lose '+ROT_UNIT+' HP a second, buildings '+ROT_BLD+'. Nothing can be built there and roots die there.','A Scrubber or Grazer clears it. Meteors can be switched off under Battle on the home screen.']))+
       sec('Fog',li(['You see around your own units ('+SIGHT_UNIT+' tiles) and buildings ('+SIGHT_BLD+'; Hub and Heart '+SIGHT.hub+', one more per level). Dim ground shows what you last saw there.','A Bloom player always sees his own rooted ground. Fog can be switched off under Battle on the home screen.']))+
       sec('The enemy',li(['It plays by the same rules and prices. It builds what beats your army, takes a second crystal field, raises its core and researches.','Easy gathers '+Math.round(A.easy.income*100)+'% and first attacks after '+fmtTime(A.easy.firstAt)+'. Normal '+Math.round(A.normal.income*100)+'%, after '+fmtTime(A.normal.firstAt)+'. Hard '+Math.round(A.hard.income*100)+'%, after '+fmtTime(A.hard.firstAt)+'.','It does not use scouts and does not move buildings.']))+
-      sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the level rises and the last one is the boss, who gathers 25% more. Lose and the run ends.','After a win pick 1 of 3 run upgrades: '+Object.keys(UPGRADES).map(k=>UPGRADES[k].name+' ('+UPGRADES[k].text.toLowerCase()+')').join(', ')+'. They last until the run ends.','Every battle earns skill points: 2 for a win, 1 for a defeat, 5 more for a whole run. Skills are permanent; buy them under ★.'])); }
+      sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the last one is the boss, who gathers 25% more. Lose and the run ends.','The enemy in a run: '+['easy','normal','hard'].map(k=>'<b>'+cap1(k)+'</b>: '+manRamp(k)).join('. ')+'.','After a win pick 1 of 3 run upgrades: '+Object.keys(UPGRADES).map(k=>UPGRADES[k].name+' ('+UPGRADES[k].text.toLowerCase()+')').join(', ')+'. They last until the run ends.','Each battle won gives 2 skill points; buy skills under ★. Skills and points last for one run: every new run starts with none.','<b>Restart run</b> on the Pause card goes back to battle 1 with nothing.'])); }
   return sec('The goal',li(['Destroy every enemy building. Walls, gates and Seeds do not count.','Not sure where to start? The Practice battle on the home screen walks you through it.']))+
     sec('Looking around',li(['Drag with one finger to move the view. Pinch to zoom. Tap the small map to jump there.','Blue is yours, red is the enemy.']))+
     sec('Ore, flux, supply',li(['Ore ◆ comes from crystals. Flux ● comes from a Refinery (Bloom: Siphon) on a vent, the purple ring.','Every unit takes supply. Depots (Bloom: Canopies) and core levels add supply, up to '+SUPPLY_MAX+'.']))+
@@ -2755,12 +2770,15 @@ const CLASSIC_MAP=/[?&]map=classic\b/.test(location.search);   // rts.html?map=c
 const COL=[{f:'#5cc8ff',d:'#1d5f85',o:'#06202e',s:'#c8ecff'},{f:'#ff7a66',d:'#8a342b',o:'#2e0c07',s:'#ffd6cf'}];
 // COL = the two sides: blue for you, red for the enemy. How things look is in art.js.
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1, rootSig=0;
-const RUN_LEN=7, RAMP={easy:['easy','easy','easy','normal','normal','normal','hard'],normal:['normal','normal','normal','normal','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard']};   // a run: 7 battles, the level rises, the last one is the boss
+const RUN_LEN=10, RAMP={easy:['easy','easy','easy','easy','easy','easy','normal','normal','normal','normal'],normal:['normal','normal','normal','normal','normal','normal','hard','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard','hard','hard','hard']};   // a run: 10 battles, the level rises after battle 6, the last one is the boss
+function rampAt(r,k){ const a=RAMP[r.lvl]; return a[Math.min(a.length-1,r.len===a.length?k:Math.round(k*(a.length-1)/Math.max(1,r.len-1)))]; }   // the enemy level of battle k+1 of run r. A run begun before version 1.7 keeps its 7 battles, spread over the same rise
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},music:true,sfx:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned
+function endRun(lvl){ prefs.run=freshRun(lvl); prefs.pts=0; prefs.tree={}; }   // skills and skill points last one run: they go when it ends, however it ends
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},best:{},music:true,sfx:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned in this run; best = most wins in one run, per difficulty
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
 if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run
 if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
+if(!prefs.best||typeof prefs.best!=='object') prefs.best={}; if(!(prefs.run.len>=1)) prefs.run.len=RUN_LEN; if(!prefs.run.on){ prefs.pts=0; prefs.tree={}; }   // no run under way: nothing is owned (also what a player of version 1.6 keeps between runs)
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
   const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
@@ -3052,6 +3070,7 @@ function hudRefresh(){
   setTxt('rPts',prefs.pts); setTxt('pSkills',ptsText()); $('bSk').classList.toggle('can',canBuySkill());   // the ★ button: skill points to spend, gold when a skill can be bought now
 }
 function ptsText(){ return 'Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')'; }
+function bestText(){ const o=[]; for(const k of ['easy','normal','hard']) if(prefs.best[k]>0) o.push(cap1(k)+' '+prefs.best[k]); return o.length?' · most wins in one run: '+o.join(', '):''; }
 function canBuySkill(){ for(const id in TREE){ const n=TREE[id]; if(!prefs.tree[id]&&prefs.pts>=n.cost&&(!n.need||prefs.tree[n.need])) return true; } return false; }
 $('squads').innerHTML='<button class="chip all" data-id="all" aria-label="All squads"><span class="g">ALL</span><b></b></button>'+[1,2,3,SCOUT_SQUAD].map(n=>'<button class="chip'+(n===SCOUT_SQUAD?' sc hidden':'')+'" data-id="'+n+'" aria-label="'+(n===SCOUT_SQUAD?'Scouts':'Squad '+n)+'"><span class="g">'+(n===SCOUT_SQUAD?'S':n)+'</span><b></b><small></small><em><s></s></em></button>').join('');   // squad S holds the scouts and nothing else; its button shows once there is a scout
 function squadCount(n){ let k=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===n) k++; return k; }
@@ -3271,10 +3290,10 @@ function begin(){
   sfxSeen=new WeakSet(); for(const f of S.fx) sfxSeen.add(f);   // what is already in the air when the battle is opened makes no sound
   paused=false; autoPaused=false; speed=1; acc=0; lastTs=performance.now(); $('bSpeed').textContent='1x'; $('bSpeed').classList.remove('on'); resize(); hudRefresh();
 }
-function startRun(lvl,again){ prefs.run=freshRun(lvl); prefs.run.on=true; nextBattle(again); }
-function nextBattle(again){   // the next battle of the run: its level comes from the run, the last one is the boss. again = "Restart battle": the same map and the same start
-  const r=prefs.run, k=Math.min(r.i,r.len-1), diff=RAMP[r.lvl][k], boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
-  const classic=again?S.map.kind==='classic':CLASSIC_MAP, seed=again?S.seed:(classic?7:1+Math.floor(Math.random()*4294967295));   // a new battle gets a new random map; the seed is kept in the battle, so a save or a restart brings the same map back
+function startRun(lvl){ endRun(lvl); prefs.run.on=true; nextBattle(); }   // every run starts at zero: no skills, no skill points, no upgrades
+function nextBattle(){   // the next battle of the run: its level comes from the run, the last one is the boss
+  const r=prefs.run, k=Math.min(r.i,r.len-1), diff=rampAt(r,k), boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
+  const classic=CLASSIC_MAP, seed=classic?7:1+Math.floor(Math.random()*4294967295);   // a new battle gets a new random map; the seed is kept in the battle, so a save brings the same map back
   S=newState({seed:seed,map:classic?'':'random',diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false,fog:prefs.fog!==false,tier:OPEN_LEVELS?TIER_MAX:0}); S.run={i:k+1,n:r.len,boss:boss};
   if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
   begin(); save();
@@ -3296,7 +3315,7 @@ function showTitle(){
   paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden');
   Music.theme(); Music.intensity(0);                                                   // the title screen has its own piece
   const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=false; $('newWarn').classList.add('hidden'); $('fullHelp').classList.add('hidden'); fullLabel();
-  const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'');
+  const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'');
   if(T) br.textContent=(T.practice?'Continue practice battle':'Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:'')))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
   ui.savedBattle=T?(T.battle||1):0;
   for(const b of $('diffRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.d===prefs.diff);
@@ -3305,15 +3324,15 @@ function showTitle(){
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
   $('bFog').textContent='Fog: '+(prefs.fog!==false?'on':'off');
   $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off'); sfxButtons();
-  $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss.'; $('bSkills').textContent='Skills ('+prefs.pts+' point'+(prefs.pts===1?'':'s')+')';
-  $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost):'Build a base, raise an army and destroy every enemy building. New here? Start with the Practice battle.';
+  $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss. Every run starts with no skills.'; $('bSkills').textContent=ptsText();
+  $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost+bestText()):'Build a base, raise an army and destroy every enemy building. New here? Start with the Practice battle.';
   $('bPractice').classList.toggle('pri',!prefs.n&&!T); $('manual').classList.add('hidden');
 }
 function setPaused(v,kind){   // kind 'back' = paused because the app was left or the page was reloaded
   paused=v; $('pause').classList.toggle('hidden',!v);
   if(v){ save(); $('pTitle').textContent=kind==='back'?'Welcome back':'Paused'; $('pResume').textContent=kind==='back'?'Continue battle':'Resume';
     $('pSub').textContent=battleName()+' · '+vsLine()+' · '+cap1(S.diff)+' · '+fmtTime(S.tick/TICK_RATE)+' played.'+(kind==='back'?' Saved and paused while you were away.':'');
-    ui.confirmRestart=false; $('pRestart').textContent='Restart battle'; $('pCtl').classList.add('hidden'); $('pHelp').textContent='Controls'; sfxButtons(); }
+    ui.confirmRestart=false; $('pRestart').textContent=S.practice?'Restart battle':'Restart run'; $('pCtl').classList.add('hidden'); $('pHelp').textContent='Controls'; sfxButtons(); }
   else { lastTs=performance.now(); acc=0; }
   hudRefresh();   // the HUD shows at once that the battle is paused, or runs again
 }
@@ -3327,14 +3346,12 @@ function showEnd(){
     ui.place=null; ui.rally=false; for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden'); return; }
   if(win) prefs.won++; else prefs.lost++;
   let h=''; ui.picked=false; const r=prefs.run, inRun=!!S.run&&r.on;
-  if(win){ prefs.pts+=2;
-    if(!inRun) h='<p class="pts">+2 skill points (you have '+prefs.pts+')</p>';
-    else { r.i=Math.max(r.i,S.run.i); r.wins=r.i;
-      if(r.i>=r.len){ prefs.pts+=5; h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2><p class="pts">+2 skill points and a bonus of 5 (you have '+prefs.pts+')</p>'; prefs.run=freshRun(r.lvl); }
-      else { const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
-        h='<h2>'+r.i+' of '+r.len+' won. Pick one upgrade for this run:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+
-          '<div id="doors" class="hidden"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(RAMP[r.lvl][r.i])+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div><p class="pts">+2 skill points (you have '+prefs.pts+')</p>'; } } }
-  else { prefs.pts+=1; h=(inRun?'<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Run upgrades are gone. Skills stay.</p>':'')+'<p class="pts">+1 skill point (you have '+prefs.pts+')</p>'; if(inRun) prefs.run=freshRun(r.lvl); }
+  if(win&&inRun){ r.i=Math.max(r.i,S.run.i); r.wins=r.i; if(!(prefs.best[r.lvl]>=r.i)) prefs.best[r.lvl]=r.i;
+    if(r.i>=r.len){ h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2><p>Its skills and upgrades end with it. The next run starts at zero.</p>'; endRun(r.lvl); }
+    else { prefs.pts+=2; const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
+      h='<h2>'+r.i+' of '+r.len+' won. Pick one upgrade for this run:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+
+        '<div id="doors" class="hidden"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div><p class="pts">+2 skill points for this run (you have '+prefs.pts+')</p>'; } }
+  else if(!win&&inRun){ h='<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Its skills, skill points and upgrades are gone: the next run starts at zero.</p>'; endRun(r.lvl); }
   $('picks').innerHTML=h; $('eNew').textContent='Back to the title'; $('eNew').classList.toggle('pri',!(win&&inRun&&prefs.run.on)); savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
@@ -3347,7 +3364,7 @@ $('diffRow').addEventListener('click',e=>{   // picks the difficulty of the next
 });
 $('bStart').onclick=()=>{
   const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
-  if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); w.textContent='This ends '+(sv?'the saved battle':'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'))+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
+  if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); const gone=prefs.pts>0||Object.keys(prefs.tree).length>0||prefs.run.ups.length>0; w.textContent='This ends '+(rn?'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'):'the saved battle')+(gone?': its skills, skill points and upgrades are lost':'')+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
   startRun(prefs.diff);
 };
 /* ---------- full screen ---------- */
@@ -3386,7 +3403,7 @@ function renderTree(msg){
     for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
       h+='<button class="tn'+(own?' on':'')+(!own&&(lock||prefs.pts<n.cost)?' dim':'')+'" data-t="'+id+'"><b>'+n.name+'</b><span>'+n.text+'</span><i>'+(own?'Owned':'★'+n.cost)+'</i></button>'; }   // a path runs from top to bottom: each skill needs the one above it, and a line joins them
     h+='</div>'; }
-  $('treeGrid').innerHTML=h; $('treePts').innerHTML='<i>★</i> '+prefs.pts+' skill point'+(prefs.pts===1?'':'s')+'. A win gives 2, a defeat 1. A new skill works at once, also in a battle.'; $('treeMsg').textContent=msg||'';
+  $('treeGrid').innerHTML=h; $('treePts').innerHTML='<i>★</i> '+prefs.pts+' skill point'+(prefs.pts===1?'':'s')+'. Each battle won in a run gives 2. Skills last for that run only: a new run starts with none. A new skill works at once, also in a battle.'; $('treeMsg').textContent=msg||'';
 }
 function openSkills(){   // the Skills screen opens over the title, or over a battle. The battle waits while the screen is open
   const live=!!S&&!S.over&&!$('hud').classList.contains('hidden'), card=$('pause');
@@ -3417,7 +3434,11 @@ $('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs
 document.addEventListener('pointerup',e=>{ if(prefs.music&&!document.hidden) Music.start(); if(prefs.sfx!==false&&!document.hidden&&e.isTrusted!==false) Sfx.unlock(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
-$('pRestart').onclick=()=>{ if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent='Tap again: start over'; return; } if(S.practice){ $('pause').classList.add('hidden'); startPractice(); return; } prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; $('pause').classList.add('hidden'); if(S.run&&prefs.run.on) nextBattle(true); else startRun(S.diff,true); };
+$('pRestart').onclick=()=>{   // in a run: Restart run, back to battle 1 with nothing. Never on one tap
+  if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent=S.practice?'Tap again: start over':'Tap again: restart run'; if(!S.practice) $('pSub').textContent='Restart run: back to battle 1, on a new map. The skills, skill points and upgrades of this run are lost.'; return; }
+  $('pause').classList.add('hidden'); if(S.practice){ startPractice(); return; }
+  prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; startRun(S.run&&prefs.run.on?prefs.run.lvl:S.diff);
+};
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
 document.addEventListener('visibilitychange',()=>{
