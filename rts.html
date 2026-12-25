@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="17">
+<meta name="rts-build" content="18">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -48,14 +48,17 @@ button.on{border-color:#fff;background:#1b4458}
 #squads::-webkit-scrollbar{display:none}
 .chip{height:40px;min-height:40px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:21px 11px;align-items:center;column-gap:6px;padding:2px 6px 6px;position:relative;width:100%;text-align:left}
 .chip *{pointer-events:none}
-.chip .g{width:21px;height:21px;border-radius:6px;background:#1d5f85;border:1px solid var(--ac);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.chip .g{width:21px;height:21px;border-radius:6px;background:#12222a;border:1px solid #3f5967;color:#b4c7d1;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}   /* a squad that is not picked: a plain badge */
+.chip.on{border-color:#fff;background:#1d5f85;box-shadow:0 0 0 2px rgba(92,200,255,.6)}                                         /* the picked squad is lit, and nothing else is */
+.chip.on .g{background:var(--ac);border-color:#fff;color:#06202c}
 .chip b{font-size:15px;font-variant-numeric:tabular-nums;line-height:1}
 .chip small{grid-column:1/3;font-size:9px;line-height:1;display:flex;gap:4px;font-weight:700;white-space:nowrap;overflow:hidden;min-height:9px}
 .chip small u{text-decoration:none}
 .chip.all{grid-template-rows:32px}
 .chip.all .g{width:auto;padding:0 5px;font-size:11px}
 .chip.empty{opacity:.45}
-.chip.sc .g{background:#5a4a1a;border-color:#ffd24a}   /* squad S: the scouts */
+.chip.sc .g{background:#2c2610;border-color:#8a742c;color:#e6cf7a}   /* squad S: the scouts */
+.chip.sc.on .g{background:#ffd24a;border-color:#fff;color:#2a2205}
 .chip em{position:absolute;left:6px;right:6px;bottom:2px;height:3px;background:rgba(0,0,0,.55);border-radius:2px}
 .chip em s{display:block;height:100%;background:#6fe08a;border-radius:2px}
 #mini{left:calc(var(--sl) + 6px);bottom:calc(var(--sb) + 6px);width:138px;height:80px;border:1px solid var(--ln);border-radius:6px;background:#0b1114;touch-action:none}
@@ -232,7 +235,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.7</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.8</small></h1>
       <p id="rec"></p>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
@@ -247,7 +250,13 @@ button.on{border-color:#fff;background:#1b4458}
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.7</h2>
+      <h2>New in version 1.8</h2>
+      <ul>
+        <li><b>One unit</b>: tap one of your units, then tap the ground. Only that unit walks there. Tap it again to let it go.</li>
+        <li><b>Squads</b> are picked with the buttons on the left only. A button lights up only when its squad is picked.</li>
+        <li><b>Buildings</b> show their full name, in smaller letters.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.7</h2>
       <ul>
         <li><b>Every run starts at zero</b>: skills and skill points last one run. Win or lose, the next run begins with none.</li>
         <li><b>A run is 10 battles</b>. Battle 10 is the boss. Each win gives 2 skill points.</li>
@@ -339,6 +348,7 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>½ ▸</b> and <b>All ▸</b> send half or all of a squad to another squad.</li>
         <li><b>S</b> is the squad of your scouts. ALL leaves them out, and they never fight.</li>
         <li>Your units pass your gates. Enemies must break walls and gates.</li>
+        <li><b>One unit</b>: tap it, then tap the ground. Tap it again to let it go.</li>
         <li>Tap a squad twice to jump the view to it. Tap a turret to see its range.</li>
         <li><b>Repair</b> costs ore and takes one worker. <b>Remove</b> gives half the price back.</li>
       </ul>
@@ -378,7 +388,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.7', BUILD=17;
+const VERSION='1.8', BUILD=18;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -1478,6 +1488,12 @@ function cmdSquadOrder(S,pid,ids,o){
   for(const s of p.squads) if(ids.indexOf(s.id)>=0) s.ord=o.t;
   return {ok:true,n:us.length};
 }
+function cmdUnitOrder(S,pid,id,o){   // an order for one unit by itself. It stays in its squad, and the squad's next order takes it along again
+  const u=S.byId.get(id); if(!u||u.k!=='u'||u.dead||u.owner!==pid||!u.sq) return fail('No such unit');
+  if(o.t==='hold'){ u.o={t:'hold',x:u.x,y:u.y}; return {ok:true,n:1}; }
+  const p=S.players[pid]; let x=o.x, y=o.y, t=o.t; if(t==='retreat'){ x=p.rally.x; y=p.rally.y; t='move'; } if(t!=='move'&&t!=='amove') return fail('No such order'); if(!UNITS[u.type].dmg) t='move';   // a scout carries no weapon: it only ever moves
+  const i=nearCell(S,x,y,pid); if(i<0) return fail('Cannot go there'); assignSlots(S,[u],i%S.W+0.5,Math.floor(i/S.W)+0.5,t); return {ok:true,n:1};
+}
 function cmdHome(S,pid,type,n){ const d=UNITS[type]; if(!d||d.worker||d.clean||d.scout||d.fac!==S.players[pid].fac||!(n>=1&&n<=3)) return fail('No such squad'); S.players[pid].home[type]=n; return {ok:true}; }
 function cmdTransfer(S,pid,from,to,all){   // move half (every second unit of each type) or all of one squad into another
   if(from===to||!(to>=1&&to<=3)||!(from>=1&&from<=3)) return fail('Pick another squad'); const seen={}; let n=0;   // squad 4 is for scouts only: nothing moves in or out
@@ -2488,7 +2504,7 @@ function drawBld(b,labels,now){
   BLD_ART[b.type](ctx,b,b.w,b.h,b.owner,flash,now); ctx.restore();
   if(seld){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.07; rrect(b.tx-0.06,b.ty-0.06,b.w+0.12,b.h+0.12,0.24); ctx.stroke();
     if(d.range){ ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,d),0,TAU); ctx.stroke(); } }
-  if(d.abbr&&!small) labels.push({x:b.x,y:b.ty+b.h-0.56,t:d.abbr+(b.lvl>1?' '+b.lvl:''),s:Math.min(b.w,b.h)*0.2+0.1,c:c.s});   // a Hub or Heart above level 1 shows its level
+  if(d.abbr&&!small){ const t=d.name+(b.lvl>1?' '+b.lvl:''); labels.push({x:b.x,y:b.ty+b.h-0.54,t:t,s:Math.min(Math.min(b.w,b.h)>=3?0.42:0.35,b.w*0.94/(0.6*t.length)),c:c.s}); }   // the full name, in letters small enough to stay inside the building. A Hub or Heart above level 1 shows its level
   const bx=b.tx+(small?0.12:0.2), bw=b.w-(small?0.24:0.4), by=b.ty+b.h-(small?0.24:0.3);
   if(!b.built) bar(bx,by,bw,b.prog,'#ffcf5a');
   else if(b.q.length){ const it=b.q[0]; bar(bx,by,bw,1-it.t/UNITS[it.u].time,b.stall?'#ff8a78':'#7dffa8'); }
@@ -2709,7 +2725,7 @@ function manPage(tab){
     sec('Ore, flux, supply',li(['Ore ◆ comes from crystals. Flux ● comes from a Refinery (Bloom: Siphon) on a vent, the purple ring.','Every unit takes supply. Depots (Bloom: Canopies) and core levels add supply, up to '+SUPPLY_MAX+'.']))+
     sec('Building',li(['Tap <b>Build</b>, pick a building, tap the map, then <b>Place</b>. Green outline: it fits. Red: the hint at the top says why not.','Walls and gates: tap where the line starts, then where it ends.','<b>Rally point</b> is the last tile of the Build list: new units gather at the flag.','Tap one of your buildings for its buttons: cancel, level, repair, move, remove.']))+
     sec('Training',li(['Tap <b>Train</b> (Bloom: Hatch) and tap a unit. Each tap queues one more.','<b>∞</b> keeps training that unit. <b>Sq</b> picks the squad its new units join.','A locked row says what it needs.']))+
-    sec('Your army',li(['Tap squad <b>1</b>, <b>2</b> or <b>3</b> on the left, or <b>ALL</b>. Then tap the map: the squad walks there. Tap an enemy: it attacks.','<b>Move</b>: walk there without stopping to fight. <b>Attack</b>: fight everything on the way. <b>Hold</b>: stay and shoot. <b>Retreat</b>: run to the rally flag.','<b>½ ▸</b> and <b>All ▸</b> send half or all of the squad to another squad.','Tap a squad twice to jump the view to it. <b>S</b> is your scouts.']))+
+    sec('Your army',li(['Tap squad <b>1</b>, <b>2</b> or <b>3</b> on the left, or <b>ALL</b>. Then tap the map: the squad walks there. Tap an enemy: it attacks.','<b>Move</b>: walk there without stopping to fight. <b>Attack</b>: fight everything on the way. <b>Hold</b>: stay and shoot. <b>Retreat</b>: run to the rally flag.','<b>½ ▸</b> and <b>All ▸</b> send half or all of the squad to another squad.','<b>One unit</b>: tap one of your units, then tap the ground. Only that unit walks there. It stays in its squad. Tap it again to let it go.','Tap a squad twice to jump the view to it. <b>S</b> is your scouts.']))+
     sec('Pause, speed, sound',li(['<b>Pause</b> is top right. The battle stays in view. It is saved and paused when you leave the app.','<b>1x</b> switches to double speed. <b>♪</b> switches the music. Sounds, on the home screen and the Pause card, switches the sound effects.','<b>★</b> opens your skills.']));
 }
 function renderManual(tab){ ui.manTab=tab||ui.manTab||'basics'; $('manTabs').innerHTML=MAN_TABS.map(q=>'<button data-m="'+q[0]+'"'+(q[0]===ui.manTab?' class="on"':'')+'>'+q[1]+'</button>').join(''); $('manBody').innerHTML=manPage(ui.manTab); $('manual').scrollTop=0; }
@@ -2785,7 +2801,7 @@ function curMods(){   // run upgrades plus owned skills, as the modifiers a new 
 }
 function savePrefs(){ try{ localStorage.setItem(PREF_KEY,JSON.stringify(prefs)); }catch(e){} }
 const cam={x:11,y:21.5,z:26};
-const ui={sel:new Set(),selAll:false,mode:'move',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0,ended:false};
+const ui={sel:new Set(),selAll:false,unit:0,unitTips:0,mode:'move',place:null,rally:false,panel:'',info:0,infoKey:'',pings:[],alert:null,lastChip:0,lastChipT:0,hudAt:0,savedTick:0,txt:{},toastT:0,alertT:0,ended:false};
 
 /* ---------- view ---------- */
 function resize(){
@@ -2947,10 +2963,11 @@ function render(alpha){
   for(const b of S.blds){ if(b.dead||b.air||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue; drawBld(b,labels,now); if(b.owner) fogN.eb++; }
   const all=ui.selAll, sel=ui.sel, fly=[];
   for(const u of S.units){ if(u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue;   // an enemy Burrower under the ground is not drawn at all
-    if(UNITS[u.type].fly){ fly.push(u,x,y); continue; } drawUnit(u,x,y,u.owner===0&&u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq))); if(u.owner) fogN.eu++; }
+    if(UNITS[u.type].fly){ fly.push(u,x,y); continue; } drawUnit(u,x,y,u.owner===0&&u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq)||u.id===ui.unit)); if(u.owner) fogN.eu++; }
   for(const b of S.blds){ if(!b.air||b.dead||(fogV&&b.owner&&!fogV[Math.floor(b.y)*S.W+Math.floor(b.x)])) continue; drawCarried(b,now); }   // a building on its way to a new spot rides on its worker
-  for(let i=0;i<fly.length;i+=3){ const u=fly[i]; drawUnit(u,fly[i+1],fly[i+2],u.owner===0&&sel.has(u.sq)); if(u.owner) fogN.eu++; }                  // what flies is drawn over everything on the ground
+  for(let i=0;i<fly.length;i+=3){ const u=fly[i]; drawUnit(u,fly[i+1],fly[i+2],u.owner===0&&(sel.has(u.sq)||u.id===ui.unit)); if(u.owner) fogN.eu++; }                  // what flies is drawn over everything on the ground
   for(const u of S.units){ if(!u.rank||u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue; drawRank(x,y,u.r,u.rank); }   // rank stripes go on top of every unit
+  if(ui.unit){ const u=S.byId.get(ui.unit); if(u&&!u.dead){ const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; ctx.strokeStyle=COL[0].f; ctx.lineWidth=0.08; ctx.setLineDash([0.24,0.16]); ctx.lineDashOffset=-now/260; ctx.beginPath(); ctx.arc(x,y,u.r+0.32,0,TAU); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset=0; } }   // the one unit picked by itself: a second, turning ring in your colour
   drawFx(); if(fogV) fogShots(); drawMarks(now); if(ui.place) drawGhost();
   ctx.setTransform(1,0,0,1,0,0); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   for(const l of labels){ const px=l.s*sc; if(px<6) continue; ctx.font='700 '+Math.round(px)+'px system-ui,-apple-system,sans-serif'; ctx.lineWidth=Math.max(2,px*0.22); ctx.strokeStyle='rgba(4,10,12,.75)'; ctx.strokeText(l.t,ox+l.x*sc,oy+l.y*sc); ctx.fillStyle=l.c; ctx.fillText(l.t,ox+l.x*sc,oy+l.y*sc); }
@@ -3004,18 +3021,27 @@ function enemyAt(w){   // an enemy unit or building under the finger: one the pl
   if(S.fog&&!S.over) for(const g of S.ghosts){ if(g.k!=='b'||fogSees(S,g)) continue; if(w.x>=g.tx-0.3&&w.x<=g.tx+g.w+0.3&&w.y>=g.ty-0.3&&w.y<=g.ty+g.h+0.3) return g; }
   return null;
 }
+function pickUnit(u){   // one unit by itself: the next tap on the ground sends only this one
+  ui.unit=u.id; ui.sel.clear(); ui.selAll=false; ui.info=0; ui.mode='move'; ui.force=false; closePanel(); hudRefresh(); sfxVoice([u.sq],'sel');
+  if(ui.unitTips<2){ ui.unitTips++; toast(UNITS[u.type].name+' picked. Tap the ground to send it there. Tap it again to let it go.'); }
+}
 function onTap(sx,sy){
   const w=s2w(sx,sy);
   if(ui.place){ movePlace(w.x,w.y); return; }
   if(ui.rally){ const r=cmdRally(S,0,w.x,w.y); if(r.ok){ ping(S.players[0].rally.x,S.players[0].rally.y,'#ffffff'); toast('Rally point set. New units gather here.'); } else toast(r.err); ui.rally=false; hudRefresh(); return; }
+  let mine=null, md=22/cam.z+0.3; for(const u of S.units){ if(u.dead||u.owner!==0||!u.sq) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<md){ md=d; mine=u; } }   // one of your own units under the finger
+  if(ui.unit){ const u=S.byId.get(ui.unit);   // one unit is picked: a tap on it lets it go, a tap on another of your units picks that one, a tap anywhere else sends it there
+    if(!u||u.dead) ui.unit=0;
+    else if(mine){ if(mine.id===ui.unit){ ui.unit=0; ui.mode='move'; ui.force=false; hudRefresh(); } else pickUnit(mine); return; }
+    else { const t=UNITS[u.type].dmg&&(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdUnitOrder(S,0,u.id,{t:t,x:w.x,y:w.y});
+      if(r.ok){ ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); sfxVoice([u.sq],'ack'); } else toast(r.err);
+      ui.mode='move'; ui.force=false; updateOrders(); return; } }
   const ids=selIds();
   if(ids.length){   // a tap moves the squad; a tap on an enemy, or after the Attack button, is an attack-move
     const scouts=ids.length===1&&ids[0]===SCOUT_SQUAD, t=!scouts&&(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdSquadOrder(S,0,ids,{t:t,x:w.x,y:w.y});   // scouts carry no weapon: they only ever move
     if(r.ok){ ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); sfxVoice(ids,'ack'); } else toast(r.err);
     ui.mode='move'; ui.force=false; updateOrders(); return; }
-  let best=null,bd=22/cam.z+0.3;   // nothing selected: pick what is under the finger
-  for(const u of S.units){ if(u.dead||u.owner!==0||!u.sq) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; best=u; } }
-  if(best){ ui.sel.clear(); ui.sel.add(best.sq); ui.selAll=false; ui.info=0; closePanel(); hudRefresh(); sfxVoice([best.sq],'sel'); return; }
+  if(mine){ pickUnit(mine); return; }   // nothing selected: a tap on one of your units picks that unit alone. Squads are picked with the buttons on the left
   let hit=null; for(const b of S.blds){ if(b.dead||b.air||(b.owner&&!fogSees(S,b))) continue; if(w.x>=b.tx-0.2&&w.x<=b.tx+b.w+0.2&&w.y>=b.ty-0.2&&w.y<=b.ty+b.h+0.2){ hit=b; break; } }
   ui.info=hit?hit.id:0; ui.infoKey=''; if(hit) closePanel(); hudRefresh();
 }
@@ -3078,6 +3104,7 @@ function renderSquads(){
   const cnt=[null,{},{},{},{}], tot=[0,0,0,0,0], hp=[0,0,0,0,0], F=FACTIONS[S.players[0].fac];
   for(const u of S.units){ if(u.owner!==0||u.dead||!u.sq) continue; const c=cnt[u.sq]; c[u.type]=(c[u.type]||0)+1; tot[u.sq]++; hp[u.sq]+=u.hp/u.mhp; }
   for(const n of [...ui.sel]) if(!tot[n]) ui.sel.delete(n);
+  if(ui.unit){ const u=S.byId.get(ui.unit); if(!u||u.dead||u.owner!==0) ui.unit=0; }   // the unit picked by itself is gone
   let all=0; const box=$('squads');
   for(const el of box.children){ const id=el.dataset.id; if(id==='all') continue; const n=+id, sc=n===SCOUT_SQUAD; if(sc) el.classList.toggle('hidden',!tot[n]); else all+=tot[n];   // ALL means the army: squads 1 to 3
     let h=''; for(const t of (sc?[F.scout]:F.army)) if(cnt[n][t]) h+='<u style="color:'+CHIPCOL[t]+'">'+UNITS[t].glyph+cnt[n][t]+'</u>';
@@ -3087,7 +3114,7 @@ function renderSquads(){
 }
 function centerOnSquad(id){ let x=0,y=0,n=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===id){ x+=u.x; y+=u.y; n++; } if(n){ cam.x=x/n; cam.y=y/n; clampCam(); } }
 $('squads').addEventListener('click',e=>{
-  const el=e.target.closest('.chip'); if(!el||!S) return; const id=el.dataset.id, now=performance.now();
+  const el=e.target.closest('.chip'); if(!el||!S) return; const id=el.dataset.id, now=performance.now(); ui.unit=0;   // a squad button lets a unit picked by itself go
   if(id==='all'){ ui.selAll=!ui.selAll; ui.sel.clear(); ui.lastChip=0; }
   else { const n=+id; if(!squadCount(n)){ toast('Squad '+n+' is empty. Send units to it, or set Sq '+n+' on a unit in Train.'); return; }
     if(ui.lastChip===n&&now-ui.lastChipT<400){ centerOnSquad(n); ui.sel.clear(); ui.sel.add(n); ui.selAll=false; }
@@ -3098,19 +3125,19 @@ $('squads').addEventListener('click',e=>{
 });
 function otherSquads(){ const s=[...ui.sel][0]; return [1,2,3].filter(n=>n!==s); }
 function updateOrders(){
-  const ids=selIds(), box=$('orders'); let any=false; if(ui.selAll){ for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq){ any=true; break; } } else any=ids.length>0;
+  const ids=selIds(), box=$('orders'), lone=ui.unit?S.byId.get(ui.unit):null; let any=false; if(lone) any=true; else if(ui.selAll){ for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq){ any=true; break; } } else any=ids.length>0;
   box.classList.toggle('hidden',!any); if(!any){ ui.mode='move'; return; }
   for(const b of box.querySelectorAll('button[data-o]')){ const o=b.dataset.o; if(o==='amove'||o==='move') b.classList.toggle('on',ui.mode===o); }
-  const scouts=!ui.selAll&&ui.sel.size===1&&ui.sel.has(SCOUT_SQUAD), one=!ui.selAll&&ui.sel.size===1&&!scouts; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
+  const scouts=lone?!UNITS[lone.type].dmg:(!ui.selAll&&ui.sel.size===1&&ui.sel.has(SCOUT_SQUAD)), one=!lone&&!ui.selAll&&ui.sel.size===1&&!scouts; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
   box.querySelector('button[data-o="amove"]').classList.toggle('hidden',scouts); if(scouts) ui.mode='move';   // scouts: Move, Hold and Retreat only, and they stay in their own squad
   if(one){ const o=otherSquads(); for(const b of box.querySelectorAll('button[data-x]')){ const k=b.dataset.x, lab=(k[0]==='h'?'½ ▸ ':'All ▸ ')+o[+k[1]]; if(b.textContent!==lab) b.textContent=lab; } }
 }
 $('orders').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b||!S) return; const ids=selIds(); if(!ids.length) return;
+  const b=e.target.closest('button'); if(!b||!S) return; const ids=selIds(), lone=ui.unit?S.byId.get(ui.unit):null; if(!ids.length&&!lone) return;
   const o=b.dataset.o, x=b.dataset.x;
   if(o==='move'){ ui.mode='move'; ui.force=true; toast('Move: tap the map. Units walk there without fighting, even past enemies.'); }     // tapping Move forces a plain move for the next order
   else if(o==='amove'){ ui.mode=ui.mode==='amove'?'move':'amove'; ui.force=false; if(ui.mode==='amove') toast('Attack: tap the map. Units fight what they meet on the way.'); }
-  else if(o==='hold'||o==='retreat'){ const r=cmdSquadOrder(S,0,ids,{t:o}); toast(r.ok?(o==='hold'?'Holding position':'Retreating to the rally flag'):r.err); if(r.ok) sfxVoice(ids,'ack'); }
+  else if(o==='hold'||o==='retreat'){ const r=lone?cmdUnitOrder(S,0,lone.id,{t:o}):cmdSquadOrder(S,0,ids,{t:o}); toast(r.ok?(o==='hold'?'Holding position':'Retreating to the rally flag'):r.err); if(r.ok) sfxVoice(lone?[lone.sq]:ids,'ack'); }
   else if(x&&ui.sel.size===1){ const from=[...ui.sel][0], to=otherSquads()[+x[1]], r=cmdTransfer(S,0,from,to,x[0]==='a'); toast(r.ok?r.n+(r.n===1?' unit':' units')+' sent to squad '+to:r.err); }
   hudRefresh();
 });
@@ -3284,7 +3311,7 @@ function cap1(t){ return t[0].toUpperCase()+t.slice(1); }
 function begin(){
   buildTerrain(); let core=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!core||counts(b.type))){ core=b; if(b.type===FACTIONS[S.players[0].fac].core) break; }
   cam.z=26; if(core){ cam.x=core.x+(core.x<S.W/2?3:-3); cam.y=core.y; }   // start on your own core, wherever it is, with a little more of the map's middle in view
-  ui.sel.clear(); ui.selAll=false; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
+  ui.sel.clear(); ui.selAll=false; ui.unit=0; ui.unitTips=0; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
   for(const id of ['title','pause','end','panel','place','info','alert','manual','coach']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden'); ui.tutKey='';
   setTxt('ttlA',(S.practice?battleName():battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.newTrack((((S.seed||7)*31+(S.battle||1))>>>0)||1); Music.start();      // the title strip: which battle this is. Every battle gets its own piece of music
   sfxSeen=new WeakSet(); for(const f of S.fx) sfxSeen.add(f);   // what is already in the air when the battle is opened makes no sound
