@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="19">
+<meta name="rts-build" content="21">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -240,7 +240,7 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.9</small></h1>
+      <h1>RTS Roguelite<small>working title · v2.0</small></h1>
       <p id="rec"></p>
       <div class="row hidden" id="updRow"><button id="bUpdate" class="pri"></button></div>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
@@ -257,7 +257,19 @@ button.on{border-color:#fff;background:#1b4458}
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.9</h2>
+      <h2>New in version 2.0</h2>
+      <ul>
+        <li><b>Bloom roots are lines</b> that you grow yourself. The rooted ground and the Seeds are gone. Build, Root, tap where it should grow to (or drag from a root), Place.</li>
+        <li><b>Crystals</b>: every crystal a root touches is harvested. You start with one root at one crystal, and 300 ore more to reach three more. A root costs ◆5 a tile, a new crystal ◆100.</li>
+        <li><b>Buildings</b> must touch a root. A root cut off from the Heart withers, and what it fed starves.</li>
+        <li><b>A root is a wall</b>: your units pass, the enemy must cut it. Your units heal next to a root.</li>
+        <li>A battle saved by an older version is carried over: its Seeds are paid back and its buildings get roots.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.10</h2>
+      <ul>
+        <li><b>Unit repair</b> (Builders): a hurt unit near one of your Workers is repaired, 3% of its HP a second, once it has not been hit for 5 seconds. Pull back to your Workers to mend.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.9</h2>
       <ul>
         <li><b>One reward</b>: a win gives 3 skill points and nothing else. The six run upgrades are skills in the tree now.</li>
         <li><b>Spend on the spot</b>: the Victory card has the Skills button. Spend, pick your enemy, fight on.</li>
@@ -334,8 +346,8 @@ button.on{border-color:#fff;background:#1b4458}
         <li>Ore ◆ comes from crystals. Flux ● needs a Refinery on a vent.</li>
         <li><b>Sounds</b>: the ♪ button at the top switches the music, Sounds on this screen or on the Pause card switches the sound effects.</li>
         <li><b>Pause</b> is top right. The battle stays in view: drag or pinch to look around. The battle is saved and paused when you leave the app.</li>
-        <li><b>Bloom</b>: no workers, walls or turrets. Buildings grow only on your roots; plant Seeds to spread them. The Heart harvests 4 crystals its roots touch, each Seed 1 more. Units hatch in batches.</li>
-        <li><b>Draining roots</b> (Bloom): tap the Heart to grow them, once per battle. Every enemy ground unit on your roots then loses 1.5 HP a second, and that life heals your buildings.</li>
+        <li><b>Bloom</b>: no workers or turrets. You grow <b>roots</b>: Build, Root, tap where it should grow to, Place. A crystal that a root touches is harvested. Buildings must touch a root. Units hatch in batches.</li>
+        <li><b>Roots</b> stop the enemy like a wall and heal your units next to them. A root cut off from the Heart withers. <b>Draining roots</b> (tap the Heart, once per battle): enemy ground units next to your roots lose 1.5 HP a second, and that life heals your buildings.</li>
         <li><b>Meteors</b>: a red ring warns 3 seconds ahead. The hit hurts everything in the ring and rots the ground: no building there, and anything on or next to rot loses HP. Starting bases are never targeted.</li>
         <li><b>Cleaning up</b>: train a Scrubber (Bloom: a Grazer). It clears rot within 12 tiles of your buildings, one tile every 1.2 s, tiles that touch a building first. Its ∞ keeps one on duty while there is rot.</li>
         <li><b>Fog</b>: you see only near your units and buildings. Dim ground is shown as you last saw it.</li>
@@ -402,18 +414,28 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.9', BUILD=19;
+const VERSION='2.0', BUILD=21;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
 const ORE_AMT=1200, VENT_AMT=2500, ORE_CARRY=6, FLUX_CARRY=4, ORE_TIME=2.0, FLUX_TIME=1.5;
 const START_ORE=100, START_WORKERS=6, BLD_ARMOR=1;
-// Bloom economy. A crystal touched by roots gives HARV_ORE per second. The Heart can feed on 4 touched crystals and every Seed on 1 more.
+// Bloom economy. A crystal touched by a living root gives HARV_ORE per second, every crystal, with no upper limit.
 // (Builders for comparison: 6 workers bring 8.5 ore/s, 16 workers 17.9 ore/s, 3 workers on a Refinery 2.6 flux/s.)
 const HARV_ORE=2.2, HARV_FLUX=2.6;
-const ROOT_EVERY=10;                               // ticks between root growth steps
+// Bloom roots (since version 2.0). There is no rooted ground any more. A root is one tile wide (the building 'root') and the player grows it, a line at a time:
+// its price and its time are for one tile, and a tile grows only from a living root or a Heart, so a line grows tile by tile from the network outward.
+// A root lets its owner's units through and stops enemy ground units, like a gate; it can be cut down. A part that is cut off from every Heart withers: ROOT_WITHER of its full HP a second.
+// ROOT_TAP: reaching a crystal that none of your roots touches yet costs this much on top of the tiles. It is what a Seed did before (125 ore for one more crystal); a Builders Worker
+// costs 50 ore and brings about 1 ore a second, a crystal brings HARV_ORE. Without it a Bloom side would harvest a whole field after a minute, for the price of the tiles alone.
+// Every Heart sends out its first root by itself, free, to the nearest crystal within ROOT_FIRST tiles. A Bloom side starts with that root and BLOOM_ORE more ore than Builders: enough to reach three more crystals,
+// which gives it the income Bloom started with before (4 crystals).
+const ROOT_TAP=100, ROOT_WITHER=0.05, ROOT_FIRST=12, BLOOM_ORE=300;   // ROOT_WITHER 0.05 = a cut-off root lives 20 s: time enough for a player on a phone to see the message and grow the gap shut (at 0.2, 5 s, it was not)
 const REGROW=0.01, STARVE=0.02, UNIT_REGEN=0.03;   // per second, as a share of full HP
 const REPAIR_HPS=12, REPAIR_COST=0.5, REFUND=0.5;  // Builders repair: HP per second per worker, share of the ore price for a full repair; Remove gives back this share of the price
+// Builders units are repaired near their Workers: a hurt unit within UNIT_FIX_R tiles of one of its side's Workers (another one, if it is a Worker itself) regains UNIT_FIX of its full HP a second,
+// once it has not been hit for 5 s. It costs nothing and the Worker goes on with its job. This is the Builders' answer to Bloom units mending on their roots, at the same rate (UNIT_REGEN).
+const UNIT_FIX=0.03, UNIT_FIX_R=3;
 // Ranks: the unit that strikes the killing blow earns xp, the supply of the unit it killed, or RANK_BLD for a building that counts for winning.
 // At RANK_XP[0], [1] and [2] xp it gains a rank. Each rank adds RANK_DMG to the damage it deals and RANK_HP to its full HP (shares). Both sides earn ranks; workers and Bursters never do.
 const RANK_XP=[3,8,16], RANK_DMG=0.1, RANK_HP=0.1, RANK_BLD=2;
@@ -430,13 +452,13 @@ const METEOR_FIRST=90, METEOR_GAP=[45,75], METEOR_WARN=3, METEOR_R=2.6, METEOR_U
 // SIGHT_UNIT and SIGHT_BLD are the usual radii and SIGHT lists the exceptions: the Tank must see farther than it shoots, the Rover is the scout,
 // a Turret or Thorn sees its whole range, the Hub and the Heart see far, a Seed and the walls see little. A building that is not finished sees SIGHT_SITE: its own ground.
 // The player looks around every FOG_EVERY ticks (5 times a second).
-const SIGHT_UNIT=8, SIGHT_BLD=7, SIGHT_SITE=2, FOG_EVERY=4, SIGHT={tank:10,rover:9,hub:11,heart:11,turret:9,thorn:8.5,seed:6,wall:4,gate:4,bramble:4,drone:13,burrower:12};
+const SIGHT_UNIT=8, SIGHT_BLD=7, SIGHT_SITE=2, FOG_EVERY=4, SIGHT={tank:10,rover:9,hub:11,heart:11,turret:9,thorn:8.5,seed:6,wall:4,gate:4,bramble:4,root:2,drone:13,burrower:12};   // a root sees 2 tiles: what walks along it
 const SIGHT_BUR=3;   // what a Burrower sees while it is under the ground
 
-// The two sides differ on purpose. Builders: walls, gates, turrets, repairs, and buildings a worker can carry to a new spot. Bloom: no walls and no turrets;
-// its defence is the ground itself, once Draining roots is grown at the Heart: an enemy ground unit on Bloom roots loses ROOT_DRAIN HP a second,
-// and that life mends the Bloom buildings that are hurt (the worst hurt first), ROOT_HEAL HP for every HP drained.
-const ROOT_UP={name:'Draining roots',cost:[200,0],time:30,text:'Enemy ground units on your roots lose 1.5 HP a second. That life heals your buildings.'}, ROOT_DRAIN=1.5, ROOT_HEAL=1;
+// The two sides differ on purpose. Builders: walls, gates, turrets, repairs, and buildings a worker can carry to a new spot. Bloom: no turrets, and no walls but its roots;
+// its defence is the root itself, once Draining roots is grown at the Heart: an enemy ground unit on or next to a living Bloom root loses ROOT_DRAIN HP a second,
+// and that life mends the Bloom buildings that are hurt (the worst hurt first, roots too), ROOT_HEAL HP for every HP drained.
+const ROOT_UP={name:'Draining roots',cost:[200,0],time:30,text:'Enemy ground units next to your roots lose 1.5 HP a second. That life heals your buildings.'}, ROOT_DRAIN=1.5, ROOT_HEAL=1;
 // 1.5, not 2: with the AI on both sides of a Bloom against Bloom battle, 7 of 20 battles had no winner after 30 minutes at 2 HP a second, 3 of 20 at 1.5 (1 of 20 without the upgrade).
 // Core levels. The Hub (Builders) and the Heart (Bloom) start at level 1 and can be raised twice in a battle. TIERS[faction][n] = the step to level n: its price, its time,
 // and the supply it adds to that building. A building or unit with tier:n can only be made once one of your cores has reached level n; research level 2 needs level 3.
@@ -458,15 +480,15 @@ const FACTIONS={
     blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank','scrubber','drone'],army:['trooper','lancer','rover','tank'],
     cleaner:'scrubber',scout:'drone',tag:'Workers gather and build. Walls and turrets. Repair what breaks, move what stands wrong.'},
   bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:null,basic:'mite',trainTab:'Hatch',
-    blds:['heart','seed','canopy','siphon','nursery','hollow','catalyst'],units:['mite','spitter','burster','behemoth','grazer','burrower'],army:['mite','spitter','burster','behemoth'],
-    cleaner:'grazer',scout:'burrower',tag:'No workers, walls or turrets. Roots harvest crystals and can drain enemies. Units hatch in batches.'}
+    blds:['heart','root','canopy','siphon','nursery','hollow','catalyst'],units:['mite','spitter','burster','behemoth','grazer','burrower'],army:['mite','spitter','burster','behemoth'],
+    cleaner:'grazer',scout:'burrower',tag:'No workers or turrets. You grow roots: they harvest crystals, feed buildings, heal units and stop enemies. Units hatch in batches.'}
 };
 
 // cost = [ore, flux] for one order (a whole batch for Bloom); sup = supply per unit; time in seconds; speed in tiles per second; range in tiles; cd = seconds between hits
 // arm = armor class: light, medium, heavy (vehicles, Behemoths and buildings). bonus = extra damage against one class.
 // batch = units hatched per order. burst = dies when it hits. beats / loses = equal-cost matchups shown in the Train list; test/t_matrix.js checks every one.
 const UNITS={
-  worker: {fac:'builders',name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers ore and flux. Builds and repairs.'},
+  worker: {fac:'builders',name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers, builds. Repairs units near it.'},
   trooper:{fac:'builders',name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8,
     beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
   lancer: {fac:'builders',name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:85, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:20},range:5.0,cd:1.6,vs:'vehicles, buildings',
@@ -490,7 +512,7 @@ const UNITS={
   behemoth:{fac:'bloom',name:'Behemoth',glyph:'H',cost:[275,125],batch:1,sup:5,  time:44,hp:640,arm:'heavy',armor:2,speed:1.8,r:0.60,from:'hollow',tier:3,req:'catalyst',dmg:28,bonus:{heavy:12},range:0.7,cd:1.4,splash:0.8,regen:true,vs:'vehicles, buildings',
     beats:['trooper','rover','tank','mite','burster'],loses:['lancer','spitter']}
 };
-// root = radius of the roots this building spreads; feed = crystals it can harvest; grow = builds itself (no worker); needRoot = only on its owner's roots
+// src = a source of the root network (the Heart); sprout = a root tile; grow = builds itself (no worker); needRoot = must touch one of its owner's living roots; anywhere = needs no root
 // minor = does not count as a building for winning or losing (like walls)
 const BUILDINGS={
   hub:     {fac:'builders',name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12,tag:'+12 supply'},
@@ -502,8 +524,9 @@ const BUILDINGS={
   turret:  {fac:'builders',name:'Turret',     abbr:'TUR',cost:[100,0], time:20,hp:320, w:1,h:1,req:'barracks',dmg:14,bonus:{},range:7,cd:1.0},
   wall:    {fac:'builders',name:'Wall',       abbr:'',   cost:[20,0],  time:5, hp:450, w:1,h:1,req:'depot',wall:true,tag:'each'},
   gate:    {fac:'builders',name:'Gate',       abbr:'',   cost:[40,0],  time:8, hp:450, w:1,h:1,req:'depot',wall:true,gate:true,tag:'each'},
-  heart:   {fac:'bloom',name:'Heart',   abbr:'HRT',cost:[600,0], time:60,hp:1300,w:4,h:3,supply:12,root:6.1,rootRate:3,feed:4,grow:true,anywhere:true,tag:'4 crystals, grows anywhere'},
-  seed:    {fac:'bloom',name:'Seed',    abbr:'',   cost:[125,0], time:25,hp:220, w:1,h:1,root:3.2,rootRate:1,feed:1,grow:true,needRoot:true,minor:true,tag:'+1 crystal, more roots'},
+  heart:   {fac:'bloom',name:'Heart',   abbr:'HRT',cost:[600,0], time:60,hp:1300,w:4,h:3,supply:12,src:true,grow:true,anywhere:true,tag:'roots start here, grows anywhere'},
+  root:    {fac:'bloom',name:'Root',    abbr:'',   cost:[5,0],   time:2.5,hp:160,w:1,h:1,wall:true,gate:true,sprout:true,grow:true,tag:'a tile, you pass'},
+  seed:    {fac:'bloom',name:'Seed',    abbr:'',   cost:[125,0], time:25,hp:220, w:1,h:1,grow:true,needRoot:true,minor:true,gone:true,tag:'gone since 2.0'},   // Seeds are gone since version 2.0: the player grows the roots himself. A battle saved before then loses its Seeds when it is loaded (their price is given back)
   canopy:  {fac:'bloom',name:'Canopy',  abbr:'CAN',cost:[100,0], time:18,hp:380, w:2,h:2,supply:8,grow:true,needRoot:true,tag:'+8 supply'},
   siphon:  {fac:'bloom',name:'Siphon',  abbr:'SIP',cost:[150,0], time:18,hp:450, w:2,h:2,onVent:true,siphon:true,grow:true,needRoot:true,tag:'flux, on a vent'},
   nursery: {fac:'bloom',name:'Nursery', abbr:'NUR',cost:[150,0], time:28,hp:650, w:3,h:2,grow:true,needRoot:true},
@@ -848,9 +871,9 @@ function mapCheck(M){
 
 /* ================= SIMULATION (no DOM; runs in the browser and in Node tests) =================
    State S is plain data. Entities refer to each other by id, so S can be saved as JSON.
-   Fields that start with "_" plus byId/occ/solid/blk/wallOf/fx/events are caches and are rebuilt on load. */
+   Fields that start with "_" plus byId/occ/solid/blk/wallOf/fx/events/root are caches and are rebuilt on load. */
 const DX8=[1,-1,0,0,1,1,-1,-1], DY8=[0,0,1,-1,1,-1,1,-1];
-const ACQ_EXTRA=2.5, ACQ_MIN=6, FF_INF=65535, WALL_COST=250, WALL_BUILDERS=2, WITHER_N=6;
+const ACQ_EXTRA=2.5, ACQ_MIN=6, FF_INF=65535, WALL_COST=250, WALL_BUILDERS=2;
 const ORE_OFF=[[-4,-4],[-5,-3],[-5,-1],[-6,0],[-6,2],[-5,3],[-5,5],[-4,6]];
 const SITES=[{hub:[9,20],vent:[10,15]},{hub:[9,4],vent:[16,3]},{hub:[9,36],vent:[16,39]}];   // left side; mirrored for the right side
 let _dx=0,_dy=0,_bi=0;
@@ -875,13 +898,13 @@ function genTiles(seed){
   return t;
 }
 function mkPlayer(id,fac){ const home={}; for(const t of FACTIONS[fac].army) home[t]=1;   // home = the squad a new unit of that type joins
-  return {id:id,fac:fac,ore:START_ORE,flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0},tech:{},   // m = modifiers from run upgrades, skills and research (def = share of damage your units take; rng = tiles of extra range; regen = share of full HP mended per second); tech = research levels
+  return {id:id,fac:fac,ore:START_ORE+(fac==='bloom'?BLOOM_ORE:0),flux:0,supUsed:0,supCap:0,nWorkers:0,armySup:0,inc:1,rally:{x:0,y:0},rallyN:0,repeat:{},tapped:0,touched:0,feed:0,m:{inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0},tech:{},   // m = modifiers from run upgrades, skills and research (def = share of damage your units take; rng = tiles of extra range; regen = share of full HP mended per second); tech = research levels
    
     squads:[{id:1,ord:'idle',n:0},{id:2,ord:'idle',n:0},{id:3,ord:'idle',n:0},{id:SCOUT_SQUAD,ord:'idle',n:0}],home:home,tier:1,ups:{},   // squad 4 holds the scouts; tier = the highest core level reached; ups = one-off upgrades bought this battle (roots)
     stats:{mined:0,made:0,lost:0,kills:0,razed:0,blost:0}}; }
 function newState(opt){
   opt=opt||{}; const seed=(opt.seed==null?7:opt.seed)>>>0, M=opt.map==='random'?genMap(seed):null;   // map:'random' = a new map made from the seed (mapgen.js); without it, the classic map
-  const S={v:3,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',battle:opt.battle||0,
+  const S={v:4,seed:seed,rng:(seed^0x9E3779B9)|0,tick:0,W:MAP_W,H:MAP_H,nextId:1,mapVer:1,over:null,diff:opt.diff||'normal',battle:opt.battle||0,
     players:[mkPlayer(0,opt.fac0||'builders'),mkPlayer(1,opt.fac1||'builders')],ai:{},units:[],blds:[],res:[]};
   S.tiles=M?M.tiles:genTiles(seed); S.map=M?{kind:M.kind,sym:M.sym,lay:M.lay,base:M.base,mid:M.mid,side:M.side,sites:M.sites,front:M.front,rally:M.rally,home:M.home}:classicMap();   // S.map: where each player's sites are and which way its base faces (see classicMap)
   S.root=new Uint8Array(S.W*S.H); S.rot=new Uint8Array(S.W*S.H); initCaches(S);
@@ -896,7 +919,7 @@ function newState(opt){
     const F=FACTIONS[S.players[pid].fac], st=S.map.sites[pid][0], hx=st.hub[0], hy=st.hub[1];
     const core=addBld(S,pid,F.core,hx,hy,true), dir=st.fx?1:-1;       // the workers start between the core and its crystals
     if(F.core==='hub'){ for(let i=0;i<START_WORKERS;i++) addUnit(S,pid,'worker',core.x+dir*2.5,st.fy?hy+3.5-i*0.8:hy-0.5+i*0.8); }
-    else { while(growRoot(S,core)){} }             // a Bloom side starts with its Heart's roots fully grown
+    else { rootNet(S); rootFirst(S,core,true); rootNet(S); }   // a Bloom side starts with its Heart and one root to the nearest crystal
     S.players[pid].rally={x:S.map.rally[pid][0],y:S.map.rally[pid][1]};
   }
   if(opt.ai1!==false) aiInit(S,1,S.diff);
@@ -908,14 +931,14 @@ function initCaches(S){
   for(let i=0;i<N;i++){ const r=S.tiles[i]===T_ROCK?1:0; S.solid[i]=r; S.blk[0][i]=r; S.blk[1][i]=r; }
   S._mx=[S.map.sites[0][0].fx,S.map.sites[1][0].fx]; S._my=[S.map.sites[0][0].fy,S.map.sites[1][0].fy];   // a side whose base is mirrored left-right (_mx) or top-bottom (_my) scans in mirror order, so equal choices are settled the same way on both sides
   S._ff=new Map(); S._ffBudget=8; S._gc=Math.ceil(S.W/2); S._gr=Math.ceil(S.H/2); S._grid=[]; for(let i=0;i<S._gc*S._gr;i++) S._grid.push([]);
-  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._cov=[new Uint8Array(N),new Uint8Array(N)]; S._covDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; S._clean=[[],[]]; S._mvAny=S.blds.some(b=>b.mv&&!b.dead); markRot(S);
+  S.fx=[]; S.events=[]; S._atk=[-999,-999]; S._sweep=false; S._near=[new Uint8Array(N),new Uint8Array(N)]; S._rootWas=new Uint8Array(N); S._rootQ=new Int32Array(N); S._rootJ=new Uint8Array(N); S._rootDep=new Uint8Array(N); S._rtPrev=new Int32Array(N); S._rtDist=new Uint16Array(N); S._rtGoal=new Uint8Array(N); S._rootDirty=true; S._rootVer=1; S._rotN=new Uint8Array(N); S._rotAny=false; S._rotVer=1; S._clean=[[],[]]; S._mvAny=S.blds.some(b=>b.mv&&!b.dead); markRot(S);
   const mv=S.mapVer;
   for(const e of S.res){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.blds){ S.byId.set(e.id,e); if(!e.dead) setOcc(S,e,e.id); }
   for(const e of S.units) S.byId.set(e.id,e);
   S.mapVer=mv+1;
 }
-function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); o.root=Array.from(S.root); o.rot=Array.from(S.rot); fogSave(S,o); return JSON.stringify(o); }
+function saveState(S){ const o={}; for(const k in S){ if(k[0]==='_'||k==='byId'||k==='occ'||k==='solid'||k==='blk'||k==='wallOf'||k==='fx'||k==='events'||k==='root') continue; o[k]=S[k]; } o.tiles=Array.from(S.tiles); o.rot=Array.from(S.rot); fogSave(S,o); return JSON.stringify(o); }   // S.root is not saved: loadState works it out again from the Hearts and the root tiles
 function loadState(str){
   const S=JSON.parse(str); S.tiles=Uint8Array.from(S.tiles);
   if(S.v===2){   // a battle saved by version 0.2: Builders on both sides, no roots
@@ -927,15 +950,25 @@ function loadState(str){
   if(!S.map) S.map=classicMap();   // a battle saved before there were random maps
   for(const p of S.players){ if(p.tier===undefined) p.tier=TIER_MAX; if(!p.ups) p.ups={}; if(p.squads.length<SCOUT_SQUAD) p.squads.push({id:SCOUT_SQUAD,ord:'idle',n:0}); }   // a battle saved before core levels: everything stays open in it
   for(const b of S.blds){ if(b.lvl===undefined){ b.lvl=1; b.up=null; b.mv=null; b.air=0; } } for(const u of S.units) if(u.bur===undefined) u.bur=0;
-  S.root=S.root?Uint8Array.from(S.root):new Uint8Array(S.W*S.H); S.rot=S.rot?Uint8Array.from(S.rot):new Uint8Array(S.W*S.H); initCaches(S); fogLoad(S); return S;
+  const old=(S.v||0)<4; S.v=4;   // version 4 = roots as lines (game version 2.0). An older battle had rooted ground and Seeds: the Seeds go (their price is given back) and each Bloom side gets roots that do the same work
+  if(old){ for(const b of S.blds) if(b.type==='seed'&&!b.dead) S.players[b.owner].ore+=BUILDINGS.seed.cost[0]; S.blds=S.blds.filter(b=>b.type!=='seed'); if(S.seen) for(let i=0;i<S.seen.length;i++) if(S.seen[i]>1) S.seen[i]=1; }
+  S.root=new Uint8Array(S.W*S.H); S.rot=S.rot?Uint8Array.from(S.rot):new Uint8Array(S.W*S.H); initCaches(S); if(old) rootsFromOld(S); rootNet(S); fogLoad(S); return S;   // S.root is worked out again from the Hearts and root tiles
+}
+function rootsFromOld(S){   // for a battle saved before version 2.0: a finished root, free, from each Bloom side's network to every building of its own that needs one and to every crystal it was harvesting
+  rootNet(S); const W=S.W, H=S.H, g=S._rtGoal;
+  for(const p of S.players){ if(p.fac!=='bloom') continue; const pid=p.id, bit=1<<pid;
+    const link=e=>{ if(rootTouch(S,e,pid+1)) return; g.fill(0); for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++) if(x>=0&&y>=0&&x<W&&y<H) g[y*W+x]=1;
+      const path=rootRoute(S,pid,g,{max:40}); if(!path) return; for(const c of path){ const r=addBld(S,pid,'root',c[0],c[1],true); r.paid=0; } rootNet(S); };
+    for(const b of S.blds.slice()) if(b.owner===pid&&!b.dead&&BUILDINGS[b.type].needRoot) link(b);
+    for(const r of S.res) if(r.type==='ore'&&!r.dead&&(r.tap&bit)) link(r); }
 }
 
 /* ---------- entities ---------- */
-// occ = id of the building or resource on a tile. solid = nothing can be built there. blk[p] = player p cannot walk there (a gate or bramble lets its owner through).
+// occ = id of the building or resource on a tile. solid = nothing can be built there. blk[p] = player p cannot walk there (a gate or a root lets its owner through).
 function setOcc(S,e,val){
-  const o=val?S.byId.get(val):null, bd=o&&o.k==='b'?BUILDINGS[o.type]:null, wallOwner=bd&&bd.wall?o.owner:-1, gateOwner=bd&&bd.gate?o.owner:-1;
+  const o=val?S.byId.get(val):null, bd=o&&o.k==='b'?BUILDINGS[o.type]:null, open=!!(bd&&bd.sprout&&!o.built), wallOwner=bd&&bd.wall&&!open?o.owner:-1, gateOwner=bd&&bd.gate?o.owner:-1;   // open: a root that is still a sprout stops nobody (but nothing else can be built on its tile)
   for(let y=e.ty;y<e.ty+e.h;y++) for(let x=e.tx;x<e.tx+e.w;x++){ const i=y*S.W+x, rock=S.tiles[i]===T_ROCK;
-    S.occ[i]=val; S.solid[i]=(val!==0||rock)?1:0; S.blk[0][i]=(rock||(val!==0&&gateOwner!==0))?1:0; S.blk[1][i]=(rock||(val!==0&&gateOwner!==1))?1:0; S.wallOf[i]=wallOwner; }
+    S.occ[i]=val; S.solid[i]=(val!==0||rock)?1:0; S.blk[0][i]=(rock||(val!==0&&!open&&gateOwner!==0))?1:0; S.blk[1][i]=(rock||(val!==0&&!open&&gateOwner!==1))?1:0; S.wallOf[i]=wallOwner; }
   S.mapVer++;
 }
 function addRes(S,type,tx,ty){ const w=type==='vent'?2:1; const e={id:S.nextId++,k:'r',type:type,tx:tx,ty:ty,w:w,h:w,x:tx+w/2,y:ty+w/2,amt:type==='vent'?VENT_AMT:ORE_AMT,busy:0,ref:0,tap:0}; S.res.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); return e; }
@@ -943,7 +976,7 @@ function ventAt(S,tx,ty){ for(const r of S.res) if(r.type==='vent'&&r.tx===tx&&r
 function addBld(S,pid,type,tx,ty,built){ const d=BUILDINGS[type];
   const e={id:S.nextId++,k:'b',type:type,owner:pid,tx:tx,ty:ty,w:d.w,h:d.h,x:tx+d.w/2,y:ty+d.h/2,hp:built?d.hp:d.hp*0.1,built:!!built,prog:built?1:0,q:[],cd:0,tgt:0,want:3,vent:0,builder:0,hit:-999,rr:0,stall:0,rep:0,off:0,nr:0,rs:null,fx:1,fy:0,lvl:1,up:null,mv:null,air:0};   // rs = research in progress {id,t,T,c}; lvl = core level; up = upgrade in progress {k:'tier'|'roots',t,T,c}; mv = a move ordered {st,tx,ty,w,t,c}; air = 1 while a worker carries it
   if(d.onVent){ const v=ventAt(S,tx,ty); e.vent=v.id; v.ref=e.id; }
-  S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(built&&d.root){ claimFoot(S,e); S._covDirty=true; } return e; }
+  S.blds.push(e); S.byId.set(e.id,e); setOcc(S,e,e.id); if(d.sprout||d.src) S._rootDirty=true; return e; }
 function addUnit(S,pid,type,x,y){ const d=UNITS[type];
   const e={id:S.nextId++,k:'u',type:type,owner:pid,x:x,y:y,px:x,py:y,hp:d.hp*S.players[pid].m.hp,r:d.r,sq:0,o:{t:'idle',x:x,y:y},cd:0,tgt:0,hit:-999,calm:0,
     job:d.worker?'idle':'',node:0,gs:0,gt:0,wt:0,carry:0,ctype:'',bjob:0,hub:0,sx:x,sy:y,stk:0,fx:1,fy:0,mhp:d.hp*S.players[pid].m.hp,xp:0,rank:0,ctile:-1,ct:0,cbad:[],cat:0,bur:0};   // mhp = this unit's full HP (skills and ranks raise it); xp = supply it has killed; rank = 0 to 3
@@ -953,71 +986,113 @@ function entDist(x,y,e){ return e.k==='u'?Math.max(0,Math.hypot(e.x-x,e.y-y)-e.r
 function adjCells(S,e,pid){ const out=[],W=S.W,H=S.H,blk=S.blk[pid],mx=S._mx[pid],my=S._my[pid]; for(let j=-1;j<=e.h;j++) for(let k=-1;k<=e.w;k++){ const x=mx?e.tx+e.w-1-k:e.tx+k, y=my?e.ty+e.h-1-j:e.ty+j; if(x<0||y<0||x>=W||y>=H) continue; if(x>=e.tx&&x<e.tx+e.w&&y>=e.ty&&y<e.ty+e.h) continue; const i=y*W+x; if(!blk[i]) out.push(i); } return out; }
 function passable(S,x,y,pid){ const tx=Math.floor(x), ty=Math.floor(y); return tx>=0&&ty>=0&&tx<S.W&&ty<S.H&&!S.blk[pid][ty*S.W+tx]; }
 
-/* ---------- Bloom roots ----------
-   S.root[cell] = 0 (bare ground) or owner + 1. A Heart or Seed claims the tiles under it, then one free tile at a time: the nearest one inside its radius that touches its owner's roots.
-   Roots that no living Heart or Seed covers wither a few tiles at a time. */
-function claimFoot(S,b){ const own=b.owner+1; for(let y=b.ty;y<b.ty+b.h;y++) for(let x=b.tx;x<b.tx+b.w;x++) S.root[y*S.W+x]=own; S._rootVer++; }
-function growRoot(S,b){
-  const R=BUILDINGS[b.type].root, own=b.owner+1, W=S.W, H=S.H, root=S.root; let best=-1, bd=R*R+1e-9;
-  const x0=Math.max(0,Math.floor(b.x-R)), x1=Math.min(W-1,Math.floor(b.x+R)), y0=Math.max(0,Math.floor(b.y-R)), y1=Math.min(H-1,Math.floor(b.y+R));
-  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const i=y*W+x; if(root[i]||S.tiles[i]===T_ROCK||S.rot[i]) continue; const dx=x+0.5-b.x, dy=y+0.5-b.y, dd=dx*dx+dy*dy; if(dd>=bd) continue;
-    if(!((x>0&&root[i-1]===own)||(x<W-1&&root[i+1]===own)||(y>0&&root[i-W]===own)||(y<H-1&&root[i+W]===own))) continue;
-    bd=dd; best=i; }
-  if(best<0) return false; root[best]=own; S._rootVer++; return true;
+/* ---------- Bloom roots (version 2.0) ----------
+   A root is a building one tile large (type 'root'). Its owner's units walk through it and enemy ground units do not, like a gate; it can be cut down.
+   S.root[cell] = 0, or owner + 1 where a living part of that side's root network lies: the tiles under a finished Heart, and every finished root tile that is joined
+   to a Heart through other finished root tiles, side to side. Everything else reads S.root: the crystals and vents a root touches, the buildings that need a root, healing and draining.
+   S._near[p][cell] = 1 on a living root tile of player p and on the 8 tiles around it. S._rootDep[cell] = how many tiles of root lie between that tile and its Heart (for the drawing).
+   A finished root tile that is no longer joined to a Heart is cut off (b.off): it leaves S.root at once and withers, ROOT_WITHER of its HP a second.
+   A root tile that is not finished yet is a sprout. It blocks nobody, and it grows only once it touches a living root tile or a Heart, so a line of sprouts grows tile by tile.
+   A sprout that is joined to nothing, not even through other sprouts, is taken back and its price returned. */
+function rootAt(S,i,pid){ const o=S.occ[i]; if(!o) return null; const e=S.byId.get(o); return e&&e.k==='b'&&!e.dead&&e.owner===pid&&BUILDINGS[e.type].sprout?e:null; }   // player pid's root tile on cell i, finished or not; null if there is none
+function rootNet(S){   // work out again which root tiles live. Called when a root tile or a Heart has come or gone (S._rootDirty)
+  S._rootDirty=false; const W=S.W, H=S.H, N=W*H, root=S.root, was=S._rootWas, q=S._rootQ, dep=S._rootDep, join=S._rootJ; was.set(root); root.fill(0); join.fill(0); let qn=0;
+  for(const b of S.blds){ if(b.dead||!b.built||b.air||!BUILDINGS[b.type].src) continue; const own=b.owner+1; for(let y=b.ty;y<b.ty+b.h;y++) for(let x=b.tx;x<b.tx+b.w;x++){ const i=y*W+x; if(!root[i]){ root[i]=own; dep[i]=0; q[qn++]=i; } } }
+  for(let h=0;h<qn;h++){ const i=q[h], own=root[i], x=i%W, y=(i-x)/W;                                    // finished root tiles joined to a Heart
+    for(let k=0;k<4;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(root[j]) continue; const e=rootAt(S,j,own-1); if(e&&e.built){ root[j]=own; dep[j]=Math.min(250,dep[i]+1); q[qn++]=j; } } }
+  const live=qn;
+  for(let h=0;h<qn;h++){ const i=q[h], own=h<live?root[i]:join[i], x=i%W, y=(i-x)/W;                     // sprouts joined to the living network, through other sprouts too
+    for(let k=0;k<4;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(root[j]||join[j]) continue; const e=rootAt(S,j,own-1); if(e&&!e.built){ join[j]=own; q[qn++]=j; } } }
+  const cut=[0,0], cx=[0,0], cy=[0,0];
+  for(const b of S.blds){ if(b.dead||!BUILDINGS[b.type].sprout) continue; const i=b.ty*W+b.tx;
+    if(b.built){ const ok=root[i]===b.owner+1; if(!ok&&!b.off){ cut[b.owner]++; cx[b.owner]=b.x; cy[b.owner]=b.y; } b.off=ok?0:1; }
+    else if(!join[i]){ S.players[b.owner].ore+=b.paid||0; b.dead=true; S._sweep=true; setOcc(S,b,0); } }   // a sprout with nothing to grow from: taken back
+  for(let pid=0;pid<2;pid++) if(cut[pid]) S.events.push({t:'rootcut',pid:pid,n:cut[pid],x:cx[pid],y:cy[pid]});
+  const n0=S._near[0], n1=S._near[1]; n0.fill(0); n1.fill(0); let chg=false;
+  for(let i=0;i<N;i++){ const v=root[i]; if(v!==was[i]) chg=true; if(!v) continue; const nr=v===1?n0:n1, x=i%W, y=(i-x)/W;
+    for(let yy=y-1;yy<=y+1;yy++) for(let xx=x-1;xx<=x+1;xx++) if(xx>=0&&yy>=0&&xx<W&&yy<H) nr[yy*W+xx]=1; }
+  if(chg) S._rootVer++;
 }
-function recalcCover(S){
-  S._covDirty=false; const W=S.W, H=S.H; S._cov[0].fill(0); S._cov[1].fill(0);
-  for(const b of S.blds){ if(b.dead||!b.built) continue; const R=BUILDINGS[b.type].root; if(!R) continue; const cov=S._cov[b.owner];
-    const x0=Math.max(0,Math.floor(b.x-R)), x1=Math.min(W-1,Math.floor(b.x+R)), y0=Math.max(0,Math.floor(b.y-R)), y1=Math.min(H-1,Math.floor(b.y+R));
-    for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const dx=x+0.5-b.x, dy=y+0.5-b.y; if(dx*dx+dy*dy<=R*R) cov[y*W+x]=1; } }
+// The shortest run of free tiles from player pid's root network to a tile whose goal[] is set. Returns the tiles in the order in which they will grow (the first one touches the network,
+// the last one is the goal tile), or null when there is no way. opt.from = start from these tiles only (they must be free); opt.avoid[] = tiles that must stay free;
+// opt.mask[] = the only tiles the run may use (the ground a player has seen); opt.max = the longest run allowed.
+// A mirrored side looks around in mirror order, so that two sides on a mirrored map grow mirror-image roots.
+function rootRoute(S,pid,goal,opt){
+  opt=opt||{}; const W=S.W, H=S.H, N=W*H, own=pid+1, mx=S._mx[pid], my=S._my[pid], sx=mx?-1:1, sy=my?-1:1, prev=S._rtPrev, dist=S._rtDist, q=S._rootQ, avoid=opt.avoid, mask=opt.mask, max=opt.max||9999;
+  const DXs=[sx,0,-sx,0], DYs=[0,sy,0,-sy], free=j=>!S.solid[j]&&!S.rot[j]&&!(avoid&&avoid[j])&&!(mask&&!mask[j]); prev.fill(-2); let qn=0;
+  if(opt.from){ for(const i of opt.from) if(prev[i]===-2&&free(i)){ prev[i]=-1; dist[i]=1; q[qn++]=i; } }
+  else for(let k=0;k<N;k++){ const c=k%W, r=(k-c)/W, x=mx?W-1-c:c, y=my?H-1-r:r, i=y*W+x; if(!free(i)) continue; let t=false;
+    for(let n=0;n<4&&!t;n++){ const nx=x+DX8[n], ny=y+DY8[n]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(S.root[j]===own) t=true; else { const e=rootAt(S,j,pid); if(e&&!e.built) t=true; } }
+    if(t){ prev[i]=-1; dist[i]=1; q[qn++]=i; } }
+  for(let h=0;h<qn;h++){ const i=q[h]; if(goal[i]){ const out=[]; for(let j=i;j>=0;j=prev[j]) out.push([j%W,Math.floor(j/W)]); return out.reverse(); }
+    if(dist[i]>=max) continue; const x=i%W, y=(i-x)/W;
+    for(let k=0;k<4;k++){ const nx=x+DXs[k], ny=y+DYs[k]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(prev[j]!==-2||!free(j)) continue; prev[j]=i; dist[j]=dist[i]+1; q[qn++]=j; } }
+  return null;
 }
-function wither(S){
-  const W=S.W, H=S.H, N=W*H, root=S.root;
-  for(let pid=0;pid<2;pid++){ if(S.players[pid].fac!=='bloom') continue; const own=pid+1, cov=S._cov[pid], st=(S.tick*131)%N; let n=0, any=-1;
-    for(let k=0;k<N&&n<WITHER_N;k++){ const i=(st+k)%N; if(root[i]!==own||cov[i]) continue; if(any<0) any=i; const x=i%W, y=(i-x)/W; let c=0;
-      if(x>0&&root[i-1]===own) c++; if(x<W-1&&root[i+1]===own) c++; if(y>0&&root[i-W]===own) c++; if(y<H-1&&root[i+W]===own) c++;
-      if(c<=2){ root[i]=0; n++; } }                 // thin edges go first
-    if(!n&&any>=0){ root[any]=0; n=1; }
-    if(n) S._rootVer++; }
+function resRooted(S,r,pid){   // does a living root of this player touch the crystal or vent, or a sprout that will
+  const W=S.W, H=S.H, own=pid+1; for(let y=r.ty-1;y<=r.ty+r.h;y++) for(let x=r.tx-1;x<=r.tx+r.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; const j=y*W+x; if(S.root[j]===own) return true; const e=rootAt(S,j,pid); if(e&&!e.built) return true; } return false; }
+function rootFresh(S,pid,x,y){   // the crystals a root on this tile would reach that no root of this player touches yet (each costs ROOT_TAP)
+  const W=S.W, H=S.H; let n=0; for(let yy=y-1;yy<=y+1;yy++) for(let xx=x-1;xx<=x+1;xx++){ if(xx<0||yy<0||xx>=W||yy>=H||(xx===x&&yy===y)) continue; const o=S.occ[yy*W+xx]; if(!o) continue; const r=S.byId.get(o); if(r&&r.k==='r'&&r.type==='ore'&&!r.dead&&r.amt>0&&!resRooted(S,r,pid)) n++; } return n; }
+function oreGoal(S,pid,near){   // marks, in S._rtGoal, the free tiles next to a crystal that no root of this player touches yet. near = [x,y,R]: only crystals within R tiles of that point. Returns how many crystals
+  const W=S.W, H=S.H, g=S._rtGoal; g.fill(0); let n=0;
+  for(const r of S.res){ if(r.type!=='ore'||r.dead||r.amt<=0) continue; if(near&&Math.hypot(r.x-near[0],r.y-near[1])>near[2]) continue; if(resRooted(S,r,pid)) continue; n++;
+    for(let y=r.ty-1;y<=r.ty+r.h;y++) for(let x=r.tx-1;x<=r.tx+r.w;x++) if(x>=0&&y>=0&&x<W&&y<H) g[y*W+x]=1; }
+  return n;
 }
-function tickRoots(S){
-  if(S._covDirty) recalcCover(S);
-  for(const b of S.blds){ if(b.dead||!b.built) continue; const d=BUILDINGS[b.type]; if(!d.root) continue; for(let k=0;k<(d.rootRate||1);k++) if(!growRoot(S,b)) break; }
-  wither(S);
+function rootFirst(S,b,built){   // the first root of a Heart: free, to the nearest crystal that no root touches yet, at most ROOT_FIRST tiles long. At the start of a battle it stands already; a Heart grown later sends it out as sprouts
+  const pid=b.owner, W=S.W, H=S.H, mx=S._mx[pid], my=S._my[pid]; if(!oreGoal(S,pid,[b.x,b.y,ROOT_FIRST+4])) return 0; const from=[];
+  for(let j=-1;j<=b.h;j++) for(let k=-1;k<=b.w;k++){ const x=mx?b.tx+b.w-1-k:b.tx+k, y=my?b.ty+b.h-1-j:b.ty+j; if(x<0||y<0||x>=W||y>=H) continue; const inx=x>=b.tx&&x<b.tx+b.w, iny=y>=b.ty&&y<b.ty+b.h; if(inx!==iny) from.push(y*W+x); }   // the tiles that lie against a side of the Heart, in mirror order for a mirrored side
+  const path=rootRoute(S,pid,S._rtGoal,{from:from,max:ROOT_FIRST}); if(!path) return 0;
+  for(const c of path){ const e=addBld(S,pid,'root',c[0],c[1],!!built); e.paid=0; } return path.length;
 }
-function rootTouch(S,e,own){ const W=S.W,H=S.H; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(S.root[y*W+x]===own) return true; } return false; }   // roots on or next to it
-function rooted(S,b){ const d=BUILDINGS[b.type], own=b.owner+1; if(d.onVent) return rootTouch(S,b,own); for(let y=b.ty;y<b.ty+b.h;y++) for(let x=b.tx;x<b.tx+b.w;x++) if(S.root[y*S.W+x]===own) return true; return false; }
-function bloomEco(S,p,dry){   // once a second: the crystals this player's roots touch are harvested, nearest to the first Heart first, as many as Heart and Seeds can feed on. dry = only count
-  const own=p.id+1, bit=1<<p.id; let cap=0, core=null;
-  for(const b of S.blds){ if(b.owner!==p.id||b.dead||!b.built) continue; const d=BUILDINGS[b.type];
-    if(d.feed){ cap+=d.feed; if(d.anywhere&&(!core||b.id<core.id)) core=b; }
-    if(d.siphon&&!b.off&&!dry){ const v=S.byId.get(b.vent); if(v&&v.amt>0){ const a=Math.min(HARV_FLUX,v.amt); v.amt-=a; p.flux+=a*p.inc; p.stats.mined+=a*p.inc; } } }
-  const list=[]; for(const r of S.res){ if(r.type!=='ore') continue; r.tap&=~bit; if(r.dead||r.amt<=0) continue; if(rootTouch(S,r,own)) list.push(r); }
-  const hm=S.map.home[p.id], cx=core?core.x:hm[0], cy=core?core.y:hm[1]; list.sort((a,b)=>(Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy))||(a.id-b.id));
-  const n=Math.min(cap,list.length); p.feed=cap; p.touched=list.length; p.tapped=n;
-  for(let i=0;i<n;i++){ const r=list[i]; r.tap|=bit; if(dry) continue; const a=Math.min(HARV_ORE,r.amt); r.amt-=a; p.ore+=a*p.inc; p.stats.mined+=a*p.inc; if(r.amt<=0){ r.dead=true; S._sweep=true; setOcc(S,r,0); } }
+// Which of these tiles can become roots, and what they cost. A tile must be free ground and touch, side to side, a living root, a Heart, a sprout, or a tile taken earlier in the same plan.
+// cells: the tiles asked for; the plan lists them in an order in which each one has something to grow from. taps = crystals reached that no root touches yet.
+function rootPlan(S,pid,cells){
+  const W=S.W, H=S.H, own=pid+1, d=BUILDINGS.root, take=[], got=new Set(), left=cells.slice(), seen=new Set(); let taps=0, more=true;
+  while(more&&left.length){ more=false;
+    for(let k=0;k<left.length;k++){ const c=left[k], x=c[0], y=c[1], i=y*W+x; if(got.has(i)){ left.splice(k--,1); continue; } if(x<0||y<0||x>=W||y>=H||S.solid[i]||S.rot[i]) continue;
+      let ok=false; for(let n=0;n<4&&!ok;n++){ const nx=x+DX8[n], ny=y+DY8[n]; if(nx<0||ny<0||nx>=W||ny>=H) continue; const j=ny*W+nx; if(S.root[j]===own||got.has(j)) ok=true; else { const e=rootAt(S,j,pid); if(e&&!e.built) ok=true; } }
+      if(!ok) continue; got.add(i); take.push(c); left.splice(k--,1); more=true; } }
+  for(const c of take) for(let yy=c[1]-1;yy<=c[1]+1;yy++) for(let xx=c[0]-1;xx<=c[0]+1;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const o=S.occ[yy*W+xx]; if(!o||seen.has(o)) continue; const r=S.byId.get(o);
+    if(r&&r.k==='r'&&r.type==='ore'&&!r.dead&&r.amt>0){ seen.add(o); if(!resRooted(S,r,pid)) taps++; } }
+  return {cells:take,tiles:take.length,taps:taps,ore:take.length*d.cost[0]+taps*ROOT_TAP,blocked:cells.length-take.length};
 }
-function bloomSecond(S){   // once a second: Bloom buildings regrow on roots and starve off them, roots harvest (Bloom units heal in mendSecond)
+function rootTouch(S,e,own){ const W=S.W,H=S.H; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(S.root[y*W+x]===own) return true; } return false; }   // a living root (or a Heart) of that side on one of the tiles around it, corners included
+function rooted(S,b){ return !!BUILDINGS[b.type].anywhere||rootTouch(S,b,b.owner+1); }   // a Bloom building lives while a living root touches it; the Heart needs none
+function bloomEco(S,p,dry){   // once a second: every crystal that a living root of this player touches is harvested, and every Siphon draws flux. dry = only count
+  const own=p.id+1, bit=1<<p.id; let n=0;
+  if(!dry) for(const b of S.blds){ if(b.owner!==p.id||b.dead||!b.built||b.off||!BUILDINGS[b.type].siphon) continue; const v=S.byId.get(b.vent); if(v&&v.amt>0){ const a=Math.min(HARV_FLUX,v.amt); v.amt-=a; p.flux+=a*p.inc; p.stats.mined+=a*p.inc; } }
+  for(const r of S.res){ if(r.type!=='ore') continue; r.tap&=~bit; if(r.dead||r.amt<=0||!rootTouch(S,r,own)) continue; n++; r.tap|=bit; if(dry) continue;
+    const a=Math.min(HARV_ORE,r.amt); r.amt-=a; p.ore+=a*p.inc; p.stats.mined+=a*p.inc; if(r.amt<=0){ r.dead=true; S._sweep=true; setOcc(S,r,0); } }
+  p.feed=n; p.touched=n; p.tapped=n;   // three names for one number since version 2.0 (there is no limit any more); the drawing and older tests read them
+}
+function bloomSecond(S){   // once a second: Bloom buildings regrow next to a living root and starve without one, cut-off roots wither, roots harvest (Bloom units heal in mendSecond)
   let any=false; for(const p of S.players) if(p.fac==='bloom') any=true; if(!any) return;
   for(const b of S.blds){ if(b.dead) continue; const d=BUILDINGS[b.type]; if(d.fac!=='bloom') continue;
-    const ok=(d.root&&(b.built||d.anywhere))||rooted(S,b); b.off=ok?0:1;
+    if(d.sprout){ if(!b.built) continue;                                              // a root tile: b.off is set by rootNet
+      if(b.off){ b.hp-=d.hp*ROOT_WITHER; if(b.hp<=0) kill(S,b,-2); } else if(b.hp<d.hp&&S.tick-b.hit>160) b.hp=Math.min(d.hp,b.hp+d.hp*REGROW);
+      continue; }
+    const ok=rooted(S,b); b.off=ok?0:1;
     if(!ok){ b.hp-=d.hp*STARVE; if(b.hp<=0) kill(S,b,-2); }
     else if(b.built&&b.hp<d.hp&&S.tick-b.hit>160) b.hp=Math.min(d.hp,b.hp+d.hp*REGROW); }
   for(const p of S.players) if(p.fac==='bloom') bloomEco(S,p);
 }
-function drainSecond(S){   // once a second, for a Bloom side that has grown Draining roots: every enemy ground unit on its roots loses ROOT_DRAIN HP, and that life mends its hurt buildings, the worst hurt first
-  for(const p of S.players){ if(!p.ups.roots) continue; const own=p.id+1, W=S.W; let pool=0;
-    for(const u of S.units.slice()){ if(u.dead||u.owner===p.id||u.bur||UNITS[u.type].fly) continue; if(S.root[Math.floor(u.y)*W+Math.floor(u.x)]!==own) continue;
+function drainSecond(S){   // once a second, for a Bloom side that has grown Draining roots: every enemy ground unit on or next to its living roots loses ROOT_DRAIN HP, and that life mends its hurt buildings, the worst hurt first
+  for(const p of S.players){ if(!p.ups.roots) continue; const near=S._near[p.id], W=S.W; let pool=0;
+    for(const u of S.units.slice()){ if(u.dead||u.owner===p.id||u.bur||UNITS[u.type].fly) continue; if(!near[Math.floor(u.y)*W+Math.floor(u.x)]) continue;
       const a=Math.min(u.hp,ROOT_DRAIN); u.hp-=a; u.hit=S.tick; pool+=a; if(S.fx.length<280) S.fx.push({k:'d',x1:u.x,y1:u.y,x2:u.r,y2:0,t:0.7,o:u.owner,b:0}); if(u.hp<=0) kill(S,u,p.id); }
     if(pool<=0) continue; p.stats.drained=(p.stats.drained||0)+pool; pool*=ROOT_HEAL;
     const hurt=[]; for(const b of S.blds){ if(b.owner!==p.id||b.dead||!b.built||b.off) continue; const d=BUILDINGS[b.type]; if(b.hp<d.hp) hurt.push(b); }
     hurt.sort((a,b)=>(a.hp/BUILDINGS[a.type].hp-b.hp/BUILDINGS[b.type].hp)||(a.id-b.id));
     for(const b of hurt){ if(pool<=0) break; const d=BUILDINGS[b.type], a=Math.min(pool,d.hp-b.hp); b.hp+=a; pool-=a; if(a>=0.5&&S.fx.length<290) S.fx.push({k:'h',x1:b.x,y1:b.y,x2:Math.max(b.w,b.h)*0.5,y2:0,t:0.7,o:b.owner,b:0}); } }
 }
-function mendSecond(S){   // once a second: a unit that has not been hit for 5 s mends. Bloom units on their own roots mend UNIT_REGEN of their full HP; the Self-repair skill (m.regen) works anywhere. A unit with both gets the larger share, not the sum
-  for(const u of S.units){ if(u.dead||u.hp>=u.mhp||S.tick-u.hit<=100) continue; let k=S.players[u.owner].m.regen||0;
-    if(k<UNIT_REGEN&&UNITS[u.type].regen&&S.root[Math.floor(u.y)*S.W+Math.floor(u.x)]===u.owner+1) k=UNIT_REGEN;
-    if(k>0) u.hp=Math.min(u.mhp,u.hp+u.mhp*k); }
+function mendSecond(S){   // once a second: a unit that has not been hit for 5 s mends. Bloom units on or next to one of their living roots mend UNIT_REGEN of their full HP; Builders units near one of their Workers are repaired, UNIT_FIX of their full HP; the Self-repair skill (m.regen) works anywhere. A unit with more than one of these gets the largest share, not the sum
+  let wk=null;                                       // the living Workers of each side, looked up when the first hurt Builders unit needs them
+  for(const u of S.units){ if(u.dead||u.hp>=u.mhp||S.tick-u.hit<=100) continue; const d=UNITS[u.type]; let k=S.players[u.owner].m.regen||0, fix=false;
+    if(k<UNIT_REGEN&&d.regen&&S._near[u.owner][Math.floor(u.y)*S.W+Math.floor(u.x)]) k=UNIT_REGEN;
+    if(k<UNIT_FIX&&d.fac==='builders'){ if(!wk){ wk=[[],[]]; for(const w of S.units) if(!w.dead&&UNITS[w.type].worker) wk[w.owner].push(w); }
+      for(const w of wk[u.owner]){ if(w===u) continue; const dx=w.x-u.x, dy=w.y-u.y; if(dx*dx+dy*dy<=UNIT_FIX_R*UNIT_FIX_R){ k=UNIT_FIX; fix=true; break; } } }
+    if(k>0){ u.hp=Math.min(u.mhp,u.hp+u.mhp*k); if(fix&&S.fx.length<280) S.fx.push({k:'w',x1:u.x,y1:u.y,x2:u.r,y2:0,t:0.7,o:u.owner,b:0}); } }
 }
 
 /* ---------- meteors and rot ---------- */
@@ -1040,7 +1115,7 @@ function meteorHit(S,x,y){
   const W=S.W,H=S.H,R=METEOR_R; S.fx.push({k:'x',x1:x,y1:y,x2:R,y2:0,t:0.4,o:1,b:0}); S.events.push({t:'impact',x:x,y:y});   // t must not exceed 0.4: the drawing code sizes the blast from it
   for(const u of S.units.slice()) if(!u.dead&&Math.hypot(u.x-x,u.y-y)<=R) damage(S,u,METEOR_UNIT,-1);
   for(const b of S.blds.slice()) if(!b.dead&&rectDist(b,x,y)<=R) damage(S,b,METEOR_BLD,-1);
-  for(let yy=Math.floor(y-R);yy<=y+R;yy++) for(let xx=Math.floor(x-R);xx<=x+R;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const i=yy*W+xx; if(S.tiles[i]===T_ROCK||Math.hypot(xx+0.5-x,yy+0.5-y)>R-0.4) continue; S.rot[i]=1; if(S.root[i]){ S.root[i]=0; S._rootVer++; } }
+  for(let yy=Math.floor(y-R);yy<=y+R;yy++) for(let xx=Math.floor(x-R);xx<=x+R;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const i=yy*W+xx; if(S.tiles[i]===T_ROCK||Math.hypot(xx+0.5-x,yy+0.5-y)>R-0.4) continue; S.rot[i]=1; const o=S.occ[i], e=o?S.byId.get(o):null; if(e&&e.k==='b'&&!e.dead&&BUILDINGS[e.type].sprout) kill(S,e,-1); }   // a root dies where the ground rots
   markRot(S);
 }
 function tickMeteor(S){
@@ -1227,14 +1302,15 @@ function gainXp(S,u,v){   // unit u struck the blow that killed v. Workers never
     S.fx.push({k:'r',x1:u.x,y1:u.y,x2:u.r,y2:0,t:0.6,o:u.owner,b:0,id:u.id}); S.events.push({t:'rank',pid:u.owner,id:u.id,rank:u.rank,x:u.x,y:u.y}); }   // a gold ring on the unit (drawFx follows it by id; t must not exceed 0.6)
 }
 function releaseNode(S,w){ if(w.node){ const n=S.byId.get(w.node); if(n&&n.busy===w.id) n.busy=0; } }
-function freeBld(S,b){ const v=b.vent?S.byId.get(b.vent):null; if(v){ v.ref=0; setOcc(S,b,v.id); } else setOcc(S,b,0); if(BUILDINGS[b.type].root) S._covDirty=true; }
+function freeBld(S,b){ const v=b.vent?S.byId.get(b.vent):null; if(v){ v.ref=0; setOcc(S,b,v.id); } else setOcc(S,b,0); const d=BUILDINGS[b.type]; if(d.sprout||d.src) S._rootDirty=true; }
 function kill(S,e,by,src){   // by = the player who did it; -1 = nobody (a Burster bursting), -2 = starved without roots; src = the unit or turret that struck the blow, if any
   if(e.dead) return; e.dead=true; S._sweep=true; const p=S.players[e.owner], kp=by>=0?S.players[by]:null;
   if(src&&src.k==='u') gainXp(S,src,e);
-  S.fx.push({k:'x',x1:e.x,y1:e.y,x2:e.k==='b'?Math.max(e.w,e.h)*0.7:0.5,y2:0,t:0.4,o:e.owner,b:0});
+  const twig=e.k==='b'&&!!BUILDINGS[e.type].sprout;   // a root tile: it is not a building in the count of losses, it falls without a message of its own, and one that withers falls without a blast
+  if(!(twig&&by===-2)) S.fx.push({k:'x',x1:e.x,y1:e.y,x2:e.k==='b'?(twig?0.45:Math.max(e.w,e.h)*0.7):0.5,y2:0,t:0.4,o:e.owner,b:0});
   if(e.k==='u'){ p.stats.lost++; if(kp) kp.stats.kills++; if(e.job) releaseNode(S,e);
     if(e.job==='haul'){ const hb=S.byId.get(e.bjob); if(hb&&!hb.dead&&hb.mv&&hb.mv.w===e.id){ if(hb.mv.st==='carry'){ S.events.push({t:'movelost',pid:hb.owner,type:hb.type,x:e.x,y:e.y}); kill(S,hb,by,src); } else hb.mv.w=0; } } }   // the worker fell with the building in its arms: the building is lost with it
-  else { p.stats.blost++; if(kp) kp.stats.razed++; if(e.air) e.air=0; else freeBld(S,e); if(e.mv){ const hw=e.mv.w?S.byId.get(e.mv.w):null; if(hw&&!hw.dead&&hw.bjob===e.id){ hw.job='idle'; hw.bjob=0; } e.mv=null; } S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y,starved:by===-2?1:0}); checkOver(S); }
+  else { if(!twig){ p.stats.blost++; if(kp) kp.stats.razed++; } if(e.air) e.air=0; else freeBld(S,e); if(e.mv){ const hw=e.mv.w?S.byId.get(e.mv.w):null; if(hw&&!hw.dead&&hw.bjob===e.id){ hw.job='idle'; hw.bjob=0; } e.mv=null; } if(!twig) S.events.push({t:'razed',pid:e.owner,type:e.type,x:e.x,y:e.y,starved:by===-2?1:0}); checkOver(S); }
 }
 function counts(type){ const d=BUILDINGS[type]; return !d.wall&&!d.minor; }
 function checkOver(S){   // a side is beaten when it has no buildings left; walls, gates, brambles and Seeds do not count
@@ -1281,7 +1357,7 @@ function tickScout(S,u,d){   // a scout carries no weapon: it goes where it is s
 function nodeOk(S,owner,n){ if(!n||n.dead||n.amt<=0) return false; if(n.type==='vent'){ const r=n.ref?S.byId.get(n.ref):null; return !!(r&&!r.dead&&r.built&&r.owner===owner&&r.type==='refinery'); } return true; }
 function nearestHub(S,u){ let best=null,bd=1e9; for(const b of S.blds){ if(b.owner!==u.owner||b.dead||!b.built||b.type!=='hub') continue; const d=Math.hypot(b.x-u.x,b.y-u.y); if(d<bd){ bd=d; best=b; } } return best; }
 function freePatch(S,u,n){ let best=null,bd=1e9; for(const r of S.res){ if(r===n||r.dead||r.type!=='ore'||r.busy||r.amt<=0) continue; if(Math.hypot(r.x-n.x,r.y-n.y)>7) continue; const d=Math.hypot(r.x-u.x,r.y-u.y); if(d<bd){ bd=d; best=r; } } return best; }
-function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; if(d.root){ claimFoot(S,b); S._covDirty=true; } if(!d.wall) S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
+function finishBld(S,b){ const d=BUILDINGS[b.type]; b.built=true; b.prog=1; b.hp=Math.min(d.hp,Math.max(b.hp,1)); b.builder=0; if(d.sprout){ setOcc(S,b,b.id); S._rootDirty=true; } else if(d.src){ rootNet(S); rootFirst(S,b,false); S._rootDirty=true; } if(!d.wall) S.events.push({t:'built',pid:b.owner,type:b.type,x:b.x,y:b.y}); }
 function repairCost(b){ const d=BUILDINGS[b.type]; return Math.max(0,d.hp-b.hp)/d.hp*d.cost[0]*REPAIR_COST; }   // ore for a full repair from here
 function tickWorker(S,u,d){
   const spd=d.speed;
@@ -1370,18 +1446,19 @@ function hasBuilt(S,pid,type){ for(const b of S.blds) if(b.owner===pid&&b.type==
 function tierWhy(S,pid,d){ return d.tier&&S.players[pid].tier<d.tier?'Requires '+BUILDINGS[FACTIONS[S.players[pid].fac].core].name+' level '+d.tier:''; }   // '' when the core level allows it
 function canAfford(p,c){ return p.ore>=c[0]&&p.flux>=c[1]; }
 function whyCant(p,c){ return p.ore<c[0]?'Not enough ore':'Not enough flux'; }
-function canPlace(S,type,tx,ty,pid,skip){   // pid matters for Bloom buildings, which need their owner's roots under them. skip = the id of a building that is to be moved: the ground it stands on counts as free
+function canPlace(S,type,tx,ty,pid,skip){   // pid matters for Bloom buildings, which must touch one of their owner's living roots. skip = the id of a building that is to be moved: the ground it stands on counts as free
   const d=BUILDINGS[type]; if(tx<0||ty<0||tx+d.w>S.W||ty+d.h>S.H) return false;
+  if(d.sprout) return rootPlan(S,pid,[[tx,ty]]).tiles===1;   // a root tile: free ground that touches a living root, a Heart or a sprout
   if(S._mvAny) for(const x of S.blds){ if(!x.mv||x.dead||x.id===skip) continue; if(tx<x.mv.tx+x.w&&tx+d.w>x.mv.tx&&ty<x.mv.ty+x.h&&ty+d.h>x.mv.ty) return false; }   // that ground is kept for a building on its way there
   if(d.onVent){ const v=ventAt(S,tx,ty); if(!v||(v.ref&&v.ref!==skip)) return false; return !d.needRoot||rootTouch(S,v,pid+1); }
-  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if((S.solid[i]&&!(skip&&S.occ[i]===skip))||S.rot[i]) return false; if(d.needRoot&&S.root[i]!==pid+1) return false; }
-  return true;
+  for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*S.W+x; if((S.solid[i]&&!(skip&&S.occ[i]===skip))||S.rot[i]) return false; }
+  return !d.needRoot||rootTouch(S,{tx:tx,ty:ty,w:d.w,h:d.h},pid+1);
 }
 function whyNoPlace(S,type,tx,ty,pid){   // the reason canPlace said no, for messages
   const d=BUILDINGS[type];
-  if(d.onVent){ const v=(tx>=0&&ty>=0)?ventAt(S,tx,ty):null; if(!v||v.ref) return 'Place it on a free flux vent'; return 'Your roots must touch the vent first'; }
+  if(d.onVent){ const v=(tx>=0&&ty>=0)?ventAt(S,tx,ty):null; if(!v||v.ref) return 'Place it on a free flux vent'; return 'Grow a root to the vent first'; }
   if(tx>=0&&ty>=0&&tx+d.w<=S.W&&ty+d.h<=S.H){ for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.rot[y*S.W+x]&&!S.solid[y*S.W+x]) return 'The ground is rotten here';
-    let free=true; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) free=false; if(free&&d.needRoot) return 'It only grows on your roots'; }
+    let free=true; for(let y=ty;y<ty+d.h;y++) for(let x=tx;x<tx+d.w;x++) if(S.solid[y*S.W+x]) free=false; if(free&&d.sprout) return 'A root must start at one of your roots or at your Heart'; if(free&&d.needRoot) return 'It must touch one of your roots'; }
   return 'Cannot build there';
 }
 function cmdBuild(S,pid,type,tx,ty){
@@ -1389,12 +1466,22 @@ function cmdBuild(S,pid,type,tx,ty){
   if(d.gone) return fail(d.name+' can no longer be grown');
   if(d.req&&!hasBuilt(S,pid,d.req)) return fail('Requires '+BUILDINGS[d.req].name);
   const tw=tierWhy(S,pid,d); if(tw) return fail(tw);
+  if(d.sprout) return cmdRoot(S,pid,[[tx,ty]]);
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
   if(!canPlace(S,type,tx,ty,pid)) return fail(whyNoPlace(S,type,tx,ty,pid),'place');
   const self=d.wall||d.grow, w=self?null:pickBuilder(S,pid,tx+d.w/2,ty+d.h/2); if(!w&&!self) return fail('No worker available');
   p.ore-=d.cost[0]; p.flux-=d.cost[1]; const b=addBld(S,pid,type,tx,ty,false); if(w) setBuilder(S,w,b); return {ok:true,id:b.id};
 }
-function cmdBuildLine(S,pid,type,cells){   // walls, gates and brambles: place as many of the cells as the ore allows
+function cmdRoot(S,pid,cells){   // Bloom: grow roots on these tiles. As many as can be joined to the network and paid for, in the order in which they will grow. Reaching a new crystal costs ROOT_TAP more
+  const p=S.players[pid]; if(p.fac!=='bloom') return fail('Only Bloom grows roots'); const d=BUILDINGS.root, plan=rootPlan(S,pid,cells);
+  if(!plan.tiles) return fail(cells.length?whyNoPlace(S,'root',cells[0][0],cells[0][1],pid):'Nothing to grow','place');
+  let n=0, spent=0, taps=0;
+  for(const c of plan.cells){ const fresh=rootFresh(S,pid,c[0],c[1]), price=d.cost[0]+fresh*ROOT_TAP; if(p.ore<price) break; p.ore-=price; spent+=price; taps+=fresh; const b=addBld(S,pid,'root',c[0],c[1],false); b.paid=price; n++; }
+  if(!n) return fail('Not enough ore');
+  return {ok:true,n:n,ore:spent,taps:taps,left:plan.tiles-n};
+}
+function cmdBuildLine(S,pid,type,cells){   // walls and gates: place as many of the cells as the ore allows
+  if(BUILDINGS[type]&&BUILDINGS[type].sprout) return cmdRoot(S,pid,cells);
   let n=0, err=''; for(const c of cells){ const r=cmdBuild(S,pid,type,c[0],c[1]); if(r.ok) n++; else { err=r.err; if(r.code!=='place') break; } }
   return n?{ok:true,n:n,err:err}:fail(err||'Nothing to build');
 }
@@ -1427,11 +1514,11 @@ function cmdTrain(S,pid,type,bid){
   if(!canAfford(p,d.cost)) return fail(whyCant(p,d.cost));
   p.ore-=d.cost[0]; p.flux-=d.cost[1]; best.q.push({u:type,t:d.time,s:0}); return {ok:true,id:best.id};
 }
-function cmdCancel(S,pid,bid,what){   // what = 'up' or 'mv' cancels that only; without it: the building site, else the last unit queued, else the research, else the upgrade, else the move
+function cmdCancel(S,pid,bid,what){   // what = 'up' or 'mv' cancels that only; without it: the building site, else the last unit queued, else the research, else the upgrade, else the move. A sprout gives its whole price back, the crystal fee too
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
   if(what==='up'){ if(!b.up) return fail('Nothing to cancel'); p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; return {ok:true}; }
   if(what==='mv'){ if(!b.mv||b.mv.st==='carry'||b.mv.st==='unpack') return fail(b.mv?'It is on its way':'Nothing to cancel'); return cancelMove(S,b); }
-  if(!b.built){ const d=BUILDINGS[b.type]; p.ore+=Math.floor(d.cost[0]*0.75); p.flux+=Math.floor(d.cost[1]*0.75); const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
+  if(!b.built){ const d=BUILDINGS[b.type]; if(d.sprout) p.ore+=b.paid||0; else { p.ore+=Math.floor(d.cost[0]*0.75); p.flux+=Math.floor(d.cost[1]*0.75); } const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
   if(b.q.length){ const it=b.q.pop(), d=UNITS[it.u]; p.ore+=d.cost[0]; p.flux+=d.cost[1]; return {ok:true}; }
   if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; return {ok:true}; }      // research: the full price back
   if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; return {ok:true}; }      // an upgrade: the full price back
@@ -1560,8 +1647,9 @@ function tickBld(S,b){
   if(!it.s){ if(p.supUsed+need<=p.supCap){ it.s=1; p.supUsed+=need; b.stall=0; } else { b.stall=1; if(S.tick%200===0) S.events.push({t:'supply',pid:b.owner}); return; } }
   it.t-=DT*p.m.ts; if(it.t<=0){ b.q.shift(); for(let i=0;i<(ud.batch||1);i++) spawnUnit(S,b,it.u); }
 }
-function growBld(S,b){   // Bloom buildings build themselves, as long as they stand on roots
+function growBld(S,b){   // Bloom buildings build themselves, as long as a living root touches them. A sprout grows once the root has grown up to it
   const d=BUILDINGS[b.type]; if(!d.grow||b.off) return;
+  if(d.sprout){ const W=S.W, i=b.ty*W+b.tx, own=b.owner+1; if(!((b.tx>0&&S.root[i-1]===own)||(b.tx<W-1&&S.root[i+1]===own)||(b.ty>0&&S.root[i-W]===own)||(b.ty<S.H-1&&S.root[i+W]===own))) return; }
   b.prog+=DT/d.time; b.hp=Math.min(d.hp,b.hp+d.hp*0.9*DT/d.time); if(b.prog>=1) finishBld(S,b);
 }
 function autoRepeat(S,pid){   // "keep training": refill empty queues for the unit types the player switched on
@@ -1599,7 +1687,7 @@ function simTick(S){
   const us=S.units, n=us.length; for(let i=0;i<n;i++){ const u=us[(S.tick&1)?n-1-i:i]; if(u.dead) continue; u.px=u.x; u.py=u.y; tickUnit(S,u); }
   separate(S);
   const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead) continue; if(b.built) tickBld(S,b); else growBld(S,b); }
-  if(S.tick%ROOT_EVERY===3) tickRoots(S);
+  if(S._rootDirty) rootNet(S);
   if(S.met) tickMeteor(S);
   if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); drainSecond(S); cleanSecond(S); S._mvAny=S.blds.some(b=>b.mv&&!b.dead); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
@@ -1612,7 +1700,7 @@ function simTick(S){
    Every tile is in one of three states: never seen, seen before, in sight. Only the drawing and the taps of the human player read this.
    The enemy AI still sees the whole map, and no rule of the game reads these fields: a battle plays out the same with fog on or off.
    S.fog      1 = fog on (newState({fog:true})), 0 = off: everything counts as in sight.
-   S.seen     per tile: 0 = never seen, else 1 + the roots the player last saw there (S.root values: 0 none, 1 his own, 2 the enemy's). Saved like S.root, with fog on only.
+   S.seen     per tile: 0 = never seen, else 1 + the living roots the player last saw there (S.root values: 0 none, 1 his own, 2 the enemy's; the ground under a Heart counts as root). Saved, with fog on only.
    S.ghosts   what the player remembers of places he does not see now, as it was when he last saw it: enemy buildings (k 'b') and crystals and vents (k 'r').
               A memory is dropped when the player sees the place again and the thing is gone. Plain data, saved, with fog on only.
    S._vis     per tile: 1 = in sight right now. A cache, rebuilt on load. All 1 when fog is off or the battle is over.
@@ -1647,7 +1735,7 @@ function fogTick(S){   // called by simTick. The player looks around every FOG_E
   if(S.tick%FOG_EVERY===1) fogCalc(S);
 }
 // Look around. Every unit and building of player 0 sees a circle (a unit from the middle of the tile it stands on, a building from its own middle; rocks do not block sight),
-// and a Bloom player's rooted ground is always in sight. only = just rebuild _vis (after a load) and leave what is saved alone.
+// and a Bloom player's own roots are always in sight. only = just rebuild _vis (after a load) and leave what is saved alone.
 function fogCalc(S,only){
   const W=S.W, H=S.H, N=W*H, nv=S._visN, mark=S._fmark, vis=S._vis, root=S.root; nv.fill(0); mark.fill(0);
   for(const u of S.units){ if(u.owner!==0||u.dead) continue; const R=u.bur?SIGHT_BUR:(SIGHT[u.type]||SIGHT_UNIT), tx=Math.floor(u.x), ty=Math.floor(u.y), i=ty*W+tx;
@@ -1660,11 +1748,11 @@ function fogCalc(S,only){
     if(v){ const k=1+root[i]; if(seen[i]!==k){ seen[i]=k; kchg=true; } }
     else if(seen[i]===2){ seen[i]=1; kchg=true; } }                                                       // the player's own roots died out of sight: he knows
   for(let k=gh.length-1;k>=0;k--){ const g=gh[k]; if(!fogRect(vis,W,g)) continue; const e=S.byId.get(g.id); if(e&&!e.dead&&!(g.k==='b'&&(e.air||e.tx!==g.tx||e.ty!==g.ty))) continue;   // still there. A building that was carried away is gone from this spot
-    gh.splice(k,1); gm.delete(g.id); chg=true; if(g.k==='b'&&BUILDINGS[g.type].root) kchg=true; }          // seen again and gone: forget it
-  for(const b of S.blds){ if(b.owner===0||b.dead||b.air||!fogRect(vis,W,b)) continue; let g=gm.get(b.id);
-    if(g&&(g.tx!==b.tx||g.ty!==b.ty)){ g.tx=b.tx; g.ty=b.ty; chg=true; if(BUILDINGS[b.type].root) kchg=true; }   // seen at its new spot before the old one was seen empty: the memory moves with it
+    gh.splice(k,1); gm.delete(g.id); chg=true; }                                                         // seen again and gone: forget it
+  for(const b of S.blds){ if(b.owner===0||b.dead||b.air||BUILDINGS[b.type].sprout||!fogRect(vis,W,b)) continue; let g=gm.get(b.id);   // an enemy root tile is not remembered as a building: the roots the player has seen are kept in S.seen
+    if(g&&(g.tx!==b.tx||g.ty!==b.ty)){ g.tx=b.tx; g.ty=b.ty; chg=true; }                                  // seen at its new spot before the old one was seen empty: the memory moves with it
     if(!g){ g={id:b.id,k:'b',type:b.type,owner:b.owner,tx:b.tx,ty:b.ty,w:b.w,h:b.h,built:!b.built,prog:0,fx:1,fy:0}; gh.push(g); gm.set(b.id,g); chg=true; }
-    if(g.built!==b.built){ g.built=b.built; if(BUILDINGS[b.type].root) kchg=true; }                        // a remembered Heart or Seed: the root lines run toward it
+    g.built=b.built;
     g.prog=b.built?1:Math.round(b.prog*100)/100; g.fx=Math.round(b.fx*100)/100; g.fy=Math.round(b.fy*100)/100; }
   for(const r of S.res){ if(r.dead||!fogRect(vis,W,r)) continue; let g=gm.get(r.id);
     if(!g){ g={id:r.id,k:'r',type:r.type,tx:r.tx,ty:r.ty,w:r.w,h:r.h,a:0,ref:0}; gh.push(g); gm.set(r.id,g); chg=true; }
@@ -1681,22 +1769,21 @@ function aiInit(S,pid,lvl){
   S.players[pid].inc=AI_LEVELS[lvl].income;
 }
 function aiScan(S,pid,k){ const c=k%S.W, r=(k-c)/S.W; return (S._my[pid]?S.H-1-r:r)*S.W+(S._mx[pid]?S.W-1-c:c); }   // tile number k of a scan over the whole map, in mirror order for a mirrored side
-function marginFree(S,tx,ty,w,h){   // one free tile all around, so units can always walk between buildings. A Seed next door is fine: it is a single tile
-  for(let y=ty-1;y<=ty+h;y++) for(let x=tx-1;x<=tx+w;x++){ if(x<0||y<0||x>=S.W||y>=S.H) continue; const o=S.occ[y*S.W+x]; if(!o) continue; const e=S.byId.get(o); if(e&&e.k==='b'&&e.type==='seed') continue; return false; }
+function marginFree(S,tx,ty,w,h){   // one free tile all around, so units can always walk between buildings. A root next door is fine: its owner's units walk through it
+  for(let y=ty-1;y<=ty+h;y++) for(let x=tx-1;x<=tx+w;x++){ if(x<0||y<0||x>=S.W||y>=S.H) continue; const o=S.occ[y*S.W+x]; if(!o) continue; const e=S.byId.get(o); if(e&&e.k==='b'&&BUILDINGS[e.type].sprout) continue; return false; }
   return true; }
 function aiBuild(S,pid,type){
   const d=BUILDINGS[type], A=S.ai[pid], F=FACTIONS[S.players[pid].fac]; let core=null; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type===F.core&&b.built){ core=b; break; }
   const ax=core?core.x:A.hx, ay=core?core.y:A.hy;
   if(d.onVent){ let best=null,bd=14; for(const v of S.res){ if(v.type!=='vent'||v.ref||v.amt<=0) continue; const dd=Math.hypot(v.x-ax,v.y-ay); if(dd<bd){ bd=dd; best=v; } }
     if(!best) return fail('No vent');
-    if(d.needRoot&&!rootTouch(S,best,pid+1)) return aiSeed(S,pid,'vent',best);        // Bloom: grow roots to the vent first
+    if(d.needRoot&&!rootTouch(S,best,pid+1)){ if(resRooted(S,best,pid)) return fail('A root is growing'); const g=S._rtGoal; g.fill(0); aiRing(S,best,g); return aiGrow(S,pid,g); }   // Bloom: grow a root to the vent first
     return cmdBuild(S,pid,type,best.tx,best.ty); }
   if(type===F.core){ let have=0; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type===F.core) have++;
     if(!have){ const tx=Math.round(A.hx-d.w/2), ty=Math.round(A.hy-d.h/2); if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); }
     else { const own=S.map.sites[pid]; for(let k=1;k<own.length;k++){ const tx=own[k].hub[0], ty=own[k].hub[1]; if(canPlace(S,type,tx,ty,pid)) return cmdBuild(S,pid,type,tx,ty); } return fail('No free ore field'); } }   // a second core goes to an ore field of its own side, the nearer one first
-  // Builders keep the hub, its ore line and its vent clear for the workers
-  let zx0=1e9,zy0=1e9,zx1=-1e9,zy1=-1e9; const grow=e=>{ zx0=Math.min(zx0,e.tx); zy0=Math.min(zy0,e.ty); zx1=Math.max(zx1,e.tx+e.w); zy1=Math.max(zy1,e.ty+e.h); };
-  if(core&&F.core==='hub'){ grow(core); for(const r of S.res) if(!r.dead&&Math.hypot(r.x-core.x,r.y-core.y)<11) grow(r); }
+  // the core, its crystals and its vent are kept clear: for the workers of Builders, and for the roots of Bloom, which must be able to reach every crystal
+  const z=aiZone(S,core), zx0=z[0], zy0=z[1], zx1=z[2], zy1=z[3];
   const cx=Math.floor(ax), cy=Math.floor(ay), fp=S.map.front[pid], kx=S._mx[pid], ky=S._my[pid]; let fx=fp[0]-ax, fy=fp[1]-ay; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;   // direction of the way out of the base (on the classic map: to the map centre)
   let best=null,bs=1e9;
   for(let j=-13;j<=13;j++) for(let k=-13;k<=13;k++){ const tx=kx?S.W-d.w-(S.W-1-cx+k):cx+k, ty=ky?cy+1-d.h-j:cy+j;   // a mirrored side scans in mirror order, so that equal scores are settled the same way on both sides
@@ -1709,44 +1796,52 @@ function aiBuild(S,pid,type){
     if(s<bs){ bs=s; best=[tx,ty]; } }
   return best?cmdBuild(S,pid,type,best[0],best[1]):fail('No room');
 }
-// Bloom: plant a Seed. goal 'ore' = next to the crystal line, where its roots reach crystals the roots do not touch yet; 'vent' = toward that vent
-function aiSeed(S,pid,goal,target){
-  const p=S.players[pid], A=S.ai[pid], own=pid+1, W=S.W, H=S.H, R=BUILDINGS.seed.root;
-  if(!canAfford(p,BUILDINGS.seed.cost)) return fail('Not enough ore');
-  for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed'&&!b.built) return fail('A Seed is growing');
-  const far=[], all=[]; if(goal==='ore'){ for(const r of S.res){ if(r.dead||r.type!=='ore'||r.amt<=0||Math.hypot(r.x-A.hx,r.y-A.hy)>13) continue; all.push(r); if(!rootTouch(S,r,own)) far.push(r); } if(!all.length) return fail('No crystals'); }
-  const seeds=[]; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed') seeds.push(b);
-  let best=-1,bs=-1e9;
-  for(let k=0;k<W*H;k++){ const i=aiScan(S,pid,k); if(S.root[i]!==own||S.solid[i]) continue; const cx=i%W, cy=(i-cx)/W, x=cx+0.5, y=cy+0.5; let s;
-    if(goal==='ore'){ let near=false; for(const b of seeds) if(Math.abs(b.x-x)<2&&Math.abs(b.y-y)<2){ near=true; break; } if(near) continue;      // not shoulder to shoulder
-      const list=far.length?far:all; let n=0, ds=0; for(const r of list){ const d=Math.hypot(r.x-x,r.y-y); if(d<=R+0.9) n++; ds+=d; } s=(far.length?n*100:0)-ds/list.length; }
-    else s=-Math.hypot(target.x-x,target.y-y);
-    if(s>bs){ bs=s; best=i; } }
-  return best>=0?cmdBuild(S,pid,'seed',best%W,Math.floor(best/W)):fail('No rooted ground');
+// Bloom grows its roots itself. aiGrow: a root from the network to the nearest tile marked in goal[], if the whole run can be paid for (the tiles, and ROOT_TAP for each new crystal)
+function aiGrow(S,pid,goal,avoid,max){
+  const path=rootRoute(S,pid,goal,{avoid:avoid,max:max||30}); if(!path) return fail('No way for a root');
+  const plan=rootPlan(S,pid,path); if(S.players[pid].ore<plan.ore) return fail('Not enough ore');
+  return cmdRoot(S,pid,path);
 }
-// Bloom: there is no rooted room for this building. Find the free block that needs the fewest new root tiles and plant a Seed beside it.
-function aiSeedFor(S,pid,type){
-  const p=S.players[pid], A=S.ai[pid], d=BUILDINGS[type], own=pid+1, W=S.W, H=S.H, R=BUILDINGS.seed.root;
-  if(!canAfford(p,BUILDINGS.seed.cost)) return fail('Not enough ore');
-  for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type==='seed'&&!b.built) return fail('A Seed is growing');
-  const cx=Math.floor(A.hx), cy=Math.floor(A.hy), fp=S.map.front[pid], kx=S._mx[pid], ky=S._my[pid]; let fx=fp[0]-A.hx, fy=fp[1]-A.hy; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;
-  let best=-1,bs=1e9;
-  for(let j=-14;j<=14;j++) for(let k=-14;k<=14;k++){ const tx=kx?W-d.w-(W-1-cx+k):cx+k, ty=ky?cy+1-d.h-j:cy+j; if(tx<0||ty<0||tx+d.w>W||ty+d.h>H) continue;
-    const miss=[]; let free=true; for(let y=ty;y<ty+d.h&&free;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*W+x; if(S.solid[i]){ free=false; break; } if(S.root[i]!==own) miss.push(i); }
-    if(!free||!miss.length||!marginFree(S,tx,ty,d.w,d.h)) continue;
-    const mx=tx+d.w/2-A.hx, my=ty+d.h/2-A.hy, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); if(!d.dmg&&along>0&&perp<1.5+Math.max(d.w,d.h)/2) continue;
-    let gx=0, gy=0; for(const i of miss){ gx+=i%W+0.5; gy+=Math.floor(i/W)+0.5; } gx/=miss.length; gy/=miss.length;
-    for(let p=Math.floor(gy-R);p<=gy+R;p++) for(let q=Math.floor(gx-R);q<=gx+R;q++){ const x=kx?Math.floor(gx-R)+Math.floor(gx+R)-q:q, y=ky?Math.floor(gy-R)+Math.floor(gy+R)-p:p; if(x<0||y<0||x>=W||y>=H) continue; const j=y*W+x; if(S.root[j]!==own||S.solid[j]) continue;
-      if(x>=tx&&x<tx+d.w&&y>=ty&&y<ty+d.h) continue;                                        // not on the building site itself
-      let reach=true; for(const i of miss) if(Math.hypot(i%W-x,Math.floor(i/W)-y)>R){ reach=false; break; } if(!reach) continue;
-      const s=miss.length*3+Math.hypot(gx-x-0.5,gy-y-0.5)+Math.hypot(mx,my)*0.3; if(s<bs){ bs=s; best=j; } } }
-  if(best<0){ let bn=0;                                                                     // nothing one Seed can open up: push the edge of the roots outward, off the lane
-    for(let k=0;k<W*H;k++){ const i=aiScan(S,pid,k); if(S.root[i]!==own||S.solid[i]) continue; const x=i%W, y=(i-x)/W, mx=x+0.5-A.hx, my=y+0.5-A.hy, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); if(along>0&&perp<2) continue;
-      let n=0; for(let yy=y-3;yy<=y+3;yy++) for(let xx=x-3;xx<=x+3;xx++){ if(xx<0||yy<0||xx>=W||yy>=H) continue; const j=yy*W+xx; if(!S.root[j]&&!S.solid[j]&&Math.hypot(xx-x,yy-y)<=R) n++; }
-      if(n>bn){ bn=n; best=i; } } }
-  return best>=0?cmdBuild(S,pid,'seed',best%W,Math.floor(best/W)):fail('No rooted ground');
+function aiRing(S,e,g){ for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++) if(x>=0&&y>=0&&x<S.W&&y<S.H) g[y*S.W+x]=1; }   // marks the tiles around a crystal, vent or building
+// Bloom: a root to the nearest crystal that no root of its own touches yet, among the crystals within 13 tiles of one of its Hearts
+function aiRootOre(S,pid){
+  const g=S._rtGoal, hearts=[]; g.fill(0); let n=0; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.built&&BUILDINGS[b.type].src) hearts.push(b);
+  for(const r of S.res){ if(r.type!=='ore'||r.dead||r.amt<=0) continue; let near=false; for(const h of hearts) if(Math.hypot(r.x-h.x,r.y-h.y)<=13){ near=true; break; } if(!near||resRooted(S,r,pid)) continue; n++; aiRing(S,r,g); }
+  return n?aiGrow(S,pid,g):fail('No crystals');
 }
-function aiPlace(S,pid,type){ const r=aiBuild(S,pid,type); if(!r.ok&&r.err==='No room'&&BUILDINGS[type].needRoot) aiSeedFor(S,pid,type); return r; }
+// Bloom: no free spot for this building touches a root. Find the free block nearest to the base that a short new root can reach, and grow that root; the building follows when the root has grown
+function aiRootFor(S,pid,type){
+  const A=S.ai[pid], d=BUILDINGS[type], W=S.W, H=S.H, N=W*H; if(S.tick<(A.roomT||0)) return fail('A root is growing');
+  let core=null; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.type===FACTIONS[S.players[pid].fac].core&&b.built){ core=b; break; }
+  const ax=core?core.x:A.hx, ay=core?core.y:A.hy, cx=Math.floor(ax), cy=Math.floor(ay), fp=S.map.front[pid], kx=S._mx[pid], ky=S._my[pid]; let fx=fp[0]-ax, fy=fp[1]-ay; const fl=Math.hypot(fx,fy)||1; fx/=fl; fy/=fl;
+  const z=aiZone(S,core), g=S._rtGoal, dist=S._rtDist, prev=S._rtPrev; g.fill(0); rootRoute(S,pid,g,{max:9});   // no goal: this only fills in how many new root tiles each free tile is away from the network (prev = -2 where none within 9 gets there)
+  const cand=[];
+  for(let j=-13;j<=13;j++) for(let k=-13;k<=13;k++){ const tx=kx?W-d.w-(W-1-cx+k):cx+k, ty=ky?cy+1-d.h-j:cy+j; if(tx<0||ty<0||tx+d.w>W||ty+d.h>H) continue;
+    let free=true; for(let y=ty;y<ty+d.h&&free;y++) for(let x=tx;x<tx+d.w;x++){ const i=y*W+x; if(S.solid[i]||S.rot[i]){ free=false; break; } } if(!free) continue;
+    if(tx<z[2]&&tx+d.w>z[0]&&ty<z[3]&&ty+d.h>z[1]) continue; if(!marginFree(S,tx,ty,d.w,d.h)) continue;
+    const mx=tx+d.w/2-ax, my=ty+d.h/2-ay, along=mx*fx+my*fy, perp=Math.abs(my*fx-mx*fy); if(along>0&&perp<1.5+Math.max(d.w,d.h)/2) continue;   // not on the lane out of the base
+    let best=-1, bd=1e9; for(let y=ty-1;y<=ty+d.h;y++) for(let x=tx-1;x<=tx+d.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; if(x>=tx&&x<tx+d.w&&y>=ty&&y<ty+d.h) continue; const i=y*W+x; if(prev[i]===-2) continue; if(dist[i]<bd){ bd=dist[i]; best=i; } }
+    if(best<0) continue; cand.push([Math.hypot(mx,my)+bd*1.5,tx,ty,best]); }
+  cand.sort((a,b)=>a[0]-b[0]);   // a stable sort: equal scores keep the scan order, which is the mirror order for a mirrored side
+  const avoid=new Uint8Array(N);
+  for(let n=0;n<Math.min(6,cand.length);n++){ const c=cand[n]; avoid.fill(0); for(let y=c[2];y<c[2]+d.h;y++) for(let x=c[1];x<c[1]+d.w;x++) avoid[y*W+x]=1; g.fill(0); g[c[3]]=1;
+    const r=aiGrow(S,pid,g,avoid,10); if(r.ok){ A.roomT=S.tick+Math.round((r.n*BUILDINGS.root.time+3)*TICK_RATE); return r; } if(r.err==='Not enough ore') return r; }
+  return fail('No room for a root');
+}
+// Bloom: a building of its own that no living root touches any more withers. Grow a root back to one of them
+function aiRootMend(S,pid,my){
+  const A=S.ai[pid]; if(S.tick<(A.mendT||0)) return; const g=S._rtGoal, W=S.W, H=S.H; let cut=0; g.fill(0);
+  for(const b of my){ if(!b.off||!b.built||!BUILDINGS[b.type].sprout) continue; cut++; for(let k=0;k<4;k++){ const nx=b.tx+DX8[k], ny=b.ty+DY8[k]; if(nx>=0&&ny>=0&&nx<W&&ny<H) g[ny*W+nx]=1; } }   // a part of its roots is cut off and withers: grow the gap shut, if a short root can
+  if(cut){ const r=aiGrow(S,pid,g,null,6); if(r.ok){ A.mendT=S.tick+Math.round((r.n*BUILDINGS.root.time+2)*TICK_RATE); return; } }
+  for(const b of my){ const d=BUILDINGS[b.type]; if(!b.off||d.sprout||!d.needRoot) continue; if(resRooted(S,b,pid)) continue;   // a sprout is on its way already
+    g.fill(0); aiRing(S,b,g); const r=aiGrow(S,pid,g,null,20); if(r.ok){ A.mendT=S.tick+Math.round((r.n*BUILDINGS.root.time+2)*TICK_RATE); return; } }
+}
+function aiZone(S,core){   // the box around a core and its crystals and vent: kept free of buildings, for the Workers of Builders and for the roots of Bloom
+  let zx0=1e9,zy0=1e9,zx1=-1e9,zy1=-1e9; const grow=e=>{ zx0=Math.min(zx0,e.tx); zy0=Math.min(zy0,e.ty); zx1=Math.max(zx1,e.tx+e.w); zy1=Math.max(zy1,e.ty+e.h); };
+  if(core){ grow(core); for(const r of S.res) if(!r.dead&&Math.hypot(r.x-core.x,r.y-core.y)<11) grow(r); }
+  return [zx0,zy0,zx1,zy1];
+}
+function aiPlace(S,pid,type){ const r=aiBuild(S,pid,type); if(!r.ok&&r.err==='No room'&&BUILDINGS[type].needRoot) aiRootFor(S,pid,type); return r; }
 function aiTarget(S,pid){ const A=S.ai[pid]; let best=null,bd=1e9; for(const b of S.blds){ if(b.owner===pid||b.dead||b.air||BUILDINGS[b.type].wall) continue; const d=Math.hypot(b.x-A.hx,b.y-A.hy); if(d<bd){ bd=d; best=b; } } return best; }
 function aiMix(S,pid,L){   // army make-up: the usual mix, pushed toward the units that beat what the enemy has on the field
   const base=AI_MIX[S.players[pid].fac], K=L.adapt||0; if(!K) return base; const val={}; let tot=0;
@@ -1777,11 +1872,12 @@ function aiThink(S,pid){
     break; }
   // Bloom: Draining roots, its only fixed defence, once the flux for it is not needed for a building or a level
   if(!coreUp&&p.fac==='bloom'&&!p.ups.roots&&t>=L.rootsAt&&hasBuilt(S,pid,F.t1)&&canAfford(p,ROOT_UP.cost)&&p.flux>=ROOT_UP.cost[1]+hold) cmdUpgrade(S,pid,'roots');
-  // economy: workers for Builders, Seeds for Bloom
+  // economy: workers for Builders, roots to more crystals for Bloom
   if(F.core==='hub'){ const wantW=Math.min(L.workers+((cnt.hub||0)>1?8:0),workerTarget(S,pid));
     if((have.worker||0)+(queued.worker||0)<wantW){ for(const b of my) if(b.type==='hub'&&b.built&&!b.q.length&&p.ore>=UNITS.worker.cost[0]){ cmdTrain(S,pid,'worker',b.id); break; } } }
-  else { const want=Math.min(8,Math.round(L.workers/2)); let cap=0; for(const b of my) cap+=BUILDINGS[b.type].feed||0;      // counts Seeds that are still growing
-    if(cap<want&&cnt[F.core]){ if(p.ore>=BUILDINGS.seed.cost[0]) aiSeed(S,pid,'ore'); else if(t<150) saving=true; } }
+  else { let hearts=0; for(const b of my) if(b.built&&BUILDINGS[b.type].src) hearts++; const want=Math.min(8,Math.round(L.workers/2))+4*Math.max(0,hearts-1); let have=0; for(const r of S.res) if(r.type==='ore'&&!r.dead&&r.amt>0&&resRooted(S,r,pid)) have++;   // counts crystals a sprout is on its way to
+    if(have<want&&hearts){ const r=aiRootOre(S,pid); if(!r.ok&&r.err==='Not enough ore'&&t<150) saving=true; }
+    aiRootMend(S,pid,my); }
   // a cleaner, one at a time, when rot lies near its buildings (the rot eats them)
   { const cu=F.cleaner, ud=UNITS[cu], rot=S._clean[pid]; if(rot&&rot.length&&!(have[cu]||0)&&!(queued[cu]||0)&&t>45&&canAfford(p,ud.cost)&&p.supUsed+usup(ud)<=p.supCap){ for(const b of my) if(b.type===ud.from&&b.built&&b.q.length<2){ if(cmdTrain(S,pid,cu,b.id).ok) queued[cu]=1; break; } } }
   // army
@@ -1806,7 +1902,7 @@ function aiThink(S,pid){
 function aiTactics(S,pid,A,L,p,t){
   const sq=p.squads.map(s=>s.id), army=p.armySup;
   let threat=null;
-  for(const u of S.units){ if(u.owner===pid||u.dead||u.job||u.bur||UNITS[u.type].scout||UNITS[u.type].clean) continue; for(const b of S.blds){ if(b.owner!==pid||b.dead) continue; if(Math.abs(u.x-b.x)<10&&Math.abs(u.y-b.y)<10){ threat=u; break; } } if(threat) break; }   // a scout or a cleaner near the base is no reason to call the army home
+  for(const u of S.units){ if(u.owner===pid||u.dead||u.job||u.bur||UNITS[u.type].scout||UNITS[u.type].clean) continue; for(const b of S.blds){ if(b.owner!==pid||b.dead||BUILDINGS[b.type].sprout) continue; if(Math.abs(u.x-b.x)<10&&Math.abs(u.y-b.y)<10){ threat=u; break; } } if(threat) break; }   // a scout or a cleaner near the base is no reason to call the army home
   A.threat=threat?1:0;
   if(!army){ if(A.mode==='attack') A.mode='build'; return; }
   if(A.mode==='build'){
@@ -2510,6 +2606,17 @@ const BLD_ART={
     g.strokeStyle=L.bark; g.lineWidth=0.07; for(let k=0;k<6;k++){ const a=k*T2/6+0.5; pl(g,0.5+Math.cos(a)*0.2,0.5+Math.sin(a)*0.2,0.5+Math.cos(a)*0.46,0.5+Math.sin(a)*0.46); }   // thorns
     g.strokeStyle=L.barkD; g.lineWidth=0.11; pl(g,0.5,0.5,0.5+b.fx*0.52,0.5+b.fy*0.52);                                                // the stinger points at its target
     g.fillStyle=fl?'#ffffff':L.lo; g.strokeStyle=c.f; g.lineWidth=0.05; pc(g,0.5,0.5,0.27); g.fill(); g.stroke(); g.fillStyle=L.hi; pc(g,0.44,0.44,0.1); g.fill(); },
+  root(g,b,w,h,o,fl){ const L=leafOf(o), c=COL[o];   // a living root tile is part of the network that drawRoots draws; here only what is not: a sprout, a cut-off tile, and the flash of a hit
+    if(!b.built){ const k=clamp(b.prog,0,1);                                                                                         // a sprout: a dashed mark in the side's colour where the root will grow, and a shoot that swells as it grows
+      g.strokeStyle=c.f; g.lineWidth=0.05; g.setLineDash([0.13,0.12]); pr(g,0.15,0.15,0.7,0.7,0.2); g.stroke(); g.setLineDash([]);
+      if(k>0){ g.fillStyle='#33220f'; pc(g,0.5,0.5,0.1+0.17*k); g.fill(); g.fillStyle=L.bark; pc(g,0.49,0.49,0.07+0.14*k); g.fill(); }
+      g.fillStyle=L.hi; pc(g,0.5,0.5,0.07); g.fill(); return; }
+    if(b.off){ const W=S.W, k=0.35+0.65*clamp(b.hp/BUILDINGS.root.hp,0,1); let n=0; g.lineCap='round';             // cut off from every Heart: a grey root that crumbles as it withers
+      for(const q of [['#3a332b',0.3],['#857968',0.17]]){ g.strokeStyle=q[0]; g.lineWidth=q[1]*k; g.beginPath();
+        for(let d=0;d<4;d++){ const nx=b.tx+DX8[d], ny=b.ty+DY8[d]; if(nx<0||ny<0||nx>=W||ny>=S.H) continue; const oc=S.occ[ny*W+nx], e=oc?S.byId.get(oc):null; if(!e||e.k!=='b'||e.dead||e.owner!==b.owner||!(BUILDINGS[e.type].sprout&&e.built)) continue; g.moveTo(0.5,0.5); g.lineTo(0.5+DX8[d]*0.5,0.5+DY8[d]*0.5); n++; }
+        if(!n){ g.moveTo(0.36,0.5); g.lineTo(0.64,0.5); } g.stroke(); }
+      return; }
+    if(fl){ g.fillStyle='rgba(255,255,255,.6)'; pc(g,0.5,0.5,0.3); g.fill(); } },
   bramble(g,b,w,h,o,fl){ const L=leafOf(o), c=COL[o];
     g.fillStyle=fl?'#ffffff':L.dk; pr(g,0.05,0.05,0.9,0.9,0.28); g.fill();
     g.strokeStyle=L.bark; g.lineWidth=0.08; pl(g,0.14,0.2,0.86,0.8); pl(g,0.86,0.2,0.14,0.8); pl(g,0.5,0.08,0.5,0.92);                 // woody stems
@@ -2528,12 +2635,12 @@ function drawBld(b,labels,now){
     if(d.range){ ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,d),0,TAU); ctx.stroke(); } }
   if(d.abbr&&!small){ const t=d.name+(b.lvl>1?' '+b.lvl:''); labels.push({x:b.x,y:b.ty+b.h-0.54,t:t,s:Math.min(Math.min(b.w,b.h)>=3?0.42:0.35,b.w*0.94/(0.6*t.length)),c:c.s}); }   // the full name, in letters small enough to stay inside the building. A Hub or Heart above level 1 shows its level
   const bx=b.tx+(small?0.12:0.2), bw=b.w-(small?0.24:0.4), by=b.ty+b.h-(small?0.24:0.3);
-  if(!b.built) bar(bx,by,bw,b.prog,'#ffcf5a');
+  if(!b.built&&!d.sprout) bar(bx,by,bw,b.prog,'#ffcf5a');
   else if(b.q.length){ const it=b.q[0]; bar(bx,by,bw,1-it.t/UNITS[it.u].time,b.stall?'#ff8a78':'#7dffa8'); }
   else if(b.rs) bar(bx,by,bw,1-b.rs.t/b.rs.T,'#c79bff');                                                                              // research under way
   if(b.up) bar(bx,by-(b.q.length?0.2:0),bw,1-b.up.t/b.up.T,RANK_GOLD);                                                                // a level or Draining roots under way: a gold bar, above the training bar if there is one
   if(m&&(m.st==='pack'||m.st==='unpack')) bar(bx,by,bw,m.st==='pack'?m.t/MOVE_PACK:m.t/MOVE_SETUP,'#8fd3ff');
-  if(b.built&&b.hp<d.hp) bar(bx,b.ty+(small?0.08:0.14),bw,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');
+  if(b.built&&b.hp<d.hp&&!(d.sprout&&b.off)) bar(bx,b.ty+(small?0.08:0.14),bw,b.hp/d.hp,b.hp/d.hp>0.4?'#6fe08a':'#ff8a78');   // a cut-off root shows its withering by growing thin, not by a bar on every tile
   if(b.rep){ const px=b.tx+b.w-(small?0.5:0.34), py=b.ty+0.5; ctx.strokeStyle=b.nr?'#ff8a78':'#ffcf5a'; ctx.lineWidth=0.12; ctx.beginPath(); ctx.moveTo(px-0.18,py); ctx.lineTo(px+0.18,py); ctx.moveTo(px,py-0.18); ctx.lineTo(px,py+0.18); ctx.stroke(); }   // a "+" marks a building under repair
 }
 function drawCarried(b,now){   // a building on its way to a new spot: a small copy of it rides on the worker that carries it
@@ -2624,69 +2731,70 @@ function paintTerrain(c,m,S,TP){   // c = the big picture (TP pixels per tile), 
     c.restore(); }
 }
 
-/* ---------- roots: a forest floor. Dark earth, moss, fallen leaves and twigs, with roots that run back toward the Heart or Seed they grow from.
-   The edge of the rooted ground wavers and its outer corners are round; a thin line in the side's colour follows it. Painted tile by tile (RP pixels a tile) into a picture of the whole map. ---------- */
-const RP=24;
-let _rootD=0;
+/* ---------- roots (version 2.0): woody lines one tile wide. There is no rooted ground any more.
+   The picture of the whole map (RP pixels a tile) only carries the rotten ground now, and the roots' dots on the small map.
+   The roots themselves are curves, drawn over the ground in every frame from the tiles the player knows to be root (his own, and the enemy's as he last saw them):
+   inside a tile a root runs from side to side in one curve and crosses each side at a point both tiles agree on, so the whole network reads as one grown thing.
+   The curves are worked out once when the network changes (rootBuild) and stroked in a few passes, each pass one path: a frame costs the same few strokes however large the network is. ---------- */
+const RP=24, ROOT_W=[0.56,0.49,0.42];   // ROOT_W = how thick a root is drawn, in tiles: near its Heart, farther out, far out
 function hash3(x,y,k){ return ((((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1000)/1000; }
-function rootSources(){ const out=[]; for(const b of S.blds) if(!b.dead&&b.built&&BUILDINGS[b.type].root) out.push({x:b.x,y:b.y,v:b.owner+1,id:b.id}); return out; }
-function rootParent(x,y,v,seen,W,H,srcs){   // which of the 8 tiles around it a root tile grows from: the one nearest to the closest Heart or Seed. -1 = none
-  let s=null, sd=1e9; for(const q of srcs){ if(q.v!==v) continue; const d=Math.hypot(q.x-x-0.5,q.y-y-0.5); if(d<sd){ sd=d; s=q; } }
-  _rootD=sd; if(!s) return -1;
-  let best=-1, bd=sd-0.01;
-  for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx]!==v) continue; const d=Math.hypot(s.x-nx-0.5,s.y-ny-0.5); if(d<bd){ bd=d; best=k; } }
-  return best;
-}
-function rootGate(x,y,k,px,py){   // where a root line leaves tile (x,y) toward neighbour k: a point on the shared side (both tiles agree on it), or the shared corner
-  const a=RP*0.25, b=RP*0.5;
-  if(k===0) return [px+RP,py+a+hash3(x,y,20)*b]; if(k===1) return [px,py+a+hash3(x-1,y,20)*b];
-  if(k===2) return [px+a+hash3(x,y,21)*b,py+RP]; if(k===3) return [px+a+hash3(x,y-1,21)*b,py];
-  return [px+(DX8[k]>0?RP:0),py+(DY8[k]>0?RP:0)];
-}
-function rimIn(u,line,k){ return clamp(2.5+1.7*Math.sin(u*0.31+line*1.9+k*2.4)+1.0*Math.sin(u*0.77+line*0.7+k),0.4,5.4); }   // how far inside its tile the edge of rooted ground is drawn, u pixels along grid line `line`: the same for the two tiles that meet there, so the wavering edge runs on unbroken
-function rootOutline(x,y,v,seen,W,H){   // the shape of one tile of rooted ground, as path steps, and the parts of it that are the outer edge (rims)
-  const at=(xx,yy)=>xx>=0&&yy>=0&&xx<W&&yy<H&&seen[yy*W+xx]===v, px=x*RP, py=y*RP, R=RP*0.3, sm=q=>{ q=clamp(q,0,1); return q*q*(3-2*q); };
-  const SD=[[px,py,1,0,0,1,0,-1,y,0],[px+RP,py,0,1,-1,0,1,0,x+1,1],[px+RP,py+RP,-1,0,0,-1,0,1,y+1,2],[px,py+RP,0,-1,1,0,-1,0,x,3]];   // the four sides, clockwise from the top: start, direction, inward normal, the tile across, grid line, side number
-  const bd=SD.map(s=>!at(x+s[6],y+s[7]));
-  const ends=SD.map((s,i)=>bd[i]?[!at(x-s[2],y-s[3])?'v':(at(x-s[2]+s[6],y-s[3]+s[7])?'c':'s'),!at(x+s[2],y+s[3])?'v':(at(x+s[2]+s[6],y+s[3]+s[7])?'c':'s')]:null);   // each end of an edge side: 'v' an outer corner, 'c' an inner corner (the edge turns away: it closes in on the corner), 's' straight on into the next tile
-  const ins=(i,t)=>{ const s=SD[i], e=ends[i]; let d=rimIn(s[2]?s[0]+s[2]*t:s[1]+s[3]*t,s[8],s[9]); if(e[0]==='c') d*=sm(t/(RP*0.42)); if(e[1]==='c') d*=sm((RP-t)/(RP*0.42)); return d; };
-  const pt=(i,t)=>{ const s=SD[i], d=ins(i,t); return [s[0]+s[2]*t+s[4]*d,s[1]+s[3]*t+s[5]*d]; };
-  const path=[], rims=[]; if(!bd[0]&&!bd[1]&&!bd[2]&&!bd[3]) return {path:null,rims:rims};   // an inner tile: the whole square
-  for(let i=0;i<4;i++){ const s=SD[i], nx=(i+1)%4;
-    if(bd[i]){ const e=ends[i], t0=e[0]==='v'?R:0, t1=e[1]==='v'?RP-R:RP, rim=[];
-      for(let t=t0;;t+=RP/8){ if(t>t1) t=t1; const p=pt(i,t); path.push(['L',p[0],p[1]]); rim.push(['L',p[0],p[1]]); if(t>=t1) break; }
-      if(e[1]==='v'){ const n=SD[nx], d1=ins(i,t1), d2=ins(nx,R), q=pt(nx,R), cx=s[0]+s[2]*RP+s[4]*d1+n[4]*d2, cy=s[1]+s[3]*RP+s[5]*d1+n[5]*d2; path.push(['Q',cx,cy,q[0],q[1]]); rim.push(['Q',cx,cy,q[0],q[1]]); }   // round the outer corner into the next side
-      rims.push(rim); }
-    else { if(!path.length) path.push(['L',s[0],s[1]]); if(!(bd[nx]&&ends[nx][0]!=='v')) path.push(['L',s[0]+s[2]*RP,s[1]+s[3]*RP]); } }
-  return {path:path,rims:rims};
-}
-function trace(c,steps){ c.beginPath(); for(let i=0;i<steps.length;i++){ const q=steps[i]; if(!i) c.moveTo(q[q.length-2],q[q.length-1]); else if(q[0]==='Q') c.quadraticCurveTo(q[1],q[2],q[3],q[4]); else c.lineTo(q[1],q[2]); } }
-const FLOOR=[{base:'#1a2618',pat:['rgba(52,84,40,.55)','rgba(60,45,27,.5)','rgba(34,58,30,.55)'],leaf:['#6f5a26','#7d4b22','#5a6b25','#8c6e30','#44602a','#9a7b3a'],moss:'#62b052',twig:'#4b3621',sprout:'#8fd06a'},
-             {base:'#26240f',pat:['rgba(92,96,40,.5)','rgba(66,46,26,.5)','rgba(70,70,28,.55)'],leaf:['#8a7a2c','#8c5626','#7b7a2a','#a8883a','#6a6a26','#b39a44'],moss:'#b9c653',twig:'#5a3a22',sprout:'#d6de7a'}];   // the floor of your wood, and of an enemy Bloom when both sides are Bloom (olive, like its leaves)
-function paintRootTile(c,m,x,y,v,seen,W,H,srcs){   // one tile of the root picture, and its dot on the small map
+function paintRootTile(c,m,x,y,v){   // one tile of the picture of the whole map, and its dot on the small map
   const px=x*RP, py=y*RP, n=Math.floor(hash3(x,y,1)*4), q=RP/16;
   if(v===9){ c.fillStyle='rgba(58,16,74,.82)'; c.fillRect(px,py,RP,RP); c.fillStyle='rgba(190,90,220,.6)'; c.fillRect(px+(2+n*3)*q,py+(3+n*2)*q,3*q,3*q); c.fillRect(px+(10-n*2)*q,py+(10-n)*q,2*q,2*q); m.fillStyle='#8a3fb0'; m.fillRect(x,y,1,1); return; }   // rotten ground
-  const own=v-1, li=leafIdx(own), F=FLOOR[li], L=LEAF[li], sh=rootOutline(x,y,v,seen,W,H), drain=!!(S.players[own].ups&&S.players[own].ups.roots);
-  c.save(); if(sh.path){ trace(c,sh.path); c.closePath(); } else { c.beginPath(); c.rect(px,py,RP,RP); } c.clip();
-  c.fillStyle=F.base; c.fillRect(px,py,RP,RP);
-  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){ const gx=x+i, gy=y+j; for(let k=0;k<3;k++){ c.fillStyle=F.pat[Math.floor(hash3(gx,gy,50+k)*3)]; c.beginPath(); c.arc((gx+hash3(gx,gy,53+k))*RP,(gy+hash3(gx,gy,56+k))*RP,RP*(0.22+0.22*hash3(gx,gy,59+k)),0,T2); c.fill(); } }   // patches of moss and bare earth. Each tile also paints the part of its neighbours' patches that reaches into it, so a patch runs on across the tile's side and no tile shows as a square
-  for(let k=0;k<6;k++){ const lx=px+hash3(x,y,62+k)*RP, ly=py+hash3(x,y,68+k)*RP, a=hash3(x,y,74+k)*T2, len=RP*(0.09+0.07*hash3(x,y,80+k)); c.fillStyle=F.leaf[Math.floor(hash3(x,y,86+k)*6)]; c.globalAlpha=0.85;
-    c.beginPath(); c.ellipse(lx,ly,len,len*0.45,a,0,T2); c.fill(); }                                                                      // fallen leaves
-  c.globalAlpha=0.75; c.fillStyle=F.moss; for(let k=0;k<4;k++){ c.beginPath(); c.arc(px+hash3(x,y,92+k)*RP,py+hash3(x,y,96+k)*RP,RP*(0.03+0.025*hash3(x,y,100+k)),0,T2); c.fill(); }   // specks of bright moss
-  c.globalAlpha=1; c.lineCap='round';
-  if(hash3(x,y,104)<0.5){ const tx=px+RP*(0.2+0.6*hash3(x,y,105)), ty=py+RP*(0.2+0.6*hash3(x,y,106)), a=hash3(x,y,107)*T2, len=RP*(0.16+0.14*hash3(x,y,108)); c.strokeStyle=F.twig; c.lineWidth=RP*0.04; c.beginPath(); c.moveTo(tx,ty); c.lineTo(tx+Math.cos(a)*len,ty+Math.sin(a)*len); c.moveTo(tx+Math.cos(a)*len*0.5,ty+Math.sin(a)*len*0.5); c.lineTo(tx+Math.cos(a+0.9)*len*0.8,ty+Math.sin(a+0.9)*len*0.8); c.stroke(); }   // a twig
-  if(hash3(x,y,109)<0.1){ const fx=px+RP*(0.25+0.5*hash3(x,y,110)), fy=py+RP*(0.3+0.5*hash3(x,y,111)); c.strokeStyle=F.sprout; c.lineWidth=RP*0.035; c.beginPath(); for(const a of [-2.2,-1.57,-0.95]){ c.moveTo(fx,fy); c.lineTo(fx+Math.cos(a)*RP*0.16,fy+Math.sin(a)*RP*0.16); } c.stroke(); }   // a fern now and then
-  else if(hash3(x,y,109)>0.94){ const fx=px+RP*(0.25+0.5*hash3(x,y,110)), fy=py+RP*(0.3+0.5*hash3(x,y,111)); c.fillStyle='#cdbb8e'; c.fillRect(fx-RP*0.015,fy,RP*0.03,RP*0.09); c.fillStyle='#efe2bf'; c.beginPath(); c.ellipse(fx,fy,RP*0.075,RP*0.05,0,0,T2); c.fill(); }   // or a pale mushroom
-  // roots: thick near the tree, thin at the tips, lit from the upper left
-  const cx=px+RP*(0.31+0.38*hash3(x,y,2)), cy=py+RP*(0.31+0.38*hash3(x,y,3)), links=[], pk=rootParent(x,y,v,seen,W,H,srcs), dist=_rootD; if(pk>=0) links.push(pk);
-  for(let k=0;k<8;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx]!==v) continue; const g=rootParent(nx,ny,v,seen,W,H,srcs); if(g>=0&&nx+DX8[g]===x&&ny+DY8[g]===y) links.push(k); }
-  const wd=clamp(RP*0.235-RP*0.022*dist,RP*0.085,RP*0.235), line=(col,w,ox)=>{ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); for(const k of links){ const e=rootGate(x,y,k,px,py); c.moveTo(cx+ox,cy+ox); c.quadraticCurveTo((cx+e[0])/2+(hash3(x,y,30+k)-0.5)*RP*0.19+ox,(cy+e[1])/2+(hash3(x,y,40+k)-0.5)*RP*0.19+ox,e[0]+ox,e[1]+ox); } c.stroke(); };
-  if(links.length){ line(L.barkD,wd,0); line(L.bark,wd*0.42,-wd*0.16); if(drain){ c.globalAlpha=0.85; line('#d9ff9a',Math.max(1.6,wd*0.3),0); c.globalAlpha=1; } }   // roots that drain carry a bright pale-green vein
-  else { c.fillStyle=L.barkD; c.beginPath(); c.arc(cx,cy,RP*0.1,0,T2); c.fill(); }
-  c.restore();
-  c.strokeStyle=COL[own].f; c.globalAlpha=0.62; c.lineWidth=RP*0.07; c.lineJoin='round'; for(const r of sh.rims){ trace(c,r); c.stroke(); } c.globalAlpha=1;   // the edge of the rooted ground carries the side's colour
-  m.fillStyle=li?'#7d8a2f':'#2f8a48'; m.fillRect(x,y,1,1);
+  m.fillStyle=leafIdx(v-1)?'#a9b63f':'#3fae5c'; m.fillRect(x,y,1,1);   // a root: only its dot on the small map (the root itself is drawn by drawRoots)
 }
+function rootGate(x,y,k){   // where a root crosses side k of tile x,y (0 right, 1 left, 2 bottom, 3 top, the order of DX8): the same point seen from either tile
+  if(k===0) return [x+1,y+0.5+(hash3(x,y,5)-0.5)*0.34]; if(k===1) return [x,y+0.5+(hash3(x-1,y,5)-0.5)*0.34];
+  if(k===2) return [x+0.5+(hash3(x,y,6)-0.5)*0.34,y+1]; return [x+0.5+(hash3(x,y-1,6)-0.5)*0.34,y];
+}
+let rootGeo=null;
+function rootBuild(G,W,H){   // G[i] = 1 (the player's roots), 2 (the enemy's) or something else. The ground under a Heart counts as root, so a root runs right into its Heart
+  const geo={seg:[[[],[],[]],[[],[],[]]],thin:[[],[]],knot:[[],[]],bud:[[],[]],leaf:[[],[]],hub:new Float32Array(W*H*2),n:0};
+  for(let i=0;i<W*H;i++){ const v=G[i]; if(v!==1&&v!==2) continue; const x=i%W, y=(i-x)/W, o=v-1, oc=S.occ[i], e=oc?S.byId.get(oc):null; if(e&&e.k==='b'&&BUILDINGS[e.type].src) continue;   // under a Heart there is nothing to draw
+    const cx=x+0.5+(hash3(x,y,2)-0.5)*0.26, cy=y+0.5+(hash3(x,y,3)-0.5)*0.26, L=[]; for(let k=0;k<4;k++){ const nx=x+DX8[k], ny=y+DY8[k]; if(nx>=0&&ny>=0&&nx<W&&ny<H&&G[ny*W+nx]===v) L.push(k); }
+    const dep=S._rootDep[i], cls=dep<7?0:(dep<18?1:2), seg=geo.seg[o][cls], g=L.map(k=>rootGate(x,y,k)); let hx=cx, hy=cy; geo.n++;
+    if(L.length===2){ seg.push(g[0][0],g[0][1],cx,cy,g[1][0],g[1][1]); hx=(g[0][0]+2*cx+g[1][0])/4; hy=(g[0][1]+2*cy+g[1][1])/4; }
+    else for(const q of g) seg.push(q[0],q[1],(q[0]+cx)/2+(hash3(x,y,13)-0.5)*0.1,(q[1]+cy)/2+(hash3(x,y,14)-0.5)*0.1,cx,cy);
+    geo.hub[i*2]=hx; geo.hub[i*2+1]=hy;
+    if(L.length>=3||!L.length) geo.knot[o].push(hx,hy,ROOT_W[cls]); else if(L.length===1) geo.bud[o].push(hx,hy);
+    for(let k=0;k<3;k++){ if(hash3(x,y,20+k)<0.35) continue; const a=hash3(x,y,24+k)*T2, len=0.3+0.26*hash3(x,y,28+k); geo.thin[o].push(hx,hy,hx+Math.cos(a+0.5)*len*0.55,hy+Math.sin(a+0.5)*len*0.55,hx+Math.cos(a)*len,hy+Math.sin(a)*len); }   // fine side roots
+    for(let k=0;k<2;k++){ if(hash3(x,y,40+k)<0.5) continue; const a=hash3(x,y,48+k)*T2, r=ROOT_W[cls]*0.34; geo.leaf[o].push(hx+Math.cos(a)*r,hy+Math.sin(a)*r,a,0.09+0.05*hash3(x,y,52+k)); } }   // a small leaf on the bark here and there
+  return geo;
+}
+function drawRoots(G,W,H,key,x0,x1,y0,y1,px){   // called by render when the ground and the rot are down and before the fog: the fog then dims the roots the player only remembers. x0..y1 = the part of the map on the screen, px = screen pixels a tile
+  if(!rootGeo||rootGeo.key!==key||rootGeo.S!==S){ rootGeo=rootBuild(G,W,H); rootGeo.key=key; rootGeo.S=S; }
+  const geo=rootGeo, c=ctx; if(!geo.n) return; c.lineCap='round'; c.lineJoin='round'; x0-=1.2; y0-=1.2; x1+=1.2; y1+=1.2; const fine=px>=30;   // fine = near enough to show the grain: zoomed far out, the small things are left away
+  const run=(a,lw,style,ox,oy,alpha,dash)=>{ if(!a.length) return; c.strokeStyle=style; c.lineWidth=lw; c.globalAlpha=alpha; if(dash) c.setLineDash(dash); c.beginPath(); for(let k=0;k<a.length;k+=6){ if(a[k]<x0||a[k]>x1||a[k+1]<y0||a[k+1]>y1) continue; c.moveTo(a[k]+ox,a[k+1]+oy); c.quadraticCurveTo(a[k+2]+ox,a[k+3]+oy,a[k+4]+ox,a[k+5]+oy); } c.stroke(); if(dash) c.setLineDash([]); };   // one path for the whole pass; what lies off the screen is left out
+  if(fine) for(let o=0;o<2;o++) run(geo.thin[o],0.075,'#5f4226',0,0,0.95);
+  // one pass after the other over every root, so that no root's shadow falls on another root's bark
+  const P=[[1,0.2,'rgba(0,0,0,.34)',0.08,0.12,1,null,0],[1,0,'#33220f',0,0,1,null,0],[0.78,0,'',-0.02,-0.02,1,null,0],[0.3,0,'D',0.16,0.17,0.55,null,1],[0.15,0,'#d0b083',-0.2,-0.21,0.75,null,0],[0.07,0,'rgba(46,30,15,.55)',0.02,0.03,1,[0.2,0.26],1]];
+  for(const q of P){ if(q[7]&&!fine) continue; for(let o=0;o<2;o++){ const L=leafOf(o); for(let k=0;k<3;k++){ const w=ROOT_W[k]; run(geo.seg[o][k],w*q[0]+q[1],q[2]===''?L.bark:(q[2]==='D'?L.barkD:q[2]),q[3]*w,q[4]*w,q[5],q[6]); } } }
+  for(let o=0;o<2;o++){ const drain=!!(S.players[o].ups&&S.players[o].ups.roots);
+    for(let k=0;k<3;k++){ if(drain) run(geo.seg[o][k],ROOT_W[k]*0.16,'#d9ff9a',0,0,0.85,null); run(geo.seg[o][k],0.06,COL[o].f,0,0,0.75,[0.12,0.34]); } }   // roots that drain carry a bright pale-green vein; the sap in the side's colour says whose root it is
+  c.globalAlpha=1;
+  for(let o=0;o<2;o++){ const L=leafOf(o), kn=geo.knot[o], bd=geo.bud[o], lf=geo.leaf[o];
+    if(kn.length){ c.fillStyle='#33220f'; c.beginPath(); for(let k=0;k<kn.length;k+=3){ c.moveTo(kn[k]+kn[k+2]*0.66,kn[k+1]); c.arc(kn[k],kn[k+1],kn[k+2]*0.66,0,T2); } c.fill();   // a knot where roots meet
+      c.fillStyle=L.bark; c.beginPath(); for(let k=0;k<kn.length;k+=3){ c.moveTo(kn[k]-0.02+kn[k+2]*0.53,kn[k+1]-0.02); c.arc(kn[k]-0.02,kn[k+1]-0.02,kn[k+2]*0.53,0,T2); } c.fill(); }
+    if(bd.length){ c.fillStyle=L.dk; c.beginPath(); for(let k=0;k<bd.length;k+=2){ c.moveTo(bd[k]+0.2,bd[k+1]); c.arc(bd[k],bd[k+1],0.2,0,T2); } c.fill();   // a bud at every tip
+      c.fillStyle=L.hi; c.beginPath(); for(let k=0;k<bd.length;k+=2){ c.moveTo(bd[k]+0.12,bd[k+1]); c.arc(bd[k],bd[k+1],0.12,0,T2); } c.fill(); }
+    if(fine&&lf.length){ c.fillStyle=L.mid; c.beginPath(); for(let k=0;k<lf.length;k+=4){ if(lf[k]<x0||lf[k]>x1||lf[k+1]<y0||lf[k+1]>y1) continue; c.moveTo(lf[k]+Math.cos(lf[k+2])*lf[k+3],lf[k+1]+Math.sin(lf[k+2])*lf[k+3]); c.ellipse(lf[k],lf[k+1],lf[k+3],lf[k+3]*0.5,lf[k+2],0,T2); } c.fill(); } }
+}
+function rootHubNear(G,W,H,e,v){   // the root tile of side v that lies against the crystal, vent or building e and is nearest to its middle: where a grip or a joint starts. null if none (a root that only touches at a corner counts)
+  let best=-1, bd=1e9; for(let y=e.ty-1;y<=e.ty+e.h;y++) for(let x=e.tx-1;x<=e.tx+e.w;x++){ if(x<0||y<0||x>=W||y>=H) continue; const i=y*W+x; if(G[i]!==v) continue; const hx=rootGeo.hub[i*2], hy=rootGeo.hub[i*2+1]; if(!hx&&!hy) continue; const d=Math.hypot(hx-e.x,hy-e.y); if(d<bd){ bd=d; best=i; } }
+  return best<0?null:[rootGeo.hub[best*2],rootGeo.hub[best*2+1]];
+}
+function drawRootJoins(G,W,H,x0,x1,y0,y1){   // on top of the fog, for what is in sight: the root grips every crystal it harvests, and runs up to every building it feeds
+  if(!rootGeo||!rootGeo.n) return; const c=ctx, A=[[],[]], J=[[],[]]; c.lineCap='round';
+  for(const r of S.res){ if(r.dead||r.type!=='ore'||!r.tap||r.x<x0||r.x>x1||r.y<y0||r.y>y1||(fogV&&!fogSees(S,r))) continue;
+    for(let o=0;o<2;o++){ if(!(r.tap&(1<<o))) continue; const h=rootHubNear(G,W,H,r,o+1); if(h) A[o].push(h[0],h[1],r.x,r.y,Math.atan2(h[1]-r.y,h[0]-r.x)); } }
+  for(const b of S.blds){ const d=BUILDINGS[b.type]; if(b.dead||b.air||d.fac!=='bloom'||d.sprout||d.src||b.off||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue;
+    const h=rootHubNear(G,W,H,b,b.owner+1); if(h) J[b.owner].push(h[0],h[1],clamp(h[0],b.tx+0.6,b.tx+b.w-0.6),clamp(h[1],b.ty+0.6,b.ty+b.h-0.6)); }
+  for(let o=0;o<2;o++){ const L=leafOf(o), a=A[o], j=J[o]; if(!a.length&&!j.length) continue;
+    for(const q of [['#33220f',0.2,0.3],[L.bark,0.11,0.2]]){ c.strokeStyle=q[0]; c.beginPath();
+      c.lineWidth=q[1]; for(let k=0;k<a.length;k+=5){ const th=a[k+4]; c.moveTo(a[k],a[k+1]); c.lineTo(a[k+2]+Math.cos(th)*0.58,a[k+3]+Math.sin(th)*0.58); c.moveTo(a[k+2]+Math.cos(th-2.2)*0.58,a[k+3]+Math.sin(th-2.2)*0.58); c.arc(a[k+2],a[k+3],0.58,th-2.2,th+2.2); } c.stroke();   // round the crystal, open on its far side
+      c.beginPath(); c.lineWidth=q[2]; for(let k=0;k<j.length;k+=4){ c.moveTo(j[k],j[k+1]); c.lineTo(j[k+2],j[k+3]); } c.stroke(); } }
+}
+
 
 /* ================= MANUAL and PRACTICE BATTLE =================
    The manual is written from the game's own tables (data.js): the numbers on its pages are the numbers the battle uses.
@@ -2698,7 +2806,7 @@ function manCost(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span 
 function manNames(list){ return list&&list.length?list.map(t=>UNITS[t].name+'s').join(', '):'nothing'; }
 function manSpeed(d){ return (d.speed>=5?'very fast':(d.speed>=3.5?'fast':(d.speed<=2?'slow':'medium speed')))+' ('+d.speed+' tiles a second)'; }
 function manRole(t){ const d=UNITS[t];
-  if(d.worker) return 'Gathers ore ('+ORE_CARRY+' a trip) and flux ('+FLUX_CARRY+' a trip), builds what you place, repairs and carries buildings. You never order a worker: the nearest free one takes each job.';
+  if(d.worker) return 'Gathers ore ('+ORE_CARRY+' a trip) and flux ('+FLUX_CARRY+' a trip), builds what you place, repairs and carries buildings. Hurt units within '+UNIT_FIX_R+' tiles of it are repaired. You never order a worker: the nearest free one takes each job.';
   if(d.clean) return d.note+' On its own: the nearest rotten tile within '+CLEAN_RANGE+' tiles of one of your buildings, one tile every '+CLEAN_TIME+' s. Rot does not hurt it. Its ∞ keeps one on duty.';
   if(d.fly) return 'Scout. Flies in a straight line over rock, rot and roots. Sees '+SIGHT[t]+' tiles. Units that fight hand to hand cannot reach it. Squad S.';
   if(d.burrow) return 'Scout. Under the ground while it moves: not seen, not hit, and it sees only '+SIGHT_BUR+' tiles. Where it stops it comes up and sees '+SIGHT[t]+' tiles. Squad S.';
@@ -2717,10 +2825,10 @@ function manUnit(t){   // one unit: price, where it is made, what it needs, HP, 
 function manBld(t){   // one building: price, size, HP and what it is for
   const d=BUILDINGS[t], F=FACTIONS[d.fac], bits=[], makes=F.units.filter(u=>UNITS[u].from===t).map(u=>UNITS[u].name);
   if(t===F.core) bits.push('Your base. Can be raised to level '+TIER_MAX); if(d.supply) bits.push('+'+d.supply+' supply'); if(makes.length) bits.push('Makes '+makes.join(', '));
-  if(d.feed) bits.push('Harvests '+d.feed+(d.feed>1?' crystals':' crystal')+' its roots touch'); if(d.root) bits.push('Spreads roots '+Math.floor(d.root)+' tiles around it');
+  if(d.src) bits.push('Roots start at it. It sends out its first root by itself'); if(d.sprout) bits.push('One tile wide. Your units pass, enemy ground units do not. Reaching a new crystal costs ◆'+ROOT_TAP+' more');
   if(d.onVent) bits.push('Stands on a flux vent and brings in flux ●'); if(t===F.tech) bits.push('Research: '+Object.keys(TECHS).map(k=>TECHS[k].name).join(' and ')+'. Opens '+F.units.filter(u=>UNITS[u].req===t).map(u=>UNITS[u].name).join(', '));
-  if(d.dmg) bits.push('Shoots by itself: '+d.dmg+' every '+d.cd+' s, range '+d.range); if(d.wall) bits.push(d.gate?'Your units walk through, enemies must break it':'Blocks everyone. Draw a line of them: tap the start, then the end');
-  if(d.anywhere) bits.push('Grows on any free ground'); else if(d.needRoot) bits.push('Only on your roots');
+  if(d.dmg) bits.push('Shoots by itself: '+d.dmg+' every '+d.cd+' s, range '+d.range); if(d.wall&&!d.sprout) bits.push(d.gate?'Your units walk through, enemies must break it':'Blocks everyone. Draw a line of them: tap the start, then the end');
+  if(d.anywhere) bits.push('Grows on any free ground'); else if(d.needRoot) bits.push('Must touch one of your roots');
   const need=[]; if(d.req) need.push(BUILDINGS[d.req].name); if(d.tier) need.push(BUILDINGS[F.core].name+' level '+d.tier); if(need.length) bits.push('Needs '+need.join(' and '));
   return '<div class="mb"><b>'+d.name+'</b> '+manCost(d.cost)+' · '+d.time+' s · HP '+d.hp+' · '+d.w+' by '+d.h+' tiles<br>'+bits.join('. ')+'.</div>'; }
 function manLevels(fac){ const F=FACTIONS[fac], c=BUILDINGS[F.core].name; let h=''; for(let n=2;n<=TIER_MAX;n++){ const T=TIERS[fac][n]; h+='<li><b>'+c+' level '+n+'</b>: '+manCost(T.cost)+', '+T.time+' s. Opens '+tierOpens(fac,n)+'. +'+T.sup+' supply.</li>'; } return h; }
@@ -2728,9 +2836,9 @@ function manPage(tab){
   const li=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>', sec=(t,b)=>'<h2>'+t+'</h2>'+b;
   if(tab==='builders'||tab==='bloom'){ const F=FACTIONS[tab]; let h='<p>'+F.tag+'</p>';
     if(tab==='builders') h+=sec('Workers',li(['You start with '+START_WORKERS+'. They gather ore by themselves and take each building, repair and move job by themselves: the nearest free worker goes.','A worker brings '+ORE_CARRY+' ore a trip. A Refinery takes 3 workers; tap it and use − and + to change that.','Train more at the Hub; the Workers number at the top counts them. The ∞ on the Worker row trains them until every crystal near a Hub has 2 and every Refinery its crew. More than that adds little.']));
-    else h+=sec('Roots',li(['Bloom has no workers. A crystal touched by your roots gives '+HARV_ORE+' ore a second. The Heart harvests '+BUILDINGS.heart.feed+' touched crystals, every Seed '+BUILDINGS.seed.feed+' more. A crystal with a green ring is being harvested.','Buildings grow by themselves, and only on your roots. Plant Seeds to spread the roots.','A building whose roots are gone withers: it loses '+Math.round(STARVE*100)+'% of its HP a second. A hurt building on roots regrows '+Math.round(REGROW*100)+'% a second once it has not been hit for 8 s.','Your units mend '+Math.round(UNIT_REGEN*100)+'% of their HP a second on your own roots, 5 s after the last hit.','<b>'+ROOT_UP.name+'</b> ('+manCost(ROOT_UP.cost)+', '+ROOT_UP.time+' s, once per battle, at the Heart): every enemy ground unit on your roots loses '+ROOT_DRAIN+' HP a second, and that life heals your buildings, the worst hurt first. This is Bloom\'s defence: it has no walls and no turrets.','Bloom buildings cannot be moved.']));
+    else h+=sec('Roots',li(['Bloom has no workers. A crystal that one of your roots touches gives '+HARV_ORE+' ore a second. A crystal with a green ring is being harvested.','You grow the roots yourself. Tap <b>Build</b>, then <b>Root</b>, then tap where the root should grow to: it takes the shortest free way from your roots. Or put a finger on a root and drag, to say where it starts. Then <b>Place</b>. A tap on a crystal, a vent or one of your buildings grows a root up to it.','A root costs ◆'+BUILDINGS.root.cost[0]+' a tile and grows a tile every '+BUILDINGS.root.time+' s, from your roots outward. Reaching a crystal that none of your roots touches yet costs ◆'+ROOT_TAP+' more. You start with one root at one crystal and ◆'+BLOOM_ORE+' more ore than Builders: reach three more crystals first.','Buildings grow by themselves, and must touch a root or the Heart. A building that no root touches withers: it loses '+Math.round(STARVE*100)+'% of its HP a second. A hurt building at a root regrows '+Math.round(REGROW*100)+'% a second once it has not been hit for 8 s.','<b>A root is a wall</b>: your units walk through it, enemy ground units must cut it ('+BUILDINGS.root.hp+' HP a tile). Grow one across a gap to close it. A root sees '+SIGHT.root+' tiles.','A root that is cut off from every Heart withers within '+Math.round(1/ROOT_WITHER)+' s, and what it fed starves. Grow the gap shut in time and it lives on.','Your units mend '+Math.round(UNIT_REGEN*100)+'% of their HP a second on or next to your roots, 5 s after the last hit.','<b>'+ROOT_UP.name+'</b> ('+manCost(ROOT_UP.cost)+', '+ROOT_UP.time+' s, once per battle, at the Heart): every enemy ground unit next to your roots loses '+ROOT_DRAIN+' HP a second, and that life heals your buildings and roots, the worst hurt first. Bloom has no turrets.','A new Heart grows on any free ground and sends out its own first root, free, to the nearest crystal within '+ROOT_FIRST+' tiles.','Bloom buildings cannot be moved.']));
     h+=sec('Units','<div class="mg">'+F.units.map(manUnit).join('')+'</div>')+sec('Buildings','<div class="mg">'+F.blds.map(manBld).join('')+'</div>')+sec('Levels','<ul>'+manLevels(tab)+'</ul>');
-    if(tab==='builders') h+=sec('Repair, Remove, Move',li(['Tap one of your buildings for its buttons.','<b>Repair</b>: a worker mends '+REPAIR_HPS+' HP a second. A full repair costs '+Math.round(REPAIR_COST*100)+'% of the price in ore.','<b>Remove</b>: gives back '+Math.round(REFUND*100)+'% of the price, less for a damaged building.','<b>Move</b>: costs '+Math.round(MOVE_COST*100)+'% of the price in ore (at least '+MOVE_MIN+'). A worker packs it ('+MOVE_PACK+' s), carries it at '+Math.round(MOVE_SPEED*100)+'% of its speed and sets it up ('+MOVE_SETUP+' s). It does nothing on the way and is lost if that worker dies. Walls and gates are not moved.']));
+    if(tab==='builders') h+=sec('Repair, Remove, Move',li(['Tap one of your buildings for its buttons.','<b>Repair</b>: a worker mends '+REPAIR_HPS+' HP a second. A full repair costs '+Math.round(REPAIR_COST*100)+'% of the price in ore.','<b>Units</b> are repaired for free: a hurt unit within '+UNIT_FIX_R+' tiles of one of your Workers regains '+Math.round(UNIT_FIX*100)+'% of its HP a second, once it has not been hit for 5 s. The Worker goes on with its job.','<b>Remove</b>: gives back '+Math.round(REFUND*100)+'% of the price, less for a damaged building.','<b>Move</b>: costs '+Math.round(MOVE_COST*100)+'% of the price in ore (at least '+MOVE_MIN+'). A worker packs it ('+MOVE_PACK+' s), carries it at '+Math.round(MOVE_SPEED*100)+'% of its speed and sets it up ('+MOVE_SETUP+' s). It does nothing on the way and is lost if that worker dies. Walls and gates are not moved.']));
     return h; }
   if(tab==='battle'){ const A=AI_LEVELS;
     return sec('Core levels',li(['Tap your Hub or Heart to raise it. The level stays yours even if that building is lost.','Builders pay ore and flux. Bloom pays ore only.'])+'<ul>'+manLevels('builders')+manLevels('bloom')+'</ul>')+
@@ -2739,10 +2847,10 @@ function manPage(tab){
       sec('Ranks',li(['The unit that strikes the killing blow earns the supply of what it killed ('+RANK_BLD+' for a building). At '+RANK_XP.join(', ')+' it gains a gold stripe.','Each stripe: +'+Math.round(RANK_DMG*100)+'% damage and +'+Math.round(RANK_HP*100)+'% HP. Enemy units earn them too. Workers and Bursters never do.']))+
       sec('Scouts and squad S',li(['Drone (Builders) and Burrower (Bloom). No weapon. They always join squad S, and ALL leaves them out.','Their ∞ keeps one in the field.']))+
       sec('Meteors and rot',li(['The first falls after about '+METEOR_FIRST+' s, then one every '+METEOR_GAP[0]+' to '+METEOR_GAP[1]+' s. A red ring warns '+METEOR_WARN+' s ahead. Starting bases are never aimed at.','The hit does '+METEOR_UNIT+' damage to units and '+METEOR_BLD+' to buildings in the ring, and rots the ground.','On or next to rot: units lose '+ROT_UNIT+' HP a second, buildings '+ROT_BLD+'. Nothing can be built there and roots die there.','A Scrubber or Grazer clears it. Meteors can be switched off under Battle on the home screen.']))+
-      sec('Fog',li(['You see around your own units ('+SIGHT_UNIT+' tiles) and buildings ('+SIGHT_BLD+'; Hub and Heart '+SIGHT.hub+', one more per level). Dim ground shows what you last saw there.','A Bloom player always sees his own rooted ground. Fog can be switched off under Battle on the home screen.']))+
+      sec('Fog',li(['You see around your own units ('+SIGHT_UNIT+' tiles) and buildings ('+SIGHT_BLD+'; Hub and Heart '+SIGHT.hub+', one more per level). Dim ground shows what you last saw there.','A Bloom player always sees his own roots and '+SIGHT.root+' tiles around them. Fog can be switched off under Battle on the home screen.']))+
       sec('The enemy',li(['It plays by the same rules and prices. It builds what beats your army, takes a second crystal field, raises its core and researches.','Easy gathers '+Math.round(A.easy.income*100)+'% and first attacks after '+fmtTime(A.easy.firstAt)+'. Normal '+Math.round(A.normal.income*100)+'%, after '+fmtTime(A.normal.firstAt)+'. Hard '+Math.round(A.hard.income*100)+'%, after '+fmtTime(A.hard.firstAt)+'.','It does not use scouts and does not move buildings.']))+
       sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the last one is the boss, who gathers 25% more. Lose and the run ends.','The enemy in a run: '+['easy','normal','hard'].map(k=>'<b>'+cap1(k)+'</b>: '+manRamp(k)).join('. ')+'.','Each battle won gives '+WIN_PTS+' skill points, and nothing else. Spend them on the Victory card before the next battle, or under ★ during a battle. A skill works at once.','The skills: '+['Economy','Arsenal','Doctrine','Command'].map(pa=>'<b>'+pa+'</b> '+Object.keys(TREE).filter(id=>TREE[id].path===pa).map(id=>TREE[id].name+' ('+TREE[id].text.toLowerCase().replace(' hp',' HP')+', ★'+TREE[id].cost+')').join(' → ')).join('. ')+'.','Skills and points last for one run. Win a whole run and you keep one skill of that run for good: it is yours at the start of every run.','<b>Restart run</b> on the Pause card goes back to battle 1 with only the skills you have kept.'])); }
-  return sec('The goal',li(['Destroy every enemy building. Walls, gates and Seeds do not count.','Not sure where to start? The Practice battle on the home screen walks you through it.']))+
+  return sec('The goal',li(['Destroy every enemy building. Walls, gates and roots do not count.','Not sure where to start? The Practice battle on the home screen walks you through it.']))+
     sec('Looking around',li(['Drag with one finger to move the view. Pinch to zoom. Tap the small map to jump there.','Blue is yours, red is the enemy.']))+
     sec('Ore, flux, supply',li(['Ore ◆ comes from crystals. Flux ● comes from a Refinery (Bloom: Siphon) on a vent, the purple ring.','Every unit takes supply. Depots (Bloom: Canopies) and core levels add supply, up to '+SUPPLY_MAX+'.']))+
     sec('Building',li(['Tap <b>Build</b>, pick a building, tap the map, then <b>Place</b>. Green outline: it fits. Red: the hint at the top says why not.','Walls and gates: tap where the line starts, then where it ends.','<b>Rally point</b> is the last tile of the Build list: new units gather at the flag.','Tap one of your buildings for its buttons: cancel, level, repair, move, remove.']))+
@@ -2772,9 +2880,9 @@ const TUT={builders:[
     {t:'While it is built: tap <b>Train</b> and tap <b>Worker</b>. More workers bring more ore. The top bar shows ore ◆, flux ●, supply and workers.',ok:S=>tutN(S,'worker')>START_WORKERS||S.blds.some(b=>b.owner===0&&b.q.some(i=>i.u==='worker'))},
     {t:'When the Barracks stands: tap <b>Train</b>, then <b>Trooper</b>, two times. New units gather at the flag.',ok:S=>tutN(S,'trooper')>=2}].concat(TUT_END),
   bloom:[
-    {t:'Welcome. This is your Heart, on its own roots. Roots that touch crystals harvest ore ◆ by themselves: Bloom has no workers. For more ore tap <b>Build</b>, pick <b>Seed</b>, tap rooted ground near a crystal without a green ring, then tap <b>Place</b>.',ok:S=>tutHas(S,'seed')},
-    {t:'It grows by itself. Meanwhile look around: <b>drag</b> the map with one finger, <b>pinch</b> to zoom, tap the <b>small map</b> to jump.',ok:tutLook},
-    {t:'Now a <b>Nursery</b>: Build, Nursery, tap rooted ground, Place. Bloom buildings grow only on your roots; Seeds spread them.',ok:S=>tutHas(S,'nursery')},
+    {t:'Welcome. This is your Heart. One root runs from it to a crystal and harvests ore ◆ by itself: Bloom has no workers. For more ore tap <b>Build</b>, pick <b>Root</b>, tap a crystal that has no green ring, then tap <b>Place</b>.',ok:S=>S.blds.filter(b=>b.owner===0&&!b.dead&&b.type==='root').length>4},
+    {t:'The root grows by itself, tile by tile. Tap <b>Done</b>, then look around: <b>drag</b> the map with one finger, <b>pinch</b> to zoom, tap the <b>small map</b> to jump.',ok:(S,T)=>!ui.place&&tutLook(S,T)},
+    {t:'Now a <b>Nursery</b>: Build, Nursery, tap the map right next to a root, Place. Bloom buildings must touch a root.',ok:S=>tutHas(S,'nursery')},
     {t:'While it grows: tap your <b>Heart</b>. Its bar shows its level and Draining roots, your defence. Close the bar with ✕.',ok:(S,T)=>!!T.seen},
     {t:'When the Nursery stands: tap <b>Hatch</b>, then <b>Mite</b>. One order hatches 4. New units gather at the flag.',ok:S=>tutN(S,'mite')>=4}].concat(TUT_END)};
 function tutSteps(){ return TUT[S.players[0].fac]; }
@@ -2807,7 +2915,7 @@ const OPEN_LEVELS=/[?&]levels=open\b/.test(location.search);   // rts.html?level
 const CLASSIC_MAP=/[?&]map=classic\b/.test(location.search);   // rts.html?map=classic: every battle on the old fixed map (the touch tests use it); not a setting, the game has no button for it
 const COL=[{f:'#5cc8ff',d:'#1d5f85',o:'#06202e',s:'#c8ecff'},{f:'#ff7a66',d:'#8a342b',o:'#2e0c07',s:'#ffd6cf'}];
 // COL = the two sides: blue for you, red for the enemy. How things look is in art.js.
-let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1, rootSig=0;
+let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1;
 const RUN_LEN=10, RAMP={easy:['easy','easy','easy','easy','easy','easy','normal','normal','normal','normal'],normal:['normal','normal','normal','normal','normal','normal','hard','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard','hard','hard','hard']};   // a run: 10 battles, the level rises after battle 6, the last one is the boss
 function rampAt(r,k){ const a=RAMP[r.lvl]; return a[Math.min(a.length-1,r.len===a.length?k:Math.round(k*(a.length-1)/Math.max(1,r.len-1)))]; }   // the enemy level of battle k+1 of run r. A run begun before version 1.7 keeps its 7 battles, spread over the same rise
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
@@ -2848,17 +2956,15 @@ function buildTerrain(){
   paintTerrain(c,m,S,TP);                                                             // ground and rock are painted in art.js
   rootCv=document.createElement('canvas'); rootCv.width=S.W*RP; rootCv.height=S.H*RP; rootCtx=rootCv.getContext('2d');
   miniRoot=document.createElement('canvas'); miniRoot.width=S.W; miniRoot.height=S.H; miniRootCtx=miniRoot.getContext('2d');
-  rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1; rootSig=0; rootPend=new Set();
+  rootSeen=new Uint8Array(S.W*S.H); rootVerSeen=-1; rootPend=new Set();
 }
-const ROOT_BUDGET=70; let rootPend=new Set();   // root tiles still to be painted. At most ROOT_BUDGET are painted in one frame: a forest floor tile takes many strokes, and when a Heart or Seed comes or goes every root tile is due at once
-function syncRoots(){   // repaint the root tiles that changed since the last frame, and the tiles around them (root lines join from tile to tile)
-  if(!S||!rootCv) return; const fog=!!S.fog&&!S.over, ver=(fog?-S._kVer:S._rootVer)+S._rotVer*1000003, W=S.W, H=S.H;   // fog: the roots as the player last saw them
-  if(ver!==rootVerSeen){ rootVerSeen=ver; const root=fog?fogRoots():S.root, rot=S.rot, N=root.length, srcs=fog?fogRootSrc():rootSources(); let sig=0; for(const q of srcs) sig=(sig*31+q.id)|0;
-    const all=sig!==rootSig; rootSig=sig;                                               // a Heart or Seed came or went: every root line may point somewhere new
-    for(let i=0;i<N;i++){ const v=rot[i]?9:root[i]; if(v===rootSeen[i]){ if(all&&v) rootPend.add(i); continue; } rootSeen[i]=v; const x=i%W, y=(i-x)/W;
-      for(let yy=Math.max(0,y-1);yy<=Math.min(H-1,y+1);yy++) for(let xx=Math.max(0,x-1);xx<=Math.min(W-1,x+1);xx++) rootPend.add(yy*W+xx); } }
-  if(!rootPend.size) return; const srcs=fog?fogRootSrc():rootSources(); let n=0;
-  for(const i of rootPend){ rootPend.delete(i); const x=i%W, y=(i-x)/W, v=rootSeen[i]; rootCtx.clearRect(x*RP,y*RP,RP,RP); miniRootCtx.clearRect(x,y,1,1); if(v) paintRootTile(rootCtx,miniRootCtx,x,y,v,rootSeen,W,H,srcs); if(++n>=ROOT_BUDGET) break; }
+const ROOT_BUDGET=200; let rootPend=new Set();   // tiles of the picture of the whole map still to be painted (rotten ground, and the roots' dots on the small map). At most ROOT_BUDGET in one frame
+function syncRoots(){   // bring rootSeen up to date: per tile 0, 1 = a root of the player, 2 = a root of the enemy as the player last saw it, 9 = rotten ground. drawRoots draws the roots from it
+  if(!S||!rootCv) return; const fog=!!S.fog&&!S.over, ver=(fog?-S._kVer:S._rootVer)+S._rotVer*1000003, W=S.W;
+  if(ver!==rootVerSeen){ rootVerSeen=ver; const root=fog?fogRoots():S.root, rot=S.rot, N=root.length;
+    for(let i=0;i<N;i++){ const v=rot[i]?9:root[i]; if(v!==rootSeen[i]){ rootSeen[i]=v; rootPend.add(i); } } }
+  if(!rootPend.size) return; let n=0;
+  for(const i of rootPend){ rootPend.delete(i); const x=i%W, y=(i-x)/W, v=rootSeen[i]; rootCtx.clearRect(x*RP,y*RP,RP,RP); miniRootCtx.clearRect(x,y,1,1); if(v) paintRootTile(rootCtx,miniRootCtx,x,y,v); if(++n>=ROOT_BUDGET) break; }
 }
 
 /* ---------- fog of war: the dark layer and what is remembered under it (the rules are in fog.js) ---------- */
@@ -2886,11 +2992,6 @@ function fogLayer(img,sc,ox,oy){   // draw a picture of the whole map, but only 
   ctx.setTransform(sc,0,0,sc,ox,oy); ctx.drawImage(img,0,0,S.W,S.H); ctx.restore();
 }
 function fogRoots(){ const seen=S.seen, N=seen.length; if(!fogKn||fogKn.length!==N) fogKn=new Uint8Array(N); for(let i=0;i<N;i++) fogKn[i]=seen[i]?seen[i]-1:0; return fogKn; }   // the roots as the player last saw them
-function fogRootSrc(){   // the Hearts and Seeds the player knows of: his own, and the enemy's as last seen
-  const out=[]; for(const b of S.blds) if(b.owner===0&&!b.dead&&b.built&&BUILDINGS[b.type].root) out.push({x:b.x,y:b.y,v:1,id:b.id});
-  for(const g of S.ghosts) if(g.k==='b'&&g.built&&BUILDINGS[g.type].root) out.push({x:g.tx+g.w/2,y:g.ty+g.h/2,v:g.owner+1,id:g.id});
-  return out;
-}
 function fogSync(now){   // bring the dark layer up to date
   const W=S.W, H=S.H, N=W*H, vis=S._vis, seen=S.seen;
   if(fogS!==S||!fogCv||fogCv.width!==W||fogCv.height!==H){   // another battle: start from its own picture, with no fade
@@ -2947,6 +3048,7 @@ function drawFx(){
     else if(f.k==='c'){ const k=1-f.t/0.5; ctx.globalAlpha=clamp(1.2-1.2*k,0,1); ctx.strokeStyle='#b8ffd0'; ctx.lineWidth=0.07; ctx.beginPath(); ctx.arc(f.x1,f.y1,0.18+k*0.5,0,TAU); ctx.stroke(); ctx.fillStyle='#eafff2'; ctx.globalAlpha=clamp(0.9-2*k,0,1); ctx.beginPath(); ctx.arc(f.x1,f.y1,0.16,0,TAU); ctx.fill(); }   // a cleaner finished a tile: a pale green ring opens over it
     else if(f.k==='r'){ const u=S.byId.get(f.id), k=1-f.t/0.6; ctx.globalAlpha=clamp(1.6-1.6*k,0,1); ctx.strokeStyle=RANK_GOLD; ctx.lineWidth=0.1; ctx.beginPath(); ctx.arc(u?u.x:f.x1,u?u.y:f.y1,f.x2+0.12+k*0.75,0,TAU); ctx.stroke(); }   // a unit gained a rank: a gold ring opens around it
     else if(f.k==='d'){ const k=1-f.t/0.7; ctx.globalAlpha=clamp(1-k,0,1)*0.85; ctx.strokeStyle='#b6ff6a'; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(f.x1,f.y1,(f.x2+0.34)*(1-0.55*k),0,TAU); ctx.stroke(); ctx.fillStyle='#b6ff6a'; for(let i=0;i<3;i++){ const g=i*2.094+f.x1*3; ctx.beginPath(); ctx.arc(f.x1+Math.cos(g)*(f.x2+0.3)*(1-k),f.y1+Math.sin(g)*(f.x2+0.3)*(1-k)+0.12*k,0.045,0,TAU); ctx.fill(); } }   // Draining roots pull life out of a unit: a pale green ring closes on it and three motes sink in
+    else if(f.k==='w'){ const k=1-f.t/0.7, y=f.y1-f.x2-0.1-k*0.4; ctx.globalAlpha=clamp(1.3-1.3*k,0,1); ctx.strokeStyle='#ffe9a8'; ctx.lineWidth=0.07; ctx.beginPath(); ctx.moveTo(f.x1-0.14,y); ctx.lineTo(f.x1+0.14,y); ctx.moveTo(f.x1,y-0.14); ctx.lineTo(f.x1,y+0.14); ctx.stroke(); }   // a Worker repairs a unit near it: a small pale yellow plus rises from the unit
     else if(f.k==='h'){ const k=1-f.t/0.7, y=f.y1-0.15-k*0.55; ctx.globalAlpha=clamp(1.3-1.3*k,0,1); ctx.strokeStyle='#7dffa8'; ctx.lineWidth=0.09; ctx.beginPath(); ctx.moveTo(f.x1-0.2,y); ctx.lineTo(f.x1+0.2,y); ctx.moveTo(f.x1,y-0.2); ctx.lineTo(f.x1,y+0.2); ctx.stroke(); }   // that life mends a building: a green plus rises from it
     else { const k=1-f.t/0.4, a=clamp(1-k,0,1), R=f.x2;                                                                                   // something died or a meteor landed: a flash, a ring that opens, sparks that fly out
       ctx.globalAlpha=a*0.55; ctx.fillStyle='#ffe9b8'; ctx.beginPath(); ctx.arc(f.x1,f.y1,R*(0.25+0.45*k),0,TAU); ctx.fill();
@@ -2965,25 +3067,31 @@ function drawMarks(now){
   ctx.globalAlpha=1;
 }
 function drawGhost(){
-  const g=ui.place, d=BUILDINGS[g.type], cells=g.line?g.cells:[[g.tx,g.ty]]; if(!cells.length) return;
+  const g=ui.place, d=BUILDINGS[g.type], cells=g.line||g.root?g.cells:[[g.tx,g.ty]];
+  if(g.root&&g.to&&!cells.length){ ctx.fillStyle='rgba(255,110,90,.45)'; ctx.strokeStyle='#ff8a78'; ctx.lineWidth=0.08; rrect(g.to[0]+0.04,g.to[1]+0.04,0.92,0.92,0.15); ctx.fill(); ctx.stroke(); }   // a spot no root can grow to
+  if(!cells.length) return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const c of cells){ x0=Math.min(x0,c[0]); y0=Math.min(y0,c[1]); x1=Math.max(x1,c[0]+d.w); y1=Math.max(y1,c[1]+d.h); }
   x0=Math.max(0,x0-7); y0=Math.max(0,y0-7); x1=Math.min(S.W,x1+7); y1=Math.min(S.H,y1+7);
   ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=0.03; ctx.beginPath(); for(let x=x0;x<=x1;x++){ ctx.moveTo(x,y0); ctx.lineTo(x,y1); } for(let y=y0;y<=y1;y++){ ctx.moveTo(x0,y); ctx.lineTo(x1,y); } ctx.stroke();
   ctx.lineWidth=0.08;
-  for(const c of cells){ const ok=g.line?canPut(g.type,c[0],c[1]):g.ok; ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
-  const ring=d.range?rangeOf(S,0,d):d.root; if(ring&&!g.line){ ctx.globalAlpha=0.45; ctx.strokeStyle=d.root?'#7dffa8':'#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,ring,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }   // turret range, or how far a Seed's roots will spread
+  for(const c of cells){ const ok=g.root?true:(g.line?canPut(g.type,c[0],c[1]):g.ok); ctx.fillStyle=ok?'rgba(110,235,150,.45)':'rgba(255,110,90,.45)'; ctx.strokeStyle=ok?'#7dffa8':'#ff8a78'; rrect(c[0]+0.04,c[1]+0.04,d.w-0.08,d.h-0.08,0.15); ctx.fill(); ctx.stroke(); }
+  if(g.root&&g.plan&&g.plan.taps){ ctx.strokeStyle='#7dffa8'; ctx.lineWidth=0.07; ctx.setLineDash([0.22,0.16]); const seen=new Set();   // the crystals this root will reach: a dashed green ring round each
+    for(const c of cells) for(let yy=c[1]-1;yy<=c[1]+1;yy++) for(let xx=c[0]-1;xx<=c[0]+1;xx++){ if(xx<0||yy<0||xx>=S.W||yy>=S.H) continue; const o=S.occ[yy*S.W+xx], r=o?S.byId.get(o):null; if(!r||r.k!=='r'||r.type!=='ore'||r.dead||seen.has(o)||resRooted(S,r,0)) continue; seen.add(o); ctx.beginPath(); ctx.arc(r.x,r.y,0.62,0,TAU); ctx.stroke(); }
+    ctx.setLineDash([]); }
+  const ring=d.range?rangeOf(S,0,d):0; if(ring&&!g.line){ ctx.globalAlpha=0.45; ctx.strokeStyle='#ffffff'; ctx.lineWidth=0.06; ctx.beginPath(); ctx.arc(g.tx+d.w/2,g.ty+d.h/2,ring,0,TAU); ctx.stroke(); ctx.globalAlpha=1; }   // turret range
 }
 function render(alpha){
   const cw=cv.width, ch=cv.height, sc=cam.z*DPR, ox=cw/2-cam.x*sc, oy=ch/2-cam.y*sc;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#070b0d'; ctx.fillRect(0,0,cw,ch);
   if(!S||!terrain) return;
-  ctx.setTransform(sc,0,0,sc,ox,oy); ctx.imageSmoothingEnabled=true; ctx.drawImage(terrain,0,0,S.W,S.H); syncRoots(); if(rootCv&&fogBox(rootSeen)) fogLayer(rootCv,sc,ox,oy);   // the root picture, only where the view has roots or rot in it
+  ctx.setTransform(sc,0,0,sc,ox,oy); ctx.imageSmoothingEnabled=true; ctx.drawImage(terrain,0,0,S.W,S.H); syncRoots(); if(rootCv&&fogBox(rootSeen)){ if(S._rotAny) fogLayer(rootCv,sc,ox,oy); drawRoots(rootSeen,S.W,S.H,rootVerSeen,cam.x-cw/2/sc,cam.x+cw/2/sc,cam.y-ch/2/sc,cam.y+ch/2/sc,sc); }   // the rotten ground, then the roots, only where the view has any in it
   fogN.eu=fogN.eb=fogN.gh=0; fogV=S.fog&&!S.over?S._vis:null; if(fogV) drawFog(sc,ox,oy);   // fog of war: what the player remembers, then the dark layer. Whatever is drawn after this line lies on top of the fog
   if(S.met&&S.met.w){ const w=S.met.w, k=Math.max(0,Math.min(1,(w.t-S.tick)/(METEOR_WARN*TICK_RATE)));   // warning: a red ring that fills as the meteor comes down
     ctx.strokeStyle='#ff5a4a'; ctx.lineWidth=0.14; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R,0,TAU); ctx.stroke(); ctx.globalAlpha=0.4; ctx.fillStyle='#ff5a4a'; ctx.beginPath(); ctx.arc(w.x,w.y,METEOR_R*(1-k),0,TAU); ctx.fill(); ctx.globalAlpha=1; }
   const hw=cw/2/sc+1.5, hh=ch/2/sc+1.5, x0=cam.x-hw, x1=cam.x+hw, y0=cam.y-hh, y1=cam.y+hh, now=performance.now(), labels=[];
+  drawRootJoins(rootSeen,S.W,S.H,x0,x1,y0,y1);
   for(const r of S.res){ if(r.dead||r.x<x0||r.x>x1||r.y<y0||r.y>y1||(fogV&&!fogSees(S,r))) continue; if(r.type==='ore') drawOre(r); else if(!r.ref) drawVent(r,now); }
-  for(const b of S.blds){ if(b.dead||b.air||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue; drawBld(b,labels,now); if(b.owner) fogN.eb++; }
+  for(const b of S.blds){ if(b.dead||b.air||b.x<x0-2||b.x>x1+2||b.y<y0-2||b.y>y1+2||(fogV&&b.owner&&!fogSees(S,b))) continue; drawBld(b,labels,now); if(b.owner&&!BUILDINGS[b.type].sprout) fogN.eb++; }
   const all=ui.selAll, sel=ui.sel, fly=[];
   for(const u of S.units){ if(u.dead||(u.owner&&u.bur)||(fogV&&u.owner&&!fogV[Math.floor(u.y)*S.W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue;   // an enemy Burrower under the ground is not drawn at all
     if(UNITS[u.type].fly){ fly.push(u,x,y); continue; } drawUnit(u,x,y,u.owner===0&&u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq)||u.id===ui.unit)); if(u.owner) fogN.eu++; }
@@ -3010,14 +3118,17 @@ function drawMini(){
 const ptrs=new Map(); let pinch=null;
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0) return; try{ cv.setPointerCapture(e.pointerId); }catch(x){}
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false});
-  if(ptrs.size===2){ const v=[...ptrs.values()], a=v[0], b=v[1]; a.moved=b.moved=true; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z,w:s2w((a.x+b.x)/2,(a.y+b.y)/2)}; }
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false,draw:-1,dt:-1});
+  if(ptrs.size===1&&S&&!paused&&ui.place&&ui.place.root){ const w=s2w(e.clientX,e.clientY), tx=Math.floor(w.x), ty=Math.floor(w.y); if(tx>=0&&ty>=0&&tx<S.W&&ty<S.H&&ownRootAt(ty*S.W+tx)) ptrs.get(e.pointerId).draw=ty*S.W+tx; }   // growing a root: a finger that goes down on a root draws from there instead of moving the view
+  if(ptrs.size===2){ const v=[...ptrs.values()], a=v[0], b=v[1]; a.moved=b.moved=true; a.draw=b.draw=-1; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:cam.z,w:s2w((a.x+b.x)/2,(a.y+b.y)/2)}; }
   e.preventDefault();
 });
 cv.addEventListener('pointermove',e=>{
   const p=ptrs.get(e.pointerId); if(!p) return; const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
   if(pinch&&ptrs.size>=2){ const v=[...ptrs.values()], a=v[0], b=v[1], d=Math.hypot(a.x-b.x,a.y-b.y)||1, mx=(a.x+b.x)/2, my=(a.y+b.y)/2; cam.z=pinch.z*d/pinch.d; clampCam(); cam.x=pinch.w.x-(mx-VW/2)/cam.z; cam.y=pinch.w.y-(my-VH/2)/cam.z; clampCam(); }
-  else if(ptrs.size===1){ if(!p.moved&&Math.hypot(p.x-p.sx,p.y-p.sy)>8) p.moved=true; if(p.moved){ cam.x-=dx/cam.z; cam.y-=dy/cam.z; clampCam(); } }
+  else if(ptrs.size===1){ if(!p.moved&&Math.hypot(p.x-p.sx,p.y-p.sy)>8) p.moved=true;
+    if(p.moved&&p.draw>=0&&ui.place&&ui.place.root&&S){ const w=s2w(p.x,p.y), t=clamp(Math.floor(w.y),0,S.H-1)*S.W+clamp(Math.floor(w.x),0,S.W-1); if(t!==p.dt){ p.dt=t; rootAim(w.x,w.y,p.draw); updatePlace(); } }   // the root follows the finger, tile by tile
+    else if(p.moved){ cam.x-=dx/cam.z; cam.y-=dy/cam.z; clampCam(); } }
   e.preventDefault();
 });
 function onUp(e){
@@ -3040,7 +3151,8 @@ function ping(x,y,c){ ui.pings.push({x:x,y:y,c:c,t:performance.now()}); }
 function enemyAt(w){   // an enemy unit or building under the finger: one the player sees, or a building he remembers there
   let hit=null,bd=22/cam.z+0.35; for(const u of S.units){ if(u.dead||u.owner!==1||u.bur||!fogSees(S,u)) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<bd){ bd=d; hit=u; } }
   if(hit) return hit;
-  for(const b of S.blds){ if(b.dead||b.owner!==1||b.air||!fogSees(S,b)) continue; if(w.x>=b.tx-0.3&&w.x<=b.tx+b.w+0.3&&w.y>=b.ty-0.3&&w.y<=b.ty+b.h+0.3) return b; }
+  for(const b of S.blds){ if(b.dead||b.owner!==1||b.air||BUILDINGS[b.type].sprout||!fogSees(S,b)) continue; if(w.x>=b.tx-0.3&&w.x<=b.tx+b.w+0.3&&w.y>=b.ty-0.3&&w.y<=b.ty+b.h+0.3) return b; }
+  { const tx=Math.floor(w.x), ty=Math.floor(w.y), o=tx>=0&&ty>=0&&tx<S.W&&ty<S.H?S.occ[ty*S.W+tx]:0, b=o?S.byId.get(o):null; if(b&&b.k==='b'&&!b.dead&&b.owner===1&&BUILDINGS[b.type].sprout&&fogSees(S,b)) return b; }   // an enemy root tile only when the finger is on that very tile
   if(S.fog&&!S.over) for(const g of S.ghosts){ if(g.k!=='b'||fogSees(S,g)) continue; if(w.x>=g.tx-0.3&&w.x<=g.tx+g.w+0.3&&w.y>=g.ty-0.3&&w.y<=g.ty+g.h+0.3) return g; }
   return null;
 }
@@ -3065,7 +3177,8 @@ function onTap(sx,sy){
     if(r.ok){ ping(w.x,w.y,t==='move'?'#7dffa8':'#ff8a78'); sfxVoice(ids,'ack'); } else toast(r.err);
     ui.mode='move'; ui.force=false; updateOrders(); return; }
   if(mine){ pickUnit(mine); return; }   // nothing selected: a tap on one of your units picks that unit alone. Squads are picked with the buttons on the left
-  let hit=null; for(const b of S.blds){ if(b.dead||b.air||(b.owner&&!fogSees(S,b))) continue; if(w.x>=b.tx-0.2&&w.x<=b.tx+b.w+0.2&&w.y>=b.ty-0.2&&w.y<=b.ty+b.h+0.2){ hit=b; break; } }
+  let hit=null; for(const b of S.blds){ if(b.dead||b.air||BUILDINGS[b.type].sprout||(b.owner&&!fogSees(S,b))) continue; if(w.x>=b.tx-0.2&&w.x<=b.tx+b.w+0.2&&w.y>=b.ty-0.2&&w.y<=b.ty+b.h+0.2){ hit=b; break; } }
+  if(!hit){ const tx=Math.floor(w.x), ty=Math.floor(w.y), o=tx>=0&&ty>=0&&tx<S.W&&ty<S.H?S.occ[ty*S.W+tx]:0, b=o?S.byId.get(o):null; if(b&&b.k==='b'&&!b.dead&&BUILDINGS[b.type].sprout&&(!b.owner||fogSees(S,b))) hit=b; }   // a root tile only when the finger is on that very tile: a building next to it comes first
   ui.info=hit?hit.id:0; ui.infoKey=''; if(hit) closePanel(); hudRefresh();
 }
 
@@ -3079,7 +3192,7 @@ function hear(x,y,owner){   // how loud (0..1) and how far left or right (-1..1)
   return [d<=1?1:0.8*(1-(d-1)/1.2),clamp(dx,-1,1)*0.6];
 }
 function sfxScan(){   // after every step of the battle: the shots, deaths and other effects that are new
-  for(const f of S.fx){ if(sfxSeen.has(f)) continue; sfxSeen.add(f); if(f.k==='h'||(f.k==='x'&&f.x2===METEOR_R)) continue;   // a meteor strike has its own sound (the 'impact' event)
+  for(const f of S.fx){ if(sfxSeen.has(f)) continue; sfxSeen.add(f); if(f.k==='h'||f.k==='w'||(f.k==='x'&&f.x2===METEOR_R)) continue;   // a meteor strike has its own sound (the 'impact' event)
     const h=hear(f.x1,f.y1,f.k==='d'?0:f.o); if(!h) continue;
     if(f.k==='s'){ const n=SHOT_SND[f.u]; if(n) Sfx.play(n,h[0]*(f.o?0.85:1),h[1]); }
     else if(f.k==='x') Sfx.play((f.x2>0.6?'die_bld_':'die_unit_')+facKey(f.o),h[0],h[1]);
@@ -3110,7 +3223,7 @@ function costHtml(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span
 function toast(m){ const t=$('toast'); t.textContent=m||''; t.classList.toggle('show',!!m); clearTimeout(ui.toastT); if(m) ui.toastT=setTimeout(()=>t.classList.remove('show'),2600); }
 function hudRefresh(){
   if(!S) return; const p=S.players[0];
-  setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); if(p.fac==='bloom'){ setTxt('wLab','Crystals'); setTxt('rWrk',p.tapped+'/'+p.touched); } else { setTxt('wLab','Workers'); setTxt('rWrk',p.nWorkers); } setTxt('clock',fmtTime(S.tick/TICK_RATE));
+  setTxt('rOre',Math.floor(p.ore)); setTxt('rFlux',Math.floor(p.flux)); setTxt('rSup',p.supUsed+'/'+p.supCap); if(p.fac==='bloom'){ setTxt('wLab','Crystals'); setTxt('rWrk',p.tapped); } else { setTxt('wLab','Workers'); setTxt('rWrk',p.nWorkers); } setTxt('clock',fmtTime(S.tick/TICK_RATE));
   $('supBox').classList.toggle('warn',p.supCap<SUPPLY_MAX&&p.supCap-p.supUsed<=1);
   renderSquads(); updateOrders(); if(ui.panel) renderPanel(false); updatePlace(); renderInfo(); tutTick();
   $('tBuild').classList.toggle('on',ui.panel==='build'); $('tTrain').classList.toggle('on',ui.panel==='train');
@@ -3224,22 +3337,44 @@ function lineCells(ax,ay,bx,by){   // straight run of tiles that touch side to s
 function startPlace(type){
   const d=BUILDINGS[type]; if(d.req&&!hasBuilt(S,0,d.req)) return toast('Requires '+BUILDINGS[d.req].name);
   const tw=tierWhy(S,0,d); if(tw) return toast(tw+'. Tap your '+coreShort(S.players[0].fac)+' to raise it');
+  if(d.sprout){ closePanel(); ui.place={type:type,root:true,cells:[],plan:null,to:null,why:'',n:0,ok:false,tx:0,ty:0}; hudRefresh(); return; }   // a root: tap where it should grow to (rootAim finds the way), or drag from a root
   if(d.wall){ closePanel(); ui.place={type:type,line:true,a:null,b:null,cells:[],good:[],ok:false,tx:0,ty:0}; hudRefresh(); return; }
   let tx,ty; if(d.onVent){ const v=nearVent(cam.x,cam.y); if(!v) return toast('No free flux vent'); tx=v.tx; ty=v.ty; cam.x=v.x; cam.y=v.y; clampCam(); } else { tx=clamp(Math.round(cam.x-d.w/2),0,S.W-d.w); ty=clamp(Math.round(cam.y-d.h/2),0,S.H-d.h); }
   closePanel(); ui.place={type:type,tx:tx,ty:ty,ok:false}; hudRefresh();
 }
 function startMove(b){ closePanel(); ui.rally=false; ui.place={type:b.type,tx:b.tx,ty:b.ty,ok:false,mv:b.id}; hudRefresh(); }   // Builders: pick a new spot for a building that stands. The placement works as for a new one; Place sends a worker to carry it
+function ownRootAt(i){ if(S.root[i]===1){ const o=S.occ[i], e=o?S.byId.get(o):null; return !!(e&&e.k==='b'&&BUILDINGS[e.type].sprout); } const o=S.occ[i], e=o?S.byId.get(o):null; return !!(e&&e.k==='b'&&!e.dead&&e.owner===0&&BUILDINGS[e.type].sprout&&!e.built); }   // a living root tile of the player, or one of his sprouts (not the ground under a Heart)
+function rootAim(wx,wy,from){   // the root that would grow to the spot under the finger: the shortest run of free tiles from the network, or from the root tile `from` (a drag that started on a root). Sets g.cells and g.plan, or g.why
+  const g=ui.place, W=S.W, tx=clamp(Math.floor(wx),0,S.W-1), ty=clamp(Math.floor(wy),0,S.H-1), i=ty*W+tx, goal=S._rtGoal, mask=S.fog&&!S.over?S.seen:null, o=S.occ[i], e=o?S.byId.get(o):null;
+  goal.fill(0); g.to=[tx,ty]; g.cells=[]; g.plan=null; g.why='';
+  if(mask&&!mask[i]){ g.why='You have not seen that ground yet'; return; }
+  if(e&&e.k==='r'){ if(resRooted(S,e,0)){ g.why='A root of yours touches that '+(e.type==='ore'?'crystal':'vent')+' already'; return; } aiRing(S,e,goal); }   // a crystal or a vent: grow up to it
+  else if(e&&e.k==='b'&&e.owner===0&&!BUILDINGS[e.type].sprout&&!BUILDINGS[e.type].src){ if(rootTouch(S,e,1)||resRooted(S,e,0)){ g.why='A root of yours touches the '+BUILDINGS[e.type].name+' already'; return; } aiRing(S,e,goal); }   // one of the player's buildings: grow up to it
+  else if(ownRootAt(i)){ g.why=from>=0?'':'That is a root already'; return; }
+  else if(S.rot[i]){ g.why='The ground is rotten there'; return; }
+  else if(S.solid[i]){ g.why='Something is in the way there'; return; }
+  else goal[i]=1;
+  let src=null; if(from>=0){ src=[]; const fx=from%W, fy=(from-fx)/W; for(let k=0;k<4;k++){ const nx=fx+DX8[k], ny=fy+DY8[k]; if(nx>=0&&ny>=0&&nx<W&&ny<S.H) src.push(ny*W+nx); } }
+  const path=rootRoute(S,0,goal,{mask:mask,from:src,max:80}); if(!path){ g.why='No free way for a root to get there'; return; }
+  g.cells=path; g.plan=rootPlan(S,0,path);
+}
 function movePlace(wx,wy){
   const g=ui.place, d=BUILDINGS[g.type];
-  if(g.line){ const cx=clamp(Math.floor(wx),0,S.W-1), cy=clamp(Math.floor(wy),0,S.H-1); if(!g.a||g.b){ g.a=[cx,cy]; g.b=null; g.cells=[[cx,cy]]; } else { g.b=[cx,cy]; g.cells=lineCells(g.a[0],g.a[1],cx,cy); } }
+  if(g.root) rootAim(wx,wy,-1);
+  else if(g.line){ const cx=clamp(Math.floor(wx),0,S.W-1), cy=clamp(Math.floor(wy),0,S.H-1); if(!g.a||g.b){ g.a=[cx,cy]; g.b=null; g.cells=[[cx,cy]]; } else { g.b=[cx,cy]; g.cells=lineCells(g.a[0],g.a[1],cx,cy); } }
   else if(d.onVent){ const v=nearVent(wx,wy); if(v){ g.tx=v.tx; g.ty=v.ty; } }
   else { g.tx=clamp(Math.round(wx-d.w/2),0,S.W-d.w); g.ty=clamp(Math.round(wy-d.h/2),0,S.H-d.h); }
   updatePlace();
 }
 function updatePlace(){   // a building is being placed, or the rally point is being set: Place and Cancel take the spot of Build and Train, and a hint at the top says what the game waits for. The hint lets touches through, so nothing new covers the map
   const g=ui.place, on=!!g||ui.rally; $('hud').classList.toggle('placing',on); $('place').classList.toggle('hidden',!on); $('placeMsg').classList.toggle('hidden',!on); $('pOk').classList.toggle('hidden',!g);
+  if(!g||!g.root) $('pCancel').textContent='✕ Cancel';
   if(!g){ if(ui.rally) setTxt('placeMsg','Rally point: tap the map where new units should gather'); return; }
   const d=BUILDINGS[g.type], p=S.players[0];
+  if(g.root){ const pl=g.plan, c=d.cost[0]; g.ok=!!(pl&&pl.tiles&&p.ore>=c); $('pOk').classList.toggle('dim',!g.ok); $('pCancel').textContent=g.n?'✓ Done':'✕ Cancel';
+    setTxt('placeMsg','Root: '+(!g.to?(g.n?'tap where the next one should grow to, or Done':'tap where it should grow to, or drag from a root. ◆'+c+' a tile, ◆'+ROOT_TAP+' for each new crystal'):
+      (!pl||!pl.tiles?(g.why||'No root can grow there')+'. Tap another spot':pl.tiles+' tile'+(pl.tiles===1?'':'s')+' ◆'+pl.tiles*c+(pl.taps?' + '+pl.taps+' crystal'+(pl.taps===1?'':'s')+' ◆'+pl.taps*ROOT_TAP:'')+(p.ore<pl.ore?(p.ore>=c?'. Ore for a part of it only':'. Not enough ore'):'')+'. Place, or tap another spot')));
+    return; }
   if(g.line){ g.good=g.cells.filter(c=>canPut(g.type,c[0],c[1])); const n=g.good.length, can=Math.min(n,Math.floor(p.ore/d.cost[0])); g.ok=can>0;
     setTxt('placeMsg',d.name+': '+(!g.a?'tap where it starts':(n+' piece'+(n===1?'':'s')+', ◆'+n*d.cost[0]+(g.cells.length>n?' ('+(g.cells.length-n)+' blocked)':'')+(can<n?'. Ore for '+can+' only':'')+(g.b?'. Place, or tap a new start':'. Tap where it ends, or Place')))); $('pOk').classList.toggle('dim',!g.ok); return; }
   const mb=g.mv?S.byId.get(g.mv):null; if(g.mv&&(!mb||mb.dead||moveWhy(S,mb))){ ui.place=null; return updatePlace(); }   // the building to be moved is gone or busy now
@@ -3250,6 +3385,9 @@ function updatePlace(){   // a building is being placed, or the rally point is b
 function cancelPlace(){ ui.place=null; updatePlace(); }
 $('pOk').onclick=()=>{
   const g=ui.place; if(!g||!S) return; const d=BUILDINGS[g.type];
+  if(g.root){ if(!g.cells.length){ toast(g.to?(g.why||'No root can grow there'):'Tap the map where the root should grow to'); return; }
+    const r=cmdRoot(S,0,g.cells); if(r.ok){ toast('Root: '+r.n+' tile'+(r.n===1?'':'s')+' growing'+(r.taps?', '+r.taps+' new crystal'+(r.taps===1?'':'s'):'')+(r.left?'. Not enough ore for the other '+r.left:'')); g.cells=[]; g.plan=null; g.to=null; g.why=''; g.n++; Sfx.play('place_l',0.9,0); } else { toast(r.err); Sfx.play('deny',0.8,0); }
+    hudRefresh(); return; }   // the Root stays picked: the next tap aims the next root. Done (the Cancel button) puts it away
   if(g.line){ if(!g.good.length){ toast(g.a?'Nothing can be built there':'Tap the map where the '+d.name.toLowerCase()+' starts'); return; } const r=cmdBuildLine(S,0,g.type,g.good); if(r.ok){ toast(d.name+': '+r.n+' piece'+(r.n===1?'':'s')+' started'+(r.n<g.good.length?'. '+r.err:'')); cancelPlace(); Sfx.play('place_b',0.9,0); } else toast(r.err); hudRefresh(); return; }
   if(fogHides(g.type,g.tx,g.ty)){ toast('You have not seen that ground yet'); return; }
   if(g.mv){ const r=cmdMove(S,0,g.mv,g.tx,g.ty); if(r.ok){ toast('A worker is on the way to carry the '+d.name+'. ◆'+r.cost+' paid'); ui.info=g.mv; ui.infoKey=''; cancelPlace(); Sfx.play('move_b',0.9,0); } else { toast(r.err); Sfx.play('deny',0.8,0); } hudRefresh(); return; }
@@ -3263,7 +3401,7 @@ function renderInfo(){
     core=b.built&&b.type===FACTIONS[S.players[b.owner].fac].core, mv=b.mv?b.mv.st:'', up=b.up?b.up.k:'',
     key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'')+'|'+up+'|'+b.lvl+'|'+mv+'|'+(p0.ups.roots?1:0);
   if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':'Enemy ')+d.name+(core?' · level '+b.lvl:'')+'</b><span id="iHp"></span><span id="iSt"></span>';
-    if(mine&&!b.built) h+='<button data-a="cancel">Cancel (75% back)</button>';
+    if(mine&&!b.built) h+='<button data-a="cancel">'+(d.sprout?'Cancel (◆'+(b.paid||0)+' back)':'Cancel (75% back)')+'</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
     if(lab&&b.rs) h+='<button data-a="cancel">Cancel research</button>';
     if(lab&&!b.rs) for(const k in TECHS){ const l=p0.tech[k]||0; if(l<TECHS[k].max){ const c=techCost(p0,k); h+='<button data-a="rs" data-k="'+k+'" title="'+TECHS[k].text+'">'+TECHS[k].name+' '+(l+1)+' ◆'+c[0]+' ●'+c[1]+'</button>'; } }
@@ -3278,10 +3416,10 @@ function renderInfo(){
     box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=ui.txt.iRep=ui.txt.iDemo=null; }
   box.classList.remove('hidden');
   setTxt('iHp',Math.ceil(b.hp)+'/'+d.hp+' HP');
-  setTxt('iSt',!b.built?(b.off?'No roots: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No roots: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No roots: withering':(d.range?'Range '+rangeOf(S,b.owner,d)+' tiles':(d.gate?'Your units pass':''))))));
+  setTxt('iSt',d.sprout?(!b.built?(b.prog>0?'Growing '+Math.floor(b.prog*100)+'%':'Sprout: it grows when the root has reached it'):(b.off?'Cut off from the Heart: withering':(mine?'Your units pass and heal here':'Cut it to get through'))):!b.built?(b.off?'No root touches it: withering':(d.grow?'Growing ':'Building ')+Math.floor(b.prog*100)+'%'):(b.rep?(b.nr?'Repair waiting for ore':'Repairing'):(b.q.length?(b.stall===2?'No root: ':(b.stall?'Supply blocked: ':'Training: '))+b.q.map(it=>UNITS[it.u].name).join(', '):(b.off?'No root touches it: withering':(d.range?'Range '+rangeOf(S,b.owner,d)+' tiles':(d.gate?'Your units pass':''))))));
   if(lab){ const lv=Object.keys(TECHS).map(k=>TECHS[k].name+' '+(p0.tech[k]||0)).join(' · '); setTxt('iSt',b.rs?'Researching '+TECHS[b.rs.id].name+' '+((p0.tech[b.rs.id]||0)+1)+': '+Math.floor(100*(1-b.rs.t/b.rs.T))+'%':lv+'. Weapons: +10% damage. Armor: 10% less damage taken'+(p0.tier<TIER_MAX?'. Level 2 needs '+coreShort(p0.fac)+' level '+TIER_MAX:'')); }
   if(mine&&core&&!b.q.length&&!b.rep&&!b.off){ const nx=b.lvl<TIER_MAX?'Level '+(b.lvl+1)+' opens: '+tierOpens(p0.fac,b.lvl+1)+', +'+TIERS[p0.fac][b.lvl+1].sup+' supply':'Top level';
-    setTxt('iSt',d.feed&&p0.touched>p0.tapped?'Roots touch '+p0.touched+' crystals, '+p0.tapped+' harvested. Plant Seeds for more':nx); }
+    setTxt('iSt',nx); }
   if(up) setTxt('iSt',(up==='roots'?'Growing '+ROOT_UP.name:'Raising to level '+(b.lvl+1))+': '+Math.floor(100*(1-b.up.t/b.up.T))+'%');
   if(mv) setTxt('iSt',mv==='wait'?'A worker is coming to carry it':(mv==='pack'?'Packing up: '+Math.floor(100*b.mv.t/MOVE_PACK)+'%':(mv==='carry'?'On its way. It is lost if the worker dies':'Setting up: '+Math.floor(100*b.mv.t/MOVE_SETUP)+'%')));
   if(mine&&b.built){ const r=refundOf(b); setTxt('iRep','Repair ◆'+Math.max(1,Math.ceil(repairCost(b)))); setTxt('iDemo','Remove (◆'+r[0]+(r[1]?' ●'+r[1]:'')+' back)'); }
@@ -3314,15 +3452,16 @@ $('pHelp').onclick=()=>{ const on=$('pCtl').classList.toggle('hidden'); $('pHelp
 
 /* ---------- battle flow ---------- */
 function handleEvents(){
-  for(const e of S.events){ sfxEvent(e); if(e.t==='up'&&e.k==='roots'){ rootSig=NaN; rootVerSeen=NaN; }   // roots that drain look different: paint them all again
+  for(const e of S.events){ sfxEvent(e);
+    if(e.t==='rootcut'&&e.pid===0){ toast('A root is cut: '+e.n+' tile'+(e.n===1?'':'s')+' cut off from the Heart wither'+(e.n===1?'s':'')+'. Grow the gap shut to save '+(e.n===1?'it':'them')); ping(e.x,e.y,'#ff8a78'); }
     if(e.t==='attack'&&e.pid===0){ ui.alert={x:e.x,y:e.y,t:performance.now()}; const el=$('alert'); el.classList.remove('hidden'); clearTimeout(ui.alertT); ui.alertT=setTimeout(()=>el.classList.add('hidden'),7000); }
     else if(e.t==='built'&&e.pid===0) toast(BUILDINGS[e.type].name+' ready');
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
-    else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no roots':' destroyed'));
+    else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no root touched it':' destroyed'));
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
     else if(e.t==='meteor'){ toast('Meteor incoming. Watch the red ring.'); ping(e.x,e.y,'#ff5a4a'); }
     else if(e.t==='tech'&&e.pid===0) toast(TECHS[e.id].name+' level '+e.lvl+' researched');
-    else if(e.t==='up'&&e.pid===0){ const fac=S.players[0].fac; toast(e.k==='roots'?ROOT_UP.name+' have grown. Enemies on your roots lose life':BUILDINGS[FACTIONS[fac].core].name+' is level '+e.lvl+'. Now open: '+tierOpens(fac,e.lvl)); if(ui.panel) renderPanel(false); }
+    else if(e.t==='up'&&e.pid===0){ const fac=S.players[0].fac; toast(e.k==='roots'?ROOT_UP.name+' have grown. Enemies next to your roots lose life':BUILDINGS[FACTIONS[fac].core].name+' is level '+e.lvl+'. Now open: '+tierOpens(fac,e.lvl)); if(ui.panel) renderPanel(false); }
     else if(e.t==='moved'&&e.pid===0) toast(BUILDINGS[e.type].name+' moved. It works again');
     else if(e.t==='movelost'&&e.pid===0) toast(BUILDINGS[e.type].name+' lost: the worker carrying it was killed');
     else if(e.t==='over') showEnd();
@@ -3347,13 +3486,13 @@ function nextBattle(){   // the next battle of the run: its level comes from the
   S=newState({seed:seed,map:classic?'':'random',diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false,fog:prefs.fog!==false,tier:OPEN_LEVELS?TIER_MAX:0}); S.run={i:k+1,n:r.len,boss:boss};
   if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
   begin(); save();
-  toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build: plant a Seed on your roots, then a Nursery.':'Tap Build to place a Depot.'));
+  toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build, then Root: grow your root to more crystals. Then a Nursery next to a root.':'Tap Build to place a Depot.'));
 }
 function save(){ if(!S||S.over) return; try{ localStorage.setItem(SAVE_KEY,saveState(S)); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} ui.savedTick=S.tick; }
 function hasSave(){ try{ return !!(localStorage.getItem(SAVE_KEY)||localStorage.getItem(OLD_SAVE_KEY)); }catch(e){ return false; } }
 function clearSave(){ try{ localStorage.removeItem(SAVE_KEY); localStorage.removeItem(OLD_SAVE_KEY); }catch(e){} }
 function readSave(){   // the saved battle, or null. Also reads a battle saved by version 0.2
-  for(const k of [SAVE_KEY,OLD_SAVE_KEY]){ try{ const str=localStorage.getItem(k); if(!str) continue; const T=loadState(str); if(T&&T.v===3&&!T.over&&T.players&&T.units&&T.blds) return T; }catch(e){} }
+  for(const k of [SAVE_KEY,OLD_SAVE_KEY]){ try{ const str=localStorage.getItem(k); if(!str) continue; const T=loadState(str); if(T&&T.v===4&&!T.over&&T.players&&T.units&&T.blds) return T; }catch(e){} }
   return null;
 }
 function resume(card){   // card = show the "Welcome back" card and wait for a tap, used when the page was reloaded
