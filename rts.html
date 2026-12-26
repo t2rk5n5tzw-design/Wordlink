@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#070b0d">
-<meta name="rts-build" content="18">
+<meta name="rts-build" content="19">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -163,13 +163,18 @@ button.on{border-color:#fff;background:#1b4458}
 #treePts i{font-style:normal;color:var(--warn)}
 .card #treeMsg{min-height:15px;margin:0}
 #treeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tn{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:1px 6px;width:100%;padding:5px 7px;margin-bottom:7px;text-align:left;min-height:56px}
+.tn{position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:1px 6px;width:100%;padding:4px 7px;margin-bottom:6px;text-align:left;min-height:54px}   /* four rows of these fit a 390 px high screen */
 .tn:last-child{margin-bottom:0}
 .tn b{grid-area:1/1}
 .tn span{grid-area:2/1/3/3;font-size:11px;line-height:1.2;color:#c5d6dc}
 .tn i{grid-area:1/2;align-self:center;font-style:normal;font-size:10px;color:var(--warn)}
 .tn.on i{color:var(--good)}
-.tn+.tn::before{content:'';position:absolute;left:50%;top:-8px;width:2px;height:7px;margin-left:-1px;background:var(--ln)}
+.tn.kept{border-color:var(--warn);background:#3a3010}          /* a skill kept for good */
+.tn.kept i{color:var(--warn)}
+#eSkills{min-width:190px}
+#eSkills.can{border-color:var(--warn);box-shadow:0 0 0 2px rgba(255,210,74,.35)}   /* points that can be spent now */
+#keepBox{margin:4px 0}
+.tn+.tn::before{content:'';position:absolute;left:50%;top:-7px;width:2px;height:6px;margin-left:-1px;background:var(--ln)}
 .tn.on+.tn::before{background:var(--good)}
 .card button.pri{background:#17506b;border-color:var(--ac)}
 .card ul{margin:0;padding-left:16px;color:#c5d6dc;font-size:12px}
@@ -235,11 +240,13 @@ button.on{border-color:#fff;background:#1b4458}
 <div id="title" class="screen">
   <div class="card">
     <div>
-      <h1>RTS Roguelite<small>working title · v1.8</small></h1>
+      <h1>RTS Roguelite<small>working title · v1.9</small></h1>
       <p id="rec"></p>
+      <div class="row hidden" id="updRow"><button id="bUpdate" class="pri"></button></div>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
       <div class="row"><button id="bRun" class="pri hidden">Next battle</button></div>
       <p id="runLine"></p>
+      <div id="keepBox" class="hidden"></div>
       <div class="row seg" id="youRow"><span class="lab">You</span><button data-f="builders">Builders</button><button data-f="bloom">Bloom</button><button id="bSkills" style="flex:1.4">Skills</button></div>
       <div class="row seg" id="enemyRow"><span class="lab">Enemy</span><button data-e="builders">Builders</button><button data-e="bloom">Bloom</button></div>
       <div class="row seg" id="optRow"><span class="lab">Battle</span><button id="bMet">Meteors: on</button><button id="bFog">Fog: on</button><button id="bSfx">Sounds: on</button></div>
@@ -250,7 +257,14 @@ button.on{border-color:#fff;background:#1b4458}
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
-      <h2>New in version 1.8</h2>
+      <h2>New in version 1.9</h2>
+      <ul>
+        <li><b>One reward</b>: a win gives 3 skill points and nothing else. The six run upgrades are skills in the tree now.</li>
+        <li><b>Spend on the spot</b>: the Victory card has the Skills button. Spend, pick your enemy, fight on.</li>
+        <li><b>Keep one skill</b>: win a whole run and one skill of that run is yours for good.</li>
+        <li><b>Updates</b>: the game says on this screen when a newer version is ready.</li>
+      </ul>
+      <h2 style="margin-top:8px">Version 1.8</h2>
       <ul>
         <li><b>One unit</b>: tap one of your units, then tap the ground. Only that unit walks there. Tap it again to let it go.</li>
         <li><b>Squads</b> are picked with the buttons on the left only. A button lights up only when its squad is picked.</li>
@@ -327,9 +341,9 @@ button.on{border-color:#fff;background:#1b4458}
         <li><b>Fog</b>: you see only near your units and buildings. Dim ground is shown as you last saw it.</li>
         <li><b>Research</b>: tap your Lab (Bloom: Catalyst) for Weapons and Armor, two levels each.</li>
         <li>The enemy builds what beats your army, takes a second ore field and researches. Mix your units.</li>
-        <li>A <b>run</b> is 10 battles. The level rises and the last one is the boss. After a win pick 1 of 3 upgrades and your next enemy. Lose and the run ends. Each win gives 2 skill points.</li>
+        <li>A <b>run</b> is 10 battles. The level rises and the last one is the boss. A win gives 3 skill points: spend them on the Victory card, then pick your next enemy. Lose and the run ends.</li>
         <li><b>Ranks</b>: a unit earns up to 3 gold stripes from kills. Each stripe gives it +10% damage and HP. Enemy units earn them too.</li>
-        <li><b>Skills</b>: tap ★ at the top of a battle, or Skills on the Pause card. A skill you buy works at once. Skills last one run: every run starts with none.</li>
+        <li><b>Skills</b>: tap ★ at the top of a battle, or Skills on the Pause card. A skill you buy works at once. Skills last one run. Win a whole run and you keep one for good.</li>
       </ul>
     </div>
   </div>
@@ -388,7 +402,7 @@ button.on{border-color:#fff;background:#1b4458}
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='1.8', BUILD=18;
+const VERSION='1.9', BUILD=19;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -523,7 +537,8 @@ const AI_LEVELS={
     bo:[{type:'hub',n:1,at:0},{type:'depot',n:1,at:5},{type:'barracks',n:1,at:18},{type:'refinery',n:1,at:45},{type:'barracks',n:2,at:70},{type:'lab',n:1,at:100},{type:'workshop',n:1,at:135},{type:'turret',n:2,at:165},{type:'barracks',n:3,at:200},{type:'hub',n:2,at:240},{type:'workshop',n:2,at:265},{type:'barracks',n:4,at:330}]}
 };
 
-// Run upgrades: pick 1 of 3 after every win; they last until the run ends.
+// Run upgrades. Up to version 1.8 one of three was picked after every win. Since 1.9 a win gives skill points only and these effects are skills in the tree below.
+// The table stays for a run begun before 1.9: it keeps the upgrades it has until it ends.
 // Fields add to the player's modifiers: inc income, dmg unit damage, hp unit HP, ts training speed, spd unit speed (all shares), ore starting ore, sup supply.
 const UPGRADES={
   rich: {name:'Rich veins', text:'+20% ore and flux income',inc:0.2},
@@ -533,21 +548,28 @@ const UPGRADES={
   stock:{name:'Stockpile',  text:'Start with 200 more ore',ore:200},
   room: {name:'Deep bunkers',text:'+6 supply from the start',sup:6}
 };
-// Skills, bought with skill points: 2 for each battle won in a run. need = the skill that must be owned first.
-// Since version 1.7 skills and points last one run: a new run starts with none (ui.js, startRun and endRun).
+// Skills, bought with skill points: WIN_PTS for each battle won in a run. need = the skill that must be owned first.
+// Since version 1.7 skills and points last one run (ui.js, startRun and endRun). Since 1.9 a run that is won to the end lets the player keep one of its skills for good: prefs.keep.
+const WIN_PTS=3;
 // Two more modifier fields: rng = tiles added to the range of ranged units (range 1.5 or more) and of Turrets and Thorns; regen = share of full HP a unit mends per second once it has not been hit for 5 s.
 // A skill bought in the middle of a battle works at once (applyMods in sim.js). The enemy AI never has skills.
-const TREE={
+const TREE={   // four paths of four skills. In a path each skill needs the one before it; the order here is the order on the screen. The third skill of each path was a run upgrade up to version 1.8, and so were Stockpile and Deep bunkers
   e1:{path:'Economy', name:'Prospector',  text:'+10% income',cost:2,inc:0.1},
-  e2:{path:'Economy', name:'Head start',  text:'+100 starting ore',cost:4,need:'e1',ore:100},
+  e2:{path:'Economy', name:'Head start',  text:'+100 starting ore',cost:3,need:'e1',ore:100},
+  e3:{path:'Economy', name:'Rich veins',  text:'+20% income',cost:4,need:'e2',inc:0.2},
+  e4:{path:'Economy', name:'Stockpile',   text:'+200 starting ore',cost:5,need:'e3',ore:200},
   a1:{path:'Arsenal', name:'Hard rounds', text:'+10% unit damage',cost:2,dmg:0.1},
-  a2:{path:'Arsenal', name:'Plating',     text:'+10% unit HP',cost:4,need:'a1',hp:0.1},
-  a3:{path:'Arsenal', name:'Long barrels',text:'+1 range: ranged units, Turrets, Thorns',cost:5,need:'a2',rng:1},
+  a2:{path:'Arsenal', name:'Plating',     text:'+10% unit HP',cost:3,need:'a1',hp:0.1},
+  a4:{path:'Arsenal', name:'Sharp edge',  text:'+15% unit damage',cost:4,need:'a2',dmg:0.15},
+  a3:{path:'Arsenal', name:'Long barrels',text:'+1 range: ranged units and Turrets',cost:5,need:'a4',rng:1},
   d1:{path:'Doctrine',name:'Drill',       text:'Units made 15% faster',cost:2,ts:0.15},
-  d2:{path:'Doctrine',name:'Logistics',   text:'+4 supply from the start',cost:4,need:'d1',sup:4},
+  d2:{path:'Doctrine',name:'Logistics',   text:'+4 supply from the start',cost:3,need:'d1',sup:4},
+  d3:{path:'Doctrine',name:'Fast lines',  text:'Units made 25% faster',cost:4,need:'d2',ts:0.25},
+  d4:{path:'Doctrine',name:'Deep bunkers',text:'+6 supply from the start',cost:5,need:'d3',sup:6},
   c1:{path:'Command', name:'Forced march',text:'+10% unit speed',cost:2,spd:0.1},
-  c2:{path:'Command', name:'Veterans',    text:'+5% damage and HP',cost:4,need:'c1',dmg:0.05,hp:0.05},
-  c3:{path:'Command', name:'Self-repair', text:'Units not hit for 5 s mend 2% HP a second',cost:5,need:'c2',regen:0.02}
+  c2:{path:'Command', name:'Veterans',    text:'+5% damage and HP',cost:3,need:'c1',dmg:0.05,hp:0.05},
+  c4:{path:'Command', name:'Thick hides', text:'+20% unit HP',cost:4,need:'c2',hp:0.2},
+  c3:{path:'Command', name:'Self-repair', text:'Units not hit for 5 s mend 2% HP a second',cost:5,need:'c4',regen:0.02}
 };
 
 // Research at the Lab (Builders) or the Catalyst (Bloom). One item at a time per building. Level 2 costs 75 more of each and takes 15 s longer.
@@ -2719,7 +2741,7 @@ function manPage(tab){
       sec('Meteors and rot',li(['The first falls after about '+METEOR_FIRST+' s, then one every '+METEOR_GAP[0]+' to '+METEOR_GAP[1]+' s. A red ring warns '+METEOR_WARN+' s ahead. Starting bases are never aimed at.','The hit does '+METEOR_UNIT+' damage to units and '+METEOR_BLD+' to buildings in the ring, and rots the ground.','On or next to rot: units lose '+ROT_UNIT+' HP a second, buildings '+ROT_BLD+'. Nothing can be built there and roots die there.','A Scrubber or Grazer clears it. Meteors can be switched off under Battle on the home screen.']))+
       sec('Fog',li(['You see around your own units ('+SIGHT_UNIT+' tiles) and buildings ('+SIGHT_BLD+'; Hub and Heart '+SIGHT.hub+', one more per level). Dim ground shows what you last saw there.','A Bloom player always sees his own rooted ground. Fog can be switched off under Battle on the home screen.']))+
       sec('The enemy',li(['It plays by the same rules and prices. It builds what beats your army, takes a second crystal field, raises its core and researches.','Easy gathers '+Math.round(A.easy.income*100)+'% and first attacks after '+fmtTime(A.easy.firstAt)+'. Normal '+Math.round(A.normal.income*100)+'%, after '+fmtTime(A.normal.firstAt)+'. Hard '+Math.round(A.hard.income*100)+'%, after '+fmtTime(A.hard.firstAt)+'.','It does not use scouts and does not move buildings.']))+
-      sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the last one is the boss, who gathers 25% more. Lose and the run ends.','The enemy in a run: '+['easy','normal','hard'].map(k=>'<b>'+cap1(k)+'</b>: '+manRamp(k)).join('. ')+'.','After a win pick 1 of 3 run upgrades: '+Object.keys(UPGRADES).map(k=>UPGRADES[k].name+' ('+UPGRADES[k].text.toLowerCase()+')').join(', ')+'. They last until the run ends.','Each battle won gives 2 skill points; buy skills under ★. Skills and points last for one run: every new run starts with none.','<b>Restart run</b> on the Pause card goes back to battle 1 with nothing.'])); }
+      sec('Runs and skills',li(['A run is '+RUN_LEN+' battles; the last one is the boss, who gathers 25% more. Lose and the run ends.','The enemy in a run: '+['easy','normal','hard'].map(k=>'<b>'+cap1(k)+'</b>: '+manRamp(k)).join('. ')+'.','Each battle won gives '+WIN_PTS+' skill points, and nothing else. Spend them on the Victory card before the next battle, or under ★ during a battle. A skill works at once.','The skills: '+['Economy','Arsenal','Doctrine','Command'].map(pa=>'<b>'+pa+'</b> '+Object.keys(TREE).filter(id=>TREE[id].path===pa).map(id=>TREE[id].name+' ('+TREE[id].text.toLowerCase().replace(' hp',' HP')+', ★'+TREE[id].cost+')').join(' → ')).join('. ')+'.','Skills and points last for one run. Win a whole run and you keep one skill of that run for good: it is yours at the start of every run.','<b>Restart run</b> on the Pause card goes back to battle 1 with only the skills you have kept.'])); }
   return sec('The goal',li(['Destroy every enemy building. Walls, gates and Seeds do not count.','Not sure where to start? The Practice battle on the home screen walks you through it.']))+
     sec('Looking around',li(['Drag with one finger to move the view. Pinch to zoom. Tap the small map to jump there.','Blue is yours, red is the enemy.']))+
     sec('Ore, flux, supply',li(['Ore ◆ comes from crystals. Flux ● comes from a Refinery (Bloom: Siphon) on a vent, the purple ring.','Every unit takes supply. Depots (Bloom: Canopies) and core levels add supply, up to '+SUPPLY_MAX+'.']))+
@@ -2789,12 +2811,13 @@ let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0,
 const RUN_LEN=10, RAMP={easy:['easy','easy','easy','easy','easy','easy','normal','normal','normal','normal'],normal:['normal','normal','normal','normal','normal','normal','hard','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard','hard','hard','hard']};   // a run: 10 battles, the level rises after battle 6, the last one is the boss
 function rampAt(r,k){ const a=RAMP[r.lvl]; return a[Math.min(a.length-1,r.len===a.length?k:Math.round(k*(a.length-1)/Math.max(1,r.len-1)))]; }   // the enemy level of battle k+1 of run r. A run begun before version 1.7 keeps its 7 battles, spread over the same rise
 function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
-function endRun(lvl){ prefs.run=freshRun(lvl); prefs.pts=0; prefs.tree={}; }   // skills and skill points last one run: they go when it ends, however it ends
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},best:{},music:true,sfx:true,meteors:true};   // run = the current string of wins and its upgrades; tree = skills owned in this run; best = most wins in one run, per difficulty
+function endRun(lvl){ prefs.run=freshRun(lvl); prefs.pts=0; prefs.tree=Object.assign({},prefs.keep); }   // skills and skill points last one run: they go when it ends, however it ends. What stays are the skills kept for good
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},keep:{},pick:[],best:{},music:true,sfx:true,meteors:true};   // run = the current string of wins; tree = skills owned in this run (the kept ones among them); keep = skills kept for good, one for every run won to the end; pick = the skills of the last full run, while the one to keep is not picked yet; best = most wins in one run, per difficulty
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
 if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run
 if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
-if(!prefs.best||typeof prefs.best!=='object') prefs.best={}; if(!(prefs.run.len>=1)) prefs.run.len=RUN_LEN; if(!prefs.run.on){ prefs.pts=0; prefs.tree={}; }   // no run under way: nothing is owned (also what a player of version 1.6 keeps between runs)
+if(!prefs.keep||typeof prefs.keep!=='object') prefs.keep={}; for(const id in prefs.keep) if(!TREE[id]) delete prefs.keep[id]; prefs.pick=Array.isArray(prefs.pick)?prefs.pick.filter(id=>TREE[id]&&!prefs.keep[id]):[];
+if(!prefs.best||typeof prefs.best!=='object') prefs.best={}; if(!(prefs.run.len>=1)) prefs.run.len=RUN_LEN; if(!prefs.run.on){ prefs.pts=0; prefs.tree=Object.assign({},prefs.keep); }   // no run under way: only the kept skills are owned (also what a player of version 1.6 keeps between runs: nothing)
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
   const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
@@ -3351,7 +3374,9 @@ function showTitle(){
   for(const b of $('youRow').querySelectorAll('button')) b.classList.toggle('on',b.dataset.f===prefs.you);
   $('bFog').textContent='Fog: '+(prefs.fog!==false?'on':'off');
   $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off'); sfxButtons();
-  $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · '+r.ups.map(id=>UPGRADES[id].name).join(', '):' · no upgrades yet')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss. Every run starts with no skills.'; $('bSkills').textContent=ptsText();
+  const kn=keptNames();
+  $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · upgrades from before version 1.9: '+r.ups.map(id=>UPGRADES[id].name).join(', '):'')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss. Every run starts with '+(kn.length?'the skills you have kept: '+kn.join(', ')+'.':'no skills.'); $('bSkills').textContent=ptsText();
+  updShow(); const kb=$('keepBox'); kb.classList.toggle('hidden',!prefs.pick.length); kb.innerHTML=prefs.pick.length?keepHtml():'';   // a run was won to the end and the skill to keep is not picked yet: the pick waits here
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost+bestText()):'Build a base, raise an army and destroy every enemy building. New here? Start with the Practice battle.';
   $('bPractice').classList.toggle('pri',!prefs.n&&!T); $('manual').classList.add('hidden');
 }
@@ -3364,6 +3389,15 @@ function setPaused(v,kind){   // kind 'back' = paused because the app was left o
   hudRefresh();   // the HUD shows at once that the battle is paused, or runs again
 }
 function statRow(k,v){ return '<div><span>'+k+'</span><b>'+v+'</b></div>'; }
+function keptNames(){ return Object.keys(TREE).filter(id=>prefs.keep[id]).map(id=>TREE[id].name); }
+function keptText(){ const n=keptNames().length; return n?'with the '+(n===1?'skill':n+' skills')+' you have kept':'at zero'; }   // how the next run starts
+function keepHtml(){   // after a run won to the end: the skills of that run, to keep one of them for good. Shown on the Victory card, and on the home screen for as long as the pick is not made
+  if(!prefs.pick.length) return '<p>Its skills end with it'+(keptNames().length?', except the ones you have kept':'')+'. The next run starts '+keptText()+'.</p>';
+  return '<p><b>Keep one skill of this run for good.</b> It is yours at the start of every run.</p>'+prefs.pick.map(id=>'<button class="pk" data-keep="'+id+'"><b>'+TREE[id].name+'</b> '+TREE[id].text+'</button>').join('');
+}
+function keepPick(id){   // the pick is made: the skill is kept, and with no run under way it is owned from now on
+  if(prefs.pick.indexOf(id)<0) return false; prefs.keep[id]=1; prefs.pick=[]; if(!prefs.run.on) prefs.tree=Object.assign({},prefs.keep); savePrefs(); return true;
+}
 function showEnd(){
   ui.ended=true; paused=true; clearSave(); const win=S.over.winner===0, p=S.players[0]; $('coach').classList.add('hidden');
   if(S.practice){   // a practice battle counts for nothing: no record, no skill points
@@ -3372,13 +3406,14 @@ function showEnd(){
     $('endStats').innerHTML=statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed);
     ui.place=null; ui.rally=false; for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden'); return; }
   if(win) prefs.won++; else prefs.lost++;
-  let h=''; ui.picked=false; const r=prefs.run, inRun=!!S.run&&r.on;
+  let h=''; const r=prefs.run, inRun=!!S.run&&r.on;
   if(win&&inRun){ r.i=Math.max(r.i,S.run.i); r.wins=r.i; if(!(prefs.best[r.lvl]>=r.i)) prefs.best[r.lvl]=r.i;
-    if(r.i>=r.len){ h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2><p>Its skills and upgrades end with it. The next run starts at zero.</p>'; endRun(r.lvl); }
-    else { prefs.pts+=2; const ids=Object.keys(UPGRADES); for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; }
-      h='<h2>'+r.i+' of '+r.len+' won. Pick one upgrade for this run:</h2>'+ids.slice(0,3).map(id=>'<button class="pk" data-k="'+id+'"><b>'+UPGRADES[id].name+'</b> '+UPGRADES[id].text+'</button>').join('')+
-        '<div id="doors" class="hidden"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div><p class="pts">+2 skill points for this run (you have '+prefs.pts+')</p>'; } }
-  else if(!win&&inRun){ h='<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Its skills, skill points and upgrades are gone: the next run starts at zero.</p>'; endRun(r.lvl); }
+    if(r.i>=r.len){ const can=Object.keys(TREE).filter(id=>prefs.tree[id]&&!prefs.keep[id]); endRun(r.lvl); prefs.pick=can;   // the whole run is won: one of its skills may be kept for good. The list waits in prefs.pick until the pick is made, also over a restart of the page
+      h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2>'+keepHtml(); }
+    else { prefs.pts+=WIN_PTS;   // a win gives skill points and nothing else: they are spent on this card, and then the next enemy is picked
+      h='<h2>'+r.i+' of '+r.len+' won. +'+WIN_PTS+' skill points.</h2><div class="row"><button id="eSkills" class="pri'+(canBuySkill()?' can':'')+'">'+ptsText()+'</button></div>'+
+        '<div id="doors"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div>'; } }
+  else if(!win&&inRun){ h='<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Its skills and skill points are gone: the next run starts '+keptText()+'.</p>'; endRun(r.lvl); }
   $('picks').innerHTML=h; $('eNew').textContent='Back to the title'; $('eNew').classList.toggle('pri',!(win&&inRun&&prefs.run.on)); savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
@@ -3390,8 +3425,9 @@ $('diffRow').addEventListener('click',e=>{   // picks the difficulty of the next
   const b=e.target.closest('button'); if(!b) return; prefs.diff=b.dataset.d; savePrefs(); for(const x of $('diffRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.d===prefs.diff);
 });
 $('bStart').onclick=()=>{
+  if(prefs.pick.length){ const w=$('newWarn'); w.textContent='First pick the skill you keep from the run you won.'; w.classList.remove('hidden'); return; }
   const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
-  if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); const gone=prefs.pts>0||Object.keys(prefs.tree).length>0||prefs.run.ups.length>0; w.textContent='This ends '+(rn?'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'):'the saved battle')+(gone?': its skills, skill points and upgrades are lost':'')+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
+  if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); const gone=prefs.pts>0||Object.keys(prefs.tree).some(id=>!prefs.keep[id])||prefs.run.ups.length>0; w.textContent='This ends '+(rn?'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'):'the saved battle')+(gone?': its skills and skill points are lost':'')+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
   startRun(prefs.diff);
 };
 /* ---------- full screen ---------- */
@@ -3419,8 +3455,9 @@ $('enemyRow').addEventListener('click',e=>{ const b=e.target.closest('button[dat
 $('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; prefs.you=b.dataset.f; savePrefs(); for(const x of $('youRow').querySelectorAll('button')) x.classList.toggle('on',x.dataset.f===prefs.you); });
 $('picks').addEventListener('click',e=>{
   const dr=e.target.closest('button[data-door]'); if(dr){ prefs.enemy=dr.dataset.door; savePrefs(); nextBattle(); return; }
-  const b=e.target.closest('.pk'); if(!b||ui.picked) return; ui.picked=true; prefs.run.ups.push(b.dataset.k); savePrefs(); for(const x of $('picks').querySelectorAll('.pk')) x.classList.toggle('dim',x!==b); b.classList.add('on');
-  const d=$('doors'); if(d) d.classList.remove('hidden'); });
+  if(e.target.closest('#eSkills')){ openSkills(); return; }
+  const kp=e.target.closest('button[data-keep]'); if(kp){ const id=kp.dataset.keep; if(keepPick(id)) $('picks').innerHTML='<h2>Run complete.</h2><p class="pts">Kept for good: <b>'+TREE[id].name+'</b> ('+TREE[id].text+'). It is yours at the start of every run.</p>'; return; }
+});
 $('bRun').onclick=()=>nextBattle();
 $('bFog').onclick=()=>{ prefs.fog=prefs.fog===false; savePrefs(); $('bFog').textContent='Fog: '+(prefs.fog?'on':'off'); };   // fog of war for the next battle; a saved battle keeps its own
 $('bMet').onclick=()=>{ prefs.meteors=prefs.meteors===false; savePrefs(); $('bMet').textContent='Meteors: '+(prefs.meteors?'on':'off'); };
@@ -3428,19 +3465,20 @@ $('bSfx').onclick=$('pSfx').onclick=()=>{ prefs.sfx=prefs.sfx===false; savePrefs
 function renderTree(msg){
   let h=''; for(const pa of ['Economy','Arsenal','Doctrine','Command']){ h+='<div class="tp"><h2>'+pa+'</h2>';
     for(const id in TREE){ const n=TREE[id]; if(n.path!==pa) continue; const own=!!prefs.tree[id], lock=!!n.need&&!prefs.tree[n.need];
-      h+='<button class="tn'+(own?' on':'')+(!own&&(lock||prefs.pts<n.cost)?' dim':'')+'" data-t="'+id+'"><b>'+n.name+'</b><span>'+n.text+'</span><i>'+(own?'Owned':'★'+n.cost)+'</i></button>'; }   // a path runs from top to bottom: each skill needs the one above it, and a line joins them
+      h+='<button class="tn'+(own?' on':'')+(prefs.keep[id]?' kept':'')+(!own&&(lock||prefs.pts<n.cost)?' dim':'')+'" data-t="'+id+'"><b>'+n.name+'</b><span>'+n.text+'</span><i>'+(prefs.keep[id]?'Kept':(own?'Owned':'★'+n.cost))+'</i></button>'; }   // a path runs from top to bottom: each skill needs the one above it, and a line joins them
     h+='</div>'; }
-  $('treeGrid').innerHTML=h; $('treePts').innerHTML='<i>★</i> '+prefs.pts+' skill point'+(prefs.pts===1?'':'s')+'. Each battle won in a run gives 2. Skills last for that run only: a new run starts with none. A new skill works at once, also in a battle.'; $('treeMsg').textContent=msg||'';
+  $('treeGrid').innerHTML=h; $('treePts').innerHTML='<i>★</i> '+prefs.pts+' skill point'+(prefs.pts===1?'':'s')+'. Each battle won in a run gives '+WIN_PTS+'. Skills last for that run. Win a whole run and you keep one for good. A new skill works at once, also in a battle.'; $('treeMsg').textContent=msg||'';
 }
 function openSkills(){   // the Skills screen opens over the title, or over a battle. The battle waits while the screen is open
-  const live=!!S&&!S.over&&!$('hud').classList.contains('hidden'), card=$('pause');
-  ui.tree=live?(paused?'paused':'run'):'title'; ui.treeCard=live&&!card.classList.contains('hidden');
-  if(live){ paused=true; card.classList.add('hidden'); }
+  const live=!!S&&!S.over&&!$('hud').classList.contains('hidden'), card=$('pause'), ended=!!S&&!!S.over&&!$('end').classList.contains('hidden');
+  ui.tree=ended?'end':(live?(paused?'paused':'run'):'title'); ui.treeCard=live&&!card.classList.contains('hidden');   // 'end': opened from the Victory card, between two battles of a run
+  if(live){ paused=true; card.classList.add('hidden'); } if(ended) $('end').classList.add('hidden');
   renderTree(''); $('tree').classList.remove('hidden');
 }
 function closeSkills(){   // back to where the screen was opened from: the title, the running battle, or the paused battle (still paused)
   const from=ui.tree; ui.tree=''; $('tree').classList.add('hidden');
-  if(from==='run') setPaused(false); else if(from==='paused'){ if(ui.treeCard) $('pause').classList.remove('hidden'); hudRefresh(); } else showTitle();
+  if(from==='end'){ $('end').classList.remove('hidden'); const b=$('eSkills'); if(b){ b.textContent=ptsText(); b.classList.toggle('can',canBuySkill()); } }   // back on the Victory card: the points that are left, then the next enemy
+  else if(from==='run') setPaused(false); else if(from==='paused'){ if(ui.treeCard) $('pause').classList.remove('hidden'); hudRefresh(); } else showTitle();
 }
 $('bSkills').onclick=openSkills; $('bSk').onclick=openSkills; $('pSkills').onclick=openSkills;
 $('bManual').onclick=openManual; $('pManual').onclick=openManual; $('mClose').onclick=()=>{ const t=ui.man==='title'; closeManual(); if(t) showTitle(); };
@@ -3452,25 +3490,42 @@ $('coachSkip').onclick=()=>{ if(S&&S.tut) tutNext(); };
 $('coachEnd').onclick=()=>{ clearSave(); showTitle(); };
 $('tClose').onclick=closeSkills;
 $('treeGrid').addEventListener('click',e=>{ const b=e.target.closest('.tn'); if(!b) return; const id=b.dataset.t, n=TREE[id];
-  if(prefs.tree[id]) return renderTree(n.name+' is already yours.'); if(n.need&&!prefs.tree[n.need]) return renderTree('Buy '+TREE[n.need].name+' first.'); if(prefs.pts<n.cost) return renderTree('Not enough points: '+n.name+' costs '+n.cost+'.');
+  if(prefs.tree[id]) return renderTree(n.name+(prefs.keep[id]?' is yours for good.':' is already yours.')); if(n.need&&!prefs.tree[n.need]) return renderTree('Buy '+TREE[n.need].name+' first.'); if(prefs.pts<n.cost) return renderTree('Not enough points: '+n.name+' costs '+n.cost+'.');
   prefs.pts-=n.cost; prefs.tree[id]=1; savePrefs();
   const inBattle=ui.tree==='run'||ui.tree==='paused', live=!!S&&!S.over&&(inBattle||hasSave());   // a battle is under way, or saved and waiting on the title screen: the skill works in it at once
   if(live){ applyMods(S,0,n); save(); if(inBattle){ if(ui.panel) renderPanel(true); hudRefresh(); } }
-  renderTree(n.name+' bought.'+(inBattle?' It works at once.':(live?' It works in your saved battle too.':''))); });
+  renderTree(n.name+' bought.'+(inBattle?' It works at once.':(live?' It works in your saved battle too.':(ui.tree==='end'?' It works from the next battle on.':'')))); });
 $('bMusic').onclick=()=>{ prefs.music=!prefs.music; savePrefs(); Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music); };
 document.addEventListener('pointerup',e=>{ if(prefs.music&&!document.hidden) Music.start(); if(prefs.sfx!==false&&!document.hidden&&e.isTrusted!==false) Sfx.unlock(); });   // sound may only start from a touch
 $('bResume').onclick=()=>resume(false);
 $('pResume').onclick=()=>setPaused(false);
 $('pRestart').onclick=()=>{   // in a run: Restart run, back to battle 1 with nothing. Never on one tap
-  if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent=S.practice?'Tap again: start over':'Tap again: restart run'; if(!S.practice) $('pSub').textContent='Restart run: back to battle 1, on a new map. The skills, skill points and upgrades of this run are lost.'; return; }
+  if(!ui.confirmRestart){ ui.confirmRestart=true; $('pRestart').textContent=S.practice?'Tap again: start over':'Tap again: restart run'; if(!S.practice) $('pSub').textContent='Restart run: back to battle 1, on a new map. The skills and skill points of this run are lost.'; return; }
   $('pause').classList.add('hidden'); if(S.practice){ startPractice(); return; }
   prefs.enemy=S.players[1].fac; prefs.you=S.players[0].fac; startRun(S.run&&prefs.run.on?prefs.run.lvl:S.diff);
 };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
+$('keepBox').addEventListener('click',e=>{ const kp=e.target.closest('button[data-keep]'); if(kp&&keepPick(kp.dataset.keep)) showTitle(); });   // the skill to keep, picked on the home screen
+
+/* ---------- a newer file on the server. The page asks for the first bytes of its own address, past every cache, and reads the build number in them.
+   A copy on the Home Screen can go on showing an old file for a long time; this way the game itself says when there is a newer one. ---------- */
+let updAt=0;
+function checkUpdate(){   // at the start and whenever the page comes back into view, at most once in 5 minutes. No answer (no network, a plane) changes nothing
+  const now=Date.now(); if(now-updAt<300000||!/^https?:$/.test(location.protocol)||typeof fetch!=='function') return; updAt=now;
+  const look=t=>{ const m=/name="rts-build" content="(\d+)"/.exec(t); if(!m) return false; if(+m[1]>BUILD){ ui.newBuild=+m[1]; updShow(); } return true; };
+  const ask=h=>fetch(location.pathname+'?t='+(now+(h.Range?0:1)),{cache:'no-store',headers:h}).then(r=>r.ok?r.text():'').then(look,()=>false);   // false: no answer, or an answer without the build mark
+  ask({Range:'bytes=0-2047'}).then(ok=>ok||ask({}));   // first only the start of the file, where the build mark is. If that part cannot be had or read (a server or a browser that does not do parts), the whole file is asked for
+}
+function updShow(){   // the button on the home screen; in a battle a message, once
+  $('updRow').classList.toggle('hidden',!ui.newBuild); if(!ui.newBuild) return; $('bUpdate').textContent='A newer version is ready: tap to load it';
+  if(!ui.updTold&&!$('hud').classList.contains('hidden')){ ui.updTold=true; toast('A newer version is ready. Load it from the home screen.'); }
+}
+$('bUpdate').onclick=()=>{ if(!ui.newBuild) return; save(); const q=new URLSearchParams(location.search); q.delete('t'); q.set('v',ui.newBuild); location.replace(location.pathname+'?'+q.toString()); };   // the new address is one no cache has seen: the new file comes from the server. A saved battle is kept
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ save(); Music.stop(); Sfx.hush(); hiddenAt=Date.now(); if(S&&!paused&&!S.over){ autoPaused=true; paused=true; } }
   else if(autoPaused){ autoPaused=false; if(Date.now()-hiddenAt<2000){ paused=false; lastTs=performance.now(); acc=0; } else setPaused(true,'back'); }   // back after more than 2 s: stay paused and say which battle this is
+  if(!document.hidden) checkUpdate();
 });
 window.addEventListener('pagehide',save);
 
@@ -3492,6 +3547,7 @@ try{ localStorage.removeItem('rts_save_v1'); }catch(e){}   // saves from version
 window.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 Music.set(prefs.music); $('bMusic').classList.toggle('off',!prefs.music); Sfx.set(prefs.sfx!==false);
 resize(); if(hasSave()) resume(true); else showTitle();   // after a reload, go straight back into the saved battle
+checkUpdate();
 requestAnimationFrame(frame);
 
 </script>
