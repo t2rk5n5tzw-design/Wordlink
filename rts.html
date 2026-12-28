@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#07080a">
-<meta name="rts-build" content="23">
+<meta name="rts-build" content="24">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -270,7 +270,7 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
   <div class="card">
     <div class="tl">
       <svg class="em" viewBox="0 0 60 46" aria-hidden="true"><defs><pattern id="emDot" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".85" fill="#57e6ff"/></pattern><radialGradient id="emFade"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="emMask"><ellipse cx="30" cy="33" rx="30" ry="13" fill="url(#emFade)"/></mask></defs><rect y="18" width="60" height="28" fill="url(#emDot)" mask="url(#emMask)"/><g fill="#000" opacity=".85" transform="translate(2.6 2)"><polygon points="9.9,36 14.4,38.5 21.1,36 17.2,22.7 10.6,17 6.9,22.7"/><polygon points="39.2,36.5 43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 43.3,21.8"/><polygon points="22.6,37.5 28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 24.3,15.8"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="9.9,36 14.4,38.5 10.9,23.5 10.6,17 6.9,22.7" fill="#eafdff" stroke="none"/><polygon points="14.4,38.5 21.1,36 17.2,22.7 10.6,17 10.9,23.5" fill="#0f86a8" stroke="none"/><polygon points="6.9,22.7 10.9,23.5 10.6,17" fill="#57e6ff" stroke="none"/><path d="M14.4,38.5L10.9,23.5L10.6,17M6.9,22.7L10.9,23.5L17.2,22.7" fill="none" stroke-width=".55"/><polygon points="9.9,36 14.4,38.5 21.1,36 17.2,22.7 10.6,17 6.9,22.7" fill="none" stroke-width="1.3"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="39.2,36.5 43.8,39.1 47.7,22.6 50.2,15.5 43.3,21.8" fill="#eafdff" stroke="none"/><polygon points="43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 47.7,22.6" fill="#0f86a8" stroke="none"/><polygon points="43.3,21.8 47.7,22.6 50.2,15.5" fill="#57e6ff" stroke="none"/><path d="M43.8,39.1L47.7,22.6L50.2,15.5M43.3,21.8L47.7,22.6L54,21.8" fill="none" stroke-width=".55"/><polygon points="39.2,36.5 43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 43.3,21.8" fill="none" stroke-width="1.3"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="22.6,37.5 28.5,40.8 29.8,17 31.6,6.5 24.3,15.8" fill="#eafdff" stroke="none"/><polygon points="28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 29.8,17" fill="#0f86a8" stroke="none"/><polygon points="24.3,15.8 29.8,17 31.6,6.5" fill="#57e6ff" stroke="none"/><path d="M28.5,40.8L29.8,17L31.6,6.5M24.3,15.8L29.8,17L37.9,15.8" fill="none" stroke-width=".55"/><polygon points="22.6,37.5 28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 24.3,15.8" fill="none" stroke-width="1.3"/></g></svg>
-      <h1>RTS Roguelite<small>working title · v3.1</small></h1>
+      <h1>RTS Roguelite<small>working title · v3.2</small></h1>
       <p id="rec"></p>
       <div class="row hidden" id="updRow"><button id="bUpdate" class="pri"></button></div>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
@@ -288,6 +288,11 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
+      <h2>New in version 3.2</h2>
+      <ul>
+        <li><b>The beat climbs</b>: the music speeds up as a battle goes on, to its top at 10 minutes.</li>
+        <li><b>Guns on buildings</b> (Builders): tap a building, then Add gun. ◆60, one each, weaker than a Turret. Not on walls, gates or Turrets.</li>
+      </ul>
       <h2>New in version 3.1</h2>
       <ul>
         <li><b>Spoken lines</b>: your side speaks when a building is finished or a unit is ready. Builders speak as one flat machine, Bloom whispers. The words show on the screen too. Switch with Voices, here or on the Pause card.</li>
@@ -459,7 +464,7 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='3.1', BUILD=23;
+const VERSION='3.2', BUILD=24;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -594,6 +599,8 @@ const UNITS={
 };
 // src = a source of the root network (the Heart); sprout = a root tile; grow = builds itself (no worker); needRoot = must touch one of its owner's living roots; anywhere = needs no root
 // minor = does not count as a building for winning or losing (like walls)
+// Version 3.2: a gun a Builders side can mount on one of its buildings, one each. Cheaper and weaker than a Turret (which is 100 ore, 14 damage, range 7).
+const GUN={cost:[60,0],time:10,dmg:8,bonus:{},range:6,cd:1.0};
 const BUILDINGS={
   hub:     {fac:'builders',name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12,tag:'+12 supply'},
   depot:   {fac:'builders',name:'Depot',      abbr:'DEP',cost:[100,0], time:18,hp:400, w:2,h:2,supply:8,tag:'+8 supply'},
@@ -1409,7 +1416,7 @@ function acquire(S,owner,x,y,R,melee){   // nearest enemy unit in range, else ne
 function rangeOf(S,pid,d){ return d.range>=1.5?d.range+(modsOf(S,pid).rng||0):d.range; }   // how far player pid's unit or turret of kind d shoots: the Long barrels skill (m.rng) adds to ranged weapons, melee stays melee
 const SHOT_T={tank:0.2,spitter:0.2,thorn:0.16,burster:0.22,behemoth:0.2};   // seconds a shot is drawn (0.12 where none is given): a shell, a glob, a burst and a slam take longer to see than a bolt
 function fire(S,src,d,t){
-  const T=SHOT_T[src.type]||0.12; S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:T,T:T,o:src.owner,b:d.splash||0,u:src.type}); if(S.fx.length>300) S.fx.splice(0,100);   // u = who fired: the drawing and the sound differ by shooter. T = how long the shot is shown
+  const gk=src.gun?'turret':src.type, T=SHOT_T[gk]||0.12; S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:T,T:T,o:src.owner,b:d.splash||0,u:gk}); if(S.fx.length>300) S.fx.splice(0,100);   // u = who fired: the drawing and the sound differ by shooter. T = how long the shot is shown
   const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1, km=modsOf(S,src.owner).dmg*(src.rank?1+RANK_DMG*src.rank:1); src.fx=dx/l; src.fy=dy/l;   // a unit with a rank hits harder
   if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.bur||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k)*km,src.owner,src); }); }
   damage(S,t,dmgVs(d,t)*km,src.owner,src);
@@ -1617,14 +1624,21 @@ function cmdBuildLine(S,pid,type,cells){   // walls and gates: place as many of 
   let n=0, err=''; for(const c of cells){ const r=cmdBuild(S,pid,type,c[0],c[1]); if(r.ok) n++; else { err=r.err; if(r.code!=='place') break; } }
   return n?{ok:true,n:n,err:err}:fail(err||'Nothing to build');
 }
-function refundOf(b){ const d=BUILDINGS[b.type], k=REFUND*clamp(b.hp/d.hp,0,1); return [Math.floor(d.cost[0]*k),Math.floor(d.cost[1]*k)]; }   // what Remove gives back: half the price, less for a damaged building
+function refundOf(b){ const d=BUILDINGS[b.type], k=REFUND*clamp(b.hp/d.hp,0,1); return [Math.floor((d.cost[0]+(b.gun?GUN.cost[0]:0))*k),Math.floor(d.cost[1]*k)]; }   // what Remove gives back: half the price, less for a damaged building
 function cmdDemolish(S,pid,bid){   // remove one of your own buildings
   const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building');
   if(!b.built) return cmdCancel(S,pid,bid);
   if(counts(b.type)){ let n=0; for(const x of S.blds) if(x.owner===pid&&!x.dead&&counts(x.type)) n++; if(n<=1) return fail('You cannot remove your last building'); }
   if(b.mv) return fail('It is being moved');
-  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; } if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; } for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
+  const r=refundOf(b); p.ore+=r[0]; p.flux+=r[1]; if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; } if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; } if(b.gp){ p.ore+=b.gp.c[0]; b.gp=null; } for(const it of b.q){ const ud=UNITS[it.u]; p.ore+=ud.cost[0]; p.flux+=ud.cost[1]; } b.q.length=0;
   b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true,ore:r[0],flux:r[1]};
+}
+function gunFits(d){ return d.fac==='builders'&&!d.wall&&!d.dmg; }   // any Builders building but a wall, a gate or a Turret
+function cmdGun(S,pid,bid){   // mount a gun on a building: paid at once, fitted after GUN.time seconds
+  const b=S.byId.get(bid), p=S.players[pid]; if(!b||b.dead||b.owner!==pid) return fail('No building'); const d=BUILDINGS[b.type];
+  if(!gunFits(d)) return fail('A gun cannot go on a '+d.name); if(!b.built) return fail('Finish building it first'); if(b.mv) return fail('It is being moved');
+  if(b.gun||b.gp) return fail('It has a gun already'); if(p.ore<GUN.cost[0]) return fail('Not enough ore');
+  p.ore-=GUN.cost[0]; b.gp={t:GUN.time,T:GUN.time,c:GUN.cost.slice()}; return {ok:true};
 }
 function cmdRepair(S,pid,bid,on){   // Builders: order (or stop) the repair of a damaged building; a worker walks over and it costs ore
   const b=S.byId.get(bid); if(!b||b.dead||b.owner!==pid) return fail('No building'); const d=BUILDINGS[b.type];
@@ -1653,6 +1667,7 @@ function cmdCancel(S,pid,bid,what){   // what = 'up' or 'mv' cancels that only; 
   if(!b.built){ const d=BUILDINGS[b.type]; if(d.sprout) p.ore+=b.paid||0; else { p.ore+=Math.floor(d.cost[0]*0.75); p.flux+=Math.floor(d.cost[1]*0.75); } const w=b.builder?S.byId.get(b.builder):null; if(w&&!w.dead&&w.bjob===b.id){ w.job='idle'; w.bjob=0; } b.dead=true; S._sweep=true; freeBld(S,b); return {ok:true}; }
   if(b.q.length){ const it=b.q.pop(), d=UNITS[it.u]; p.ore+=d.cost[0]; p.flux+=d.cost[1]; return {ok:true}; }
   if(b.rs){ p.ore+=b.rs.c[0]; p.flux+=b.rs.c[1]; b.rs=null; return {ok:true}; }      // research: the full price back
+  if(what==='gun'){ if(!b.gp) return fail('No gun is being fitted'); p.ore+=b.gp.c[0]; b.gp=null; return {ok:true}; }
   if(b.up){ p.ore+=b.up.c[0]; p.flux+=b.up.c[1]; b.up=null; return {ok:true}; }      // an upgrade: the full price back
   if(b.mv&&b.mv.st!=='carry'&&b.mv.st!=='unpack') return cancelMove(S,b);            // a move that has not left the ground yet
   return fail('Nothing to cancel');
@@ -1769,6 +1784,8 @@ function tickBld(S,b){
   const d=BUILDINGS[b.type], p=S.players[b.owner];
   if(b.mv&&b.mv.st!=='wait') return;                    // packed, carried or being set up: it does nothing
   if(d.dmg) tickTurret(S,b,d);
+  if(b.gun) tickTurret(S,b,GUN);
+  if(b.gp){ b.gp.t-=DT; if(b.gp.t<=0){ b.gp=null; b.gun=1; S.events.push({t:'gun',pid:b.owner,type:b.type,x:b.x,y:b.y}); } }
   if(b.up&&!b.off){ b.up.t-=DT; if(b.up.t<=0){ const k=b.up.k; b.up=null;
     if(k==='roots'){ p.ups.roots=1; S.events.push({t:'up',pid:b.owner,k:'roots',x:b.x,y:b.y}); }
     else { b.lvl++; if(b.lvl>p.tier) p.tier=b.lvl; recalcSupply(S); S.events.push({t:'up',pid:b.owner,k:'tier',lvl:b.lvl,x:b.x,y:b.y}); } } }
@@ -2417,12 +2434,12 @@ const Music=(function(){
     return R;
   }
   function deckFor(R,P){   // the part of the sound that belongs to one piece: a mixer channel for each voice, and an echo set to the speed of the piece
-    const c=R.c, D={P:P,nodes:[],bar:-1,bn:0,ev:[],ch:null,pn:null,sec:null,killAt:0};
+    const c=R.c, D={P:P,sd:P.sd,nodes:[],bar:-1,bn:0,ev:[],ch:null,pn:null,sec:null,killAt:0};
     const G=function(v){ const g=c.createGain(); g.gain.value=v; D.nodes.push(g); return g; }, F=function(type,f,q){ const b=c.createBiquadFilter(); b.type=type; b.frequency.value=f; if(q) b.Q.value=q; D.nodes.push(b); return b; };
     D.bus=G(1); D.bus.connect(R.sum); D.rev=G(1); D.rev.connect(R.revIn);
     // echo: left, then right, then left again, each time softer and duller
     const ein=G(1), hp=F('highpass',320), dl=c.createDelay(P.echo*P.sd+0.1), dr=c.createDelay(P.echo*P.sd+0.1), lp=F('lowpass',2300), fb=G(P.fb), mg=c.createChannelMerger(2), eo=G(1), er=G(0.3); D.nodes.push(dl,dr,mg);
-    dl.delayTime.value=dr.delayTime.value=P.echo*P.sd; ein.connect(hp); hp.connect(dl); dl.connect(lp); lp.connect(dr); dr.connect(fb); fb.connect(dl); dl.connect(mg,0,0); dr.connect(mg,0,1); mg.connect(eo); eo.connect(D.bus); eo.connect(er); er.connect(D.rev);
+    D.dly=[dl,dr]; dl.delayTime.value=dr.delayTime.value=P.echo*P.sd; ein.connect(hp); hp.connect(dl); dl.connect(lp); lp.connect(dr); dr.connect(fb); fb.connect(dl); dl.connect(mg,0,0); dr.connect(mg,0,1); mg.connect(eo); eo.connect(D.bus); eo.connect(er); er.connect(D.rev);
     const lay=function(lv,e,rv){ const g=G(lv); g.connect(D.bus); if(e){ const s=G(e); g.connect(s); s.connect(ein); } if(rv){ const s=G(rv); g.connect(s); s.connect(D.rev); } return g; };   // a channel: its level, how much goes to the echo, how much to the reverb
     D.pad=lay(1,0.06,0.5); D.bass=lay(1,0,0.04); D.drone=lay(1,0,0.35); D.bell=lay(1,0.5,0.4); D.lead=lay(1,0.38,0.42); D.boom=lay(1,0.12,0.7); D.pul=lay(0,0.12,0.1); D.kick=lay(0,0,0.12);
     D.bassF=F('lowpass',760); D.bassF.connect(D.bass); D.droF=F('lowpass',700); D.droF.connect(D.drone); D.leadF=F('lowpass',3200,0.7); D.leadF.connect(D.lead);
@@ -2463,7 +2480,7 @@ const Music=(function(){
     o.connect(g); g.connect(k&1?D.bellR:D.bellL); o.start(t); o.stop(t+0.11+P.bellDec*6.5); live(R,o,[o,g]);
   }
   function leadPhrase(R,D,t0,ph,vel){   // one voice plays the whole tune: it glides from note to note, and a slow vibrato grows on long notes
-    const c=R.c, P=D.P, sd=P.sd, o=c.createOscillator(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); let end=t0;
+    const c=R.c, P=D.P, sd=D.sd, o=c.createOscillator(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain(); let end=t0;
     o.setPeriodicWave(R.w[P.leadW]); lfo.frequency.value=P.vibHz; lfo.connect(lg); lg.connect(o.detune); lg.gain.setValueAtTime(0,t0); g.gain.setValueAtTime(0,t0);
     for(let k=0;k<ph.length;k++){ const t=t0+ph[k][0]*sd, du=ph[k][2]*sd, nx=ph[k+1], tie=nx&&nx[0]<=ph[k][0]+ph[k][2];
       const f=hz(ph[k][1]), a=vel*LV.lead*WG[P.leadW]*(1-(ph[k][1]-60)/90);
@@ -2488,7 +2505,7 @@ const Music=(function(){
     o.connect(g); g.connect(D.kickF); o.start(t); o.stop(t+0.6); live(R,o,[o,g]);
   }
   function fight(R,D,s,t,x){   // the fight layer, called on every step while x (0..1, how hard the fight is) is above nothing
-    const sd=D.P.sd;
+    const sd=D.sd;
     if(s%8===0){ const c=R.c, o=c.createOscillator(), g=c.createGain(); o.setPeriodicWave(R.w.p25); g.gain.setValueAtTime(0,t);   // half a bar of fast low notes on one voice
       for(let k=0;k<8;k++){ const tk=t+k*sd; o.frequency.setValueAtTime(hz(D.pn[s+k]),tk); g.gain.setTargetAtTime(LV.pul*((s+k)%4===0?1:0.7),tk,0.004); g.gain.setTargetAtTime(0,tk+sd*0.5,0.03); }
       o.connect(g); g.connect(D.pulF); o.start(t); o.stop(t+8*sd+0.2); live(R,o,[o,g]); }
@@ -2499,14 +2516,15 @@ const Music=(function(){
     const P=D.P, s=i&15, bar=i>>4;
     if(D.bar!==bar){ const b=barOf(P,bar); D.bar=bar; D.ev=b.ev; D.sec=b.sec;
       if(D.ch!==b.ch){ const ch=b.ch, n0=ch.bass+12, t3=n0+12+ch.ints[1], tones=[n0,n0+7,n0+12,rub(t3,ch.v)?n0+12:t3]; D.ch=ch; D.pn=P.pul.map(k=>tones[k]); } }   // the fight figure follows the chord
-    for(const e of D.ev){ if(e.s!==s) continue; const len=(e.d||0)*P.sd;
+    for(const e of D.ev){ if(e.s!==s) continue; const len=(e.d||0)*D.sd;
       if(e.L==='pad') padChord(R,D,t,e.n,len,e.v); else if(e.L==='bass') bassNote(R,D,t,e.n,len,e.v); else if(e.L==='drone') droneNote(R,D,t,e.n,len,e.v);
       else if(e.L==='bell') bell(R,D,t,e.n,e.v,D.bn++); else if(e.L==='lead') leadPhrase(R,D,t,e.ph,e.v); else if(e.L==='boom') boom(R,D,t,e.v); }
     if(x>0.04) fight(R,D,s,t,x);
   }
 
   /* ---------- the player ---------- */
-  const THEME=2457, AHEAD=0.45;   // the seed of the title piece; how far ahead (seconds) notes are scheduled
+  const THEME=2457, AHEAD=0.45, TEMPO_UP=0.45, TEMPO_PULSE=0.6;   // at the end of the climb a piece plays 45% faster, and the heartbeat of the fight layer is there even without a fight
+  let tempo=0, echoSd=0;   // the seed of the title piece; how far ahead (seconds) notes are scheduled
   let ctx=null, R=null, deck=null, dying=[], piece=null, want=THEME, timer=0, on=false, touched=false, step=0, pstep=0, nextT=0, skips=0, inten=0, intenTo=0, intenAt=-1, err='', busy=0, worst=0, jump=-1, asleep=false, stall=0; const hist=[0,0,0,0,0,0];
   if(typeof window!=='undefined'&&window.addEventListener){   // remember the first touch: before it no sound may start, so nothing is even built
     const evs=['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'], mark=function(e){ if(e&&e.isTrusted===false) return; touched=true; for(const k of evs) window.removeEventListener(k,mark,true); };   // only a real touch counts, not one made by a script
@@ -2520,9 +2538,11 @@ const Music=(function(){
       for(let i=dying.length-1;i>=0;i--) if(now>dying[i].killAt){ drop(dying[i]); dying.splice(i,1); }
       if(!deck){ if(!piece) piece=compose(want); deck=deckFor(R,piece); pstep=0; nextT=now+(dying.length?0.45:0.1); intenAt=-1; }
       if(jump>=0){ pstep=jump*16; jump=-1; }
-      if(Math.abs(inten-intenAt)>0.01){ intenAt=inten; setFight(deck,inten,now); }
+      const x=Math.max(inten,tempo*TEMPO_PULSE); deck.sd=deck.P.sd/(1+TEMPO_UP*tempo);
+      if(fresh||Math.abs(deck.sd-echoSd)>deck.P.sd*0.01){ echoSd=deck.sd; for(const n of deck.dly) n.delayTime.setTargetAtTime(deck.P.echo*deck.sd,now,3); }   // the echo follows the speed, slowly, so that it does not bend the pitch
+      if(Math.abs(x-intenAt)>0.01){ intenAt=x; setFight(deck,x,now); }
       if(nextT<now+0.03){ nextT=now+0.08; skips++; }                                                      // fell behind (the page was busy): carry on from now, do not play the missed notes in a burst
-      for(let n=0;n<8&&nextT<now+AHEAD;n++){ playStep(R,deck,pstep,nextT,inten); pstep++; step++; nextT+=deck.P.sd; }
+      for(let n=0;n<8&&nextT<now+AHEAD;n++){ playStep(R,deck,pstep,nextT,x); pstep++; step++; nextT+=deck.sd; }
       const dt=performance.now()-t0; busy+=dt; if(!fresh){ if(dt>worst) worst=dt; hist[dt<1?0:dt<2?1:dt<4?2:dt<8?3:dt<16?4:5]++; }   // how long this go took (not counting the one that sets up a new piece)
     }catch(e){ err=String(e&&e.stack||e); }
   }
@@ -2546,7 +2566,7 @@ const Music=(function(){
   }
   function info(){ const P=deck?deck.P:piece, sec=deck&&deck.sec;
     return {on:on,state:ctx?ctx.state:'none',step:step,timer:!!timer,seed:P?P.seed:want,theme:(P?P.seed:want)===THEME,bpm:P?P.bpm:0,key:P?P.key:-1,mode:P?P.mode:'',bar:deck?deck.bar:-1,section:sec?KIND[sec.kind].name:'',
-      nodes:R?R.live:0,top:R?R.top:0,decks:(deck?1:0)+dying.length,intensity:inten,skips:skips,rate:ctx?ctx.sampleRate:0,busy:Math.round(busy),worst:Math.round(worst*10)/10,hist:hist.slice(),err:err}; }   // busy = milliseconds spent scheduling so far, worst = the longest single go, hist = how many goes took under 1, 2, 4, 8, 16 and over 16 ms
+      tempo:tempo,stepSec:deck?deck.sd:0,nodes:R?R.live:0,top:R?R.top:0,decks:(deck?1:0)+dying.length,intensity:inten,skips:skips,rate:ctx?ctx.sampleRate:0,busy:Math.round(busy),worst:Math.round(worst*10)/10,hist:hist.slice(),err:err}; }   // busy = milliseconds spent scheduling so far, worst = the longest single go, hist = how many goes took under 1, 2, 4, 8, 16 and over 16 ms
 
   /* ---------- test hooks: measure a piece without playing it ---------- */
   function fft(re,im){ const n=re.length; for(let i=1,j=0;i<n;i++){ let b=n>>1; for(;j&b;b>>=1) j^=b; j^=b; if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
@@ -2585,7 +2605,7 @@ const Music=(function(){
   }
   return {start:start,stop:stop,set:function(v){ on=!!v; if(on) start(); else stop(); },isOn:function(){ return on; },info:info,
     newTrack:newTrack,theme:function(){ newTrack(THEME); },intensity:function(v){ intenTo=Math.max(0,Math.min(1,+v||0)); },
-    notes:notes,describe:describe,renderTest:renderTest,level:level,seek:function(bar){ jump=Math.max(0,Math.floor(bar)); }};   // seek: test hook, jump to a bar of the piece
+    tempo:function(v){ tempo=Math.max(0,Math.min(1,+v||0)); },notes:notes,describe:describe,renderTest:renderTest,level:level,seek:function(bar){ jump=Math.max(0,Math.floor(bar)); }};   // seek: test hook, jump to a bar of the piece
 })();
 
 /* ================= SOUND EFFECTS: every sound is made here from oscillators and hiss. No recordings. =================
@@ -4895,7 +4915,7 @@ function gather(alpha,x0,x1,y0,y1,now){   // everything the frame shows, as reco
     const it=dlAdd(b.ty+b.h,1,b,b.x,b.y,INK.bld(b.type,team,b.lvl)), m=b.mv; if(b.owner===1) fogN.eb++; else if(b.owner) fogN.wb++;
     if(!b.built){ it.st=ST_SITE; it.o=b.prog; it.gl=0; } else if(b.off){ it.st=ST_OFF; it.gl=0; } else if(d&&d.fac==='bloom') it.gl=0.82+0.18*Math.sin(now/1100+b.id*1.7);   // what grows breathes: its glow rises and falls slowly
     if(m&&m.st==='pack') it.s=1-0.55*clamp(m.t/MOVE_PACK,0,1); else if(m&&m.st==='unpack') it.s=0.45+0.55*clamp(m.t/MOVE_SETUP,0,1);     // being packed for a move it folds up; being set up again it unfolds
-    bldTop(it,b); }
+    bldTop(it,b); if(b.gun&&!m){ it.tb=INK.top('turret',team,dirOf(b.fx===undefined?1:b.fx,b.fy||0)); it.tx=it.x; it.ty=it.py-0.15; } }
   for(let i=WRECKS.length-1;i>=0;i--){ const w=WRECKS[i], age=S.tick-w.t; if(w.S!==S||age<0||age>WRECK_LIFE+WRECK_FADE){ WRECKS.splice(i,1); continue; } if(w.x<x0-1||w.x>x1+1||w.y<y0-1||w.y>y1+1) continue;
     const it=dlAdd(w.y-0.4,7,w,w.x,w.y,INK.land('wreck',w.seed,w.s)); it.o=age>WRECK_LIFE?1-(age-WRECK_LIFE)/WRECK_FADE:1; it.gl=0; }
   for(const u of S.units){ if(u.dead||(u.owner&&u.bur&&!tunnels(u))||(V&&u.owner&&!V[Math.floor(u.y)*W+Math.floor(u.x)])) continue; const x=u.px+(u.x-u.px)*alpha, y=u.py+(u.y-u.py)*alpha; if(x<x0||x>x1||y<y0||y>y1) continue;   // an enemy Burrower under the ground is not drawn at all. An enemy Mite that tunnels is: as a ridge that moves, where the player sees the ground
@@ -4922,11 +4942,13 @@ function passColour(now){ const g=ctx;
       if(b.wait){ g.fillStyle='#0b0d10'; g.strokeStyle='#000000'; g.lineWidth=0.05; rrect(e.tx+0.12,e.ty+0.12,e.w-0.24,e.h-0.24,0.14); g.fill(); g.stroke(); continue; }   // its sprite is still being baked (a few frames): a dark slab holds its place
       if(it.st&ST_SITE){ g.strokeStyle=INK.C.bone; g.lineWidth=0.035; g.setLineDash([0.16,0.12]); rrect(e.tx+0.07,e.ty+0.07,e.w-0.14,e.h-0.14,0.12); g.stroke(); g.setLineDash([]); INK.pRise(g,b,it.x,it.py,Math.max(0.04,clamp(it.o,0,1))); }   // under construction: the picture rises from the bottom, inside a dashed bone outline
       else if(it.st&ST_OFF){ g.globalAlpha=0.55; INK.pCol(g,b,it.x,it.py,it.s); if(it.tb) INK.pCol(g,it.tb,it.tx,it.ty,it.s); g.globalAlpha=1; }                                                                                           // cut off or starving: dim, and no light
-      else { INK.pCol(g,b,it.x,it.py,it.s); if(it.tb) INK.pCol(g,it.tb,it.tx,it.ty,it.s); } }
+      else { INK.pCol(g,b,it.x,it.py,it.s); if(it.tb){ if(e.gun) gunPad(g,it.tx,it.ty,e.owner); INK.pCol(g,it.tb,it.tx,it.ty,it.s); } } }
     else if(k>=6){ if(it.o<1){ g.globalAlpha=Math.max(0,it.o); INK.pCol(g,b,it.x,it.py,1); g.globalAlpha=1; } else INK.pCol(g,b,it.x,it.py,1);                                                                                      // a sprout, a cut-off root that withers, a wreck that fades
       if(k===6&&!it.e.built){ const e=it.e; g.strokeStyle=(COL[e.owner]||COL[2]).f; g.lineWidth=0.04; g.setLineDash([0.12,0.12]); rrect(e.tx+0.16,e.ty+0.16,0.68,0.68,0.18); g.stroke(); g.setLineDash([]); } }                        // a sprout: a dashed mark in its side's colour says where the root will be
     else if(b) INK.pCol(g,b,it.x,it.py,1);
     else { FOG_R.x=it.x; FOG_R.y=it.py; FOG_R.amt=it.o; FOG_R.tap=0; if(k===0) drawOre(FOG_R); else drawVent(FOG_R,(it.st&ST_MEM)?0:now); } } }   // a crystal or vent without a sprite: the old drawing
+function gunPad(g,x,y,owner){   // the mount under a gun on a building: a dark disc with a ring in its side's colour, so that the gun stands out from the roof
+  g.fillStyle='#05070a'; g.beginPath(); g.arc(x,y,0.58,0,TAU); g.fill(); g.lineWidth=0.06; g.strokeStyle=INK.C.bone; g.stroke(); g.lineWidth=0.04; g.strokeStyle=(COL[owner]||COL[2]).f; g.beginPath(); g.arc(x,y,0.45,0,TAU); g.stroke(); }
 function drawLoad(g,u,x,y,cg){   // what a Worker carries, in its cargo bay: a shard of crystal, or a drop of flux
   const a=dirOf(u.fx,u.fy)/DIRK, cx=x+cg[0]*Math.cos(a)-cg[1]*Math.sin(a), cy=y+cg[0]*Math.sin(a)+cg[1]*Math.cos(a)-0.05, r=Math.max(0.085,cg[2]*1.25);
   g.fillStyle='#000000'; g.beginPath(); if(u.ctype==='flux') g.arc(cx,cy,r+0.03,0,TAU); else { g.moveTo(cx,cy-r*1.5-0.03); g.lineTo(cx+r+0.03,cy); g.lineTo(cx,cy+r*1.1+0.03); g.lineTo(cx-r-0.03,cy); g.closePath(); } g.fill();
@@ -4946,12 +4968,14 @@ function drawLabels(labels,sc,ox,oy){ ctx.setTransform(1,0,0,1,0,0); ctx.textAli
 function bldOver(b,labels){   // what lies over a building: the frame of the one whose info is open, its name, its bars, the mark of a repair
   const c=COL[b.owner]||COL[2], d=BUILDINGS[b.type]; if(!d) return; const small=b.w===1&&b.h===1;
   if(ui.info===b.id){ ctx.strokeStyle='#000000'; ctx.lineWidth=0.11; rrect(b.tx-0.06,b.ty-0.06,b.w+0.12,b.h+0.12,0.2); ctx.stroke(); ctx.strokeStyle=INK.C.bone; ctx.lineWidth=0.055; ctx.stroke();
-    if(d.range){ ctx.strokeStyle='rgba(232,225,207,.5)'; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,d),0,TAU); ctx.stroke(); } }
+    if(d.range){ ctx.strokeStyle='rgba(232,225,207,.5)'; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,d),0,TAU); ctx.stroke(); }
+    if(b.gun){ ctx.strokeStyle='rgba(232,225,207,.5)'; ctx.lineWidth=0.05; ctx.beginPath(); ctx.arc(b.x,b.y,rangeOf(S,b.owner,GUN),0,TAU); ctx.stroke(); } }
   bldLabel(b,labels);
   const bx=b.tx+(small?0.12:0.2), bw=b.w-(small?0.24:0.4), by=b.ty+b.h-(small?0.24:0.3), m=b.mv;
   if(!b.built&&!d.sprout) ibar(bx,by,bw,b.prog,INK.C.bone);
   else if(b.q&&b.q.length){ const it=b.q[0]; ibar(bx,by,bw,1-it.t/UNITS[it.u].time,b.stall?'#ff8a78':c.s); }
   else if(b.rs) ibar(bx,by,bw,1-b.rs.t/b.rs.T,INK.C.flux);                                                                           // research under way
+  if(b.gp) ibar(bx,b.ty+0.32,bw,1-b.gp.t/b.gp.T,INK.C.bone);
   if(b.up) ibar(bx,by-(b.q&&b.q.length?0.22:0),bw,1-b.up.t/b.up.T,RANK_GOLD);                                                             // a level or Draining roots under way: a gold bar, above the training bar if there is one
   if(m&&(m.st==='pack'||m.st==='unpack')) ibar(bx,by,bw,m.st==='pack'?m.t/MOVE_PACK:m.t/MOVE_SETUP,INK.C.bone);
   if(b.built&&b.hp<d.hp) ibar(bx,b.ty+(small?0.08:0.14),bw,b.hp/d.hp,c.f);
@@ -5368,7 +5392,7 @@ function renderInfo(){
   box.classList.toggle('foe',b.owner===1); box.classList.remove('wild');   // an enemy building: a red rim and a red name
   const d=BUILDINGS[b.type], mine=b.owner===0, hurt=b.built&&b.hp<d.hp-0.5, arm=ui.armRemove===b.id&&performance.now()<ui.armUntil, p0=S.players[0], lab=mine&&b.built&&b.type===FACTIONS[p0.fac].tech,
     own=S.players[b.owner], ofac=own&&FACTIONS[own.fac], core=b.built&&!!ofac&&b.type===ofac.core, mv=b.mv?b.mv.st:'', up=b.up?b.up.k:'',   // a side without a faction table (the wild animals) has no core
-    key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'')+'|'+up+'|'+b.lvl+'|'+mv+'|'+(p0.ups.roots?1:0);
+    key=b.id+'|'+b.built+'|'+(b.q.length>0)+'|'+b.rep+'|'+hurt+'|'+arm+'|'+(b.rs?b.rs.id:'')+'|'+(lab?Object.keys(TECHS).map(k=>p0.tech[k]||0).join(''):'')+'|'+up+'|'+b.lvl+'|'+mv+'|'+(p0.ups.roots?1:0)+'|'+(b.gun||0)+'|'+(b.gp?1:0);
   if(key!==ui.infoKey){ ui.infoKey=key; let h='<b>'+(mine?'':(b.owner===1?'Enemy ':'Wild '))+d.name+(core?' · level '+b.lvl:'')+'</b><span id="iHp"></span><span id="iSt"></span>';
     if(mine&&!b.built) h+='<button data-a="cancel">'+(d.sprout?'Cancel ('+costHtml([b.paid||0,0])+' back)':'Cancel (75% back)')+'</button>';
     if(mine&&b.built&&b.q.length) h+='<button data-a="cancel">Cancel last</button>';
@@ -5381,6 +5405,7 @@ function renderInfo(){
     if(mine&&b.built&&b.type==='refinery'&&!mv) h+='<button data-a="wm">−</button><span id="iW"></span><button data-a="wp">+</button>';
     if(mine&&b.built&&d.fac==='builders'&&!d.wall){ if(mv==='wait'||mv==='pack') h+='<button data-a="cancelmv">Cancel move</button>'; else if(!mv) h+='<button data-a="move" id="iMove">Move '+costHtml([moveCost(b),0])+'</button>'; }
     if(mine&&b.built&&d.fac==='builders'&&!mv&&(hurt||b.rep)) h+=b.rep?'<button data-a="norep">Stop repair</button>':'<button data-a="rep" id="iRep">Repair</button>';
+    if(mine&&b.built&&!mv&&gunFits(d)&&!b.gun) h+=b.gp?'<button data-a="cancelgun">Cancel gun</button>':'<button data-a="gun" id="iGun">Add gun '+costHtml(GUN.cost)+'</button>';
     if(mine&&b.built&&!mv) h+=arm?'<button data-a="demo2" class="danger">Tap again to remove</button>':'<button data-a="demo" id="iDemo">Remove</button>';
     box.innerHTML=h+'<button data-a="close">✕</button>'; ui.txt.iHp=ui.txt.iSt=ui.txt.iW=ui.txt.iRep=ui.txt.iDemo=null; }
   box.classList.remove('hidden');
@@ -5392,6 +5417,8 @@ function renderInfo(){
   if(up) setTxt('iSt',(up==='roots'?'Growing '+ROOT_UP.name:'Raising to level '+(b.lvl+1))+': '+Math.floor(100*(1-b.up.t/b.up.T))+'%');
   if(mv) setTxt('iSt',mv==='wait'?'A worker is coming to carry it':(mv==='pack'?'Packing up: '+Math.floor(100*b.mv.t/MOVE_PACK)+'%':(mv==='carry'?'On its way. It is lost if the worker dies':'Setting up: '+Math.floor(100*b.mv.t/MOVE_SETUP)+'%')));
   if(mine&&b.built){ const r=refundOf(b); setHtml('iRep','Repair '+costHtml([Math.max(1,Math.ceil(repairCost(b))),0])); setHtml('iDemo','Remove ('+costHtml(r)+' back)'); }
+  if(b.gp) setTxt('iSt','Fitting a gun: '+Math.floor(100*(1-b.gp.t/b.gp.T))+'%'); else if(b.gun&&!b.q.length&&!b.rep&&!up&&!mv) setTxt('iSt','Gun mounted: range '+rangeOf(S,b.owner,GUN)+' tiles');
+  const gb=$('iGun'); if(gb) gb.classList.toggle('dim',p0.ore<GUN.cost[0]);
   setTxt('iW',b.want+' workers');
   const ih=box.offsetHeight; if(ih!==ui.infoH){ ui.infoH=ih; $('hud').style.setProperty('--ih',ih+'px'); }   // messages appear above this bar, however many lines it takes
   const tb=$('iTier'), rb=$('iRoots'), mb=$('iMove'); if(tb) tb.classList.toggle('dim',!canAfford(p0,TIERS[p0.fac][Math.min(TIER_MAX,b.lvl+1)].cost)); if(rb) rb.classList.toggle('dim',!canAfford(p0,ROOT_UP.cost)); if(mb) mb.classList.toggle('dim',p0.ore<moveCost(b)||!!moveWhy(S,b));
@@ -5406,6 +5433,8 @@ $('info').addEventListener('click',e=>{
   else if(a==='roots'){ const r=cmdUpgrade(S,0,'roots',ui.info); toast(r.ok?ROOT_UP.name+' are growing. '+ROOT_UP.text:r.err,!r.ok); ui.infoKey=''; Sfx.play(r.ok?'place_l':'deny',0.9,0); }
   else if(a==='cancelup'){ const r=cmdCancel(S,0,ui.info,'up'); toast(r.ok?'Upgrade cancelled. The price is back':r.err,!r.ok); ui.infoKey=''; }
   else if(a==='move'){ const why=b?moveWhy(S,b):'No building'; if(why) toast(why,1); else { startMove(b); return; } }
+  else if(a==='gun'){ const r=cmdGun(S,0,ui.info); toast(r.ok?'Fitting a gun':r.err,!r.ok); ui.infoKey=''; Sfx.play(r.ok?'place_'+facKey(0):'deny',0.9,0); }
+  else if(a==='cancelgun'){ const r=cmdCancel(S,0,ui.info,'gun'); toast(r.ok?'Gun cancelled. The price is back':r.err,!r.ok); ui.infoKey=''; }
   else if(a==='cancelmv'){ const r=cmdCancel(S,0,ui.info,'mv'); toast(r.ok?'Move cancelled. The price is back':r.err,!r.ok); ui.infoKey=''; }
   else if(a==='rep'){ const r=cmdRepair(S,0,ui.info,true); toast(r.ok?'A worker is on the way to repair it':r.err,!r.ok); }
   else if(a==='norep'){ cmdRepair(S,0,ui.info,false); toast('Repair stopped'); }
@@ -5427,6 +5456,7 @@ function handleEvents(){
     else if(e.t==='built'&&e.pid===0) toast(BUILDINGS[e.type].name+' ready');
     else if(e.t==='supply'&&e.pid===0) toast('Supply blocked. Build a '+BUILDINGS[FACTIONS[S.players[0].fac].supply].name+'.');
     else if(e.t==='razed'&&e.pid===0) toast(BUILDINGS[e.type].name+(e.starved?' withered: no root touched it':' destroyed'));
+    else if(e.t==='gun'&&e.pid===0){ toast(BUILDINGS[e.type].name+' gun ready'); Sfx.play('built_turret',0.8,0); }
     else if(e.t==='repaired'&&e.pid===0) toast(BUILDINGS[e.type].name+' repaired');
     else if(e.t==='meteor'){ toast('Meteor incoming. Watch the red ring.'); ping(e.x,e.y,'#ff5a4a'); }
     else if(e.t==='tech'&&e.pid===0) toast(TECHS[e.id].name+' level '+e.lvl+' researched');
@@ -5477,7 +5507,7 @@ function resume(card){   // card = show the "Welcome back" card and wait for a t
 }
 function showTitle(){
   paused=true; for(const id of ['hud','pause','end']) $(id).classList.add('hidden'); $('title').classList.remove('hidden');
-  Music.theme(); Music.intensity(0);                                                   // the title screen has its own piece
+  Music.theme(); Music.intensity(0); Music.tempo(0);                                                   // the title screen has its own piece
   const T=readSave(), br=$('bResume'), r=prefs.run; br.classList.toggle('hidden',!T); ui.confirmNew=false; $('newWarn').classList.add('hidden'); $('fullHelp').classList.add('hidden'); fullLabel();
   const nx=!T&&r.on&&r.i>0&&r.i<r.len; $('bRun').classList.toggle('hidden',!nx); if(nx) $('bRun').textContent='Next battle: '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'');
   if(T) br.textContent=(T.practice?'Continue practice battle':'Continue battle'+(T.run?' '+T.run.i+' of '+T.run.n:(T.battle?' '+T.battle:'')))+' · '+fmtTime(T.tick/TICK_RATE)+' played · '+FACTIONS[T.players[0].fac].name+' vs '+FACTIONS[T.players[1].fac].name+' · '+cap1(T.diff);
@@ -5650,6 +5680,7 @@ window.addEventListener('pagehide',save);
 function musicMood(){   // twice a second: the music tightens while a fight is on (things hit in the last 3 seconds) and calms down after
   let hot=0; if(!paused&&!S.over){ for(const u of S.units) if(!u.dead&&S.tick-u.hit<60&&(u.owner===0||!S.fog||fogSees(S,u))) hot++; for(const b of S.blds) if(!b.dead&&S.tick-b.hit<60&&(b.owner===0||!S.fog||fogSees(S,b))) hot++; }   // only fights the player can see
   Music.intensity(Math.min(1,hot/6));
+  Music.tempo(S.over?0:S.tick*DT/600);   // the beat climbs with the battle clock, to its top at 10 minutes
 }
 function frame(ts){
   requestAnimationFrame(frame); const dt=Math.min(0.25,Math.max(0,(ts-lastTs)/1000)||0); lastTs=ts; frameN++;
