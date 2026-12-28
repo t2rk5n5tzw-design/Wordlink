@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RTS">
 <meta name="theme-color" content="#07080a">
-<meta name="rts-build" content="24">
+<meta name="rts-build" content="25">
 <link rel="icon" href="data:,">
 <title>RTS Roguelite</title>
 <style>
@@ -116,6 +116,8 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
 .tr.two .sh{font-size:10px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it.lock .sh{display:none}
 .rep{width:36px;height:42px;font-size:18px;flex:none}
+#panel.pt:has(.tr:nth-child(7)){gap:2px;padding:5px 8px}   /* seven rows (the builders, with the medic) fit a 390 px high screen */
+#panel.pt:has(.tr:nth-child(7)) :is(.tr .it,.hm,.rep){height:38px}
 #tmid{left:calc(var(--sl) + 86px);right:calc(var(--sr) + 92px);top:calc(var(--st) + 40px);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none!important}   /* top middle, between the squad list and the order buttons: the placement hint, and under it the attack alert */
 #tmid>*{pointer-events:auto}
 #placeMsg{max-width:100%;background:var(--hud);border:1px solid var(--tx);border-radius:2px;padding:5px 12px;text-align:center;box-shadow:var(--sh);pointer-events:none!important}   /* what the placement is waiting for. Touches pass through it to the map */
@@ -250,6 +252,10 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
     <button data-o="amove">Attack</button>
     <button data-o="hold">Hold</button>
     <button data-o="retreat">Retreat</button>
+    <button data-p class="hidden">Power</button>
+    <button data-w="more" class="hidden">+1 worker</button>
+    <button data-w="auto" class="hidden">Auto</button>
+    <button data-w="x" class="hidden">Done</button>
     <div class="half" id="xferH"><button data-x="h0"></button><button data-x="h1"></button></div>
     <div class="half" id="xferA"><button data-x="a0"></button><button data-x="a1"></button></div>
   </div>
@@ -270,7 +276,7 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
   <div class="card">
     <div class="tl">
       <svg class="em" viewBox="0 0 60 46" aria-hidden="true"><defs><pattern id="emDot" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".85" fill="#57e6ff"/></pattern><radialGradient id="emFade"><stop offset=".25" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="emMask"><ellipse cx="30" cy="33" rx="30" ry="13" fill="url(#emFade)"/></mask></defs><rect y="18" width="60" height="28" fill="url(#emDot)" mask="url(#emMask)"/><g fill="#000" opacity=".85" transform="translate(2.6 2)"><polygon points="9.9,36 14.4,38.5 21.1,36 17.2,22.7 10.6,17 6.9,22.7"/><polygon points="39.2,36.5 43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 43.3,21.8"/><polygon points="22.6,37.5 28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 24.3,15.8"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="9.9,36 14.4,38.5 10.9,23.5 10.6,17 6.9,22.7" fill="#eafdff" stroke="none"/><polygon points="14.4,38.5 21.1,36 17.2,22.7 10.6,17 10.9,23.5" fill="#0f86a8" stroke="none"/><polygon points="6.9,22.7 10.9,23.5 10.6,17" fill="#57e6ff" stroke="none"/><path d="M14.4,38.5L10.9,23.5L10.6,17M6.9,22.7L10.9,23.5L17.2,22.7" fill="none" stroke-width=".55"/><polygon points="9.9,36 14.4,38.5 21.1,36 17.2,22.7 10.6,17 6.9,22.7" fill="none" stroke-width="1.3"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="39.2,36.5 43.8,39.1 47.7,22.6 50.2,15.5 43.3,21.8" fill="#eafdff" stroke="none"/><polygon points="43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 47.7,22.6" fill="#0f86a8" stroke="none"/><polygon points="43.3,21.8 47.7,22.6 50.2,15.5" fill="#57e6ff" stroke="none"/><path d="M43.8,39.1L47.7,22.6L50.2,15.5M43.3,21.8L47.7,22.6L54,21.8" fill="none" stroke-width=".55"/><polygon points="39.2,36.5 43.8,39.1 50.8,36.5 54,21.8 50.2,15.5 43.3,21.8" fill="none" stroke-width="1.3"/></g><g stroke="#000" stroke-linejoin="round"><polygon points="22.6,37.5 28.5,40.8 29.8,17 31.6,6.5 24.3,15.8" fill="#eafdff" stroke="none"/><polygon points="28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 29.8,17" fill="#0f86a8" stroke="none"/><polygon points="24.3,15.8 29.8,17 31.6,6.5" fill="#57e6ff" stroke="none"/><path d="M28.5,40.8L29.8,17L31.6,6.5M24.3,15.8L29.8,17L37.9,15.8" fill="none" stroke-width=".55"/><polygon points="22.6,37.5 28.5,40.8 37.4,37.5 37.9,15.8 31.6,6.5 24.3,15.8" fill="none" stroke-width="1.3"/></g></svg>
-      <h1>RTS Roguelite<small>working title · v3.2</small></h1>
+      <h1>RTS Roguelite<small>working title · v3.3</small></h1>
       <p id="rec"></p>
       <div class="row hidden" id="updRow"><button id="bUpdate" class="pri"></button></div>
       <div class="row"><button id="bResume" class="pri hidden">Continue battle</button></div>
@@ -288,6 +294,12 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
       <div id="fullHelp" class="hidden"></div>
     </div>
     <div>
+      <h2>New in version 3.3</h2>
+      <ul>
+        <li><b>Order your Workers</b>: with no squad picked, tap a Worker, then a crystal or a spot. <b>+1 worker</b> adds one more. <b>Auto</b> gives them back their own judgement.</li>
+        <li><b>Medic</b> (Builders, at the Barracks): no weapon, heals units near it.</li>
+        <li><b>Heroes</b> (both races): a fighter at the top rank that survives a battle you win can be promoted. Heroes heal slowly, hit harder, lift the units near them and have a <b>Power</b> blast. They last the run; a fallen one is gone. Win the run and keep one for good.</li>
+      </ul>
       <h2>New in version 3.2</h2>
       <ul>
         <li><b>The beat climbs</b>: the music speeds up as a battle goes on, to its top at 10 minutes.</li>
@@ -464,7 +476,7 @@ button.on{border-color:var(--you);background:var(--youbg);color:var(--you)}   /*
 <script>
 "use strict";
 /* ================= DATA: every number that defines the two factions and the enemy AI lives here ================= */
-const VERSION='3.2', BUILD=24;
+const VERSION='3.3', BUILD=25;
 const TICK_RATE=20, DT=1/TICK_RATE;
 const MAP_W=76, MAP_H=44, SUPPLY_MAX=100;
 const T_GROUND=0, T_ROCK=1;
@@ -559,7 +571,7 @@ const SCOUT_SQUAD=4;   // scouts always join this squad, which holds nothing els
 // core/supply/gas/t1/t2/tech/turret/basic = the building or unit that plays that role; the enemy AI is written against roles.
 const FACTIONS={
   builders:{name:'Builders',core:'hub',supply:'depot',gas:'refinery',t1:'barracks',t2:'workshop',tech:'lab',turret:'turret',basic:'trooper',trainTab:'Train',
-    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','lancer','rover','tank','scrubber','drone'],army:['trooper','lancer','rover','tank'],
+    blds:['hub','depot','refinery','barracks','workshop','lab','turret','wall','gate'],units:['worker','trooper','medic','lancer','rover','tank','scrubber','drone'],army:['trooper','medic','lancer','rover','tank'],
     cleaner:'scrubber',scout:'drone',tag:'Workers gather and build. Walls and turrets. Repair what breaks, move what stands wrong.'},
   bloom:{name:'Bloom',core:'heart',supply:'canopy',gas:'siphon',t1:'nursery',t2:'hollow',tech:'catalyst',turret:null,basic:'mite',trainTab:'Hatch',
     blds:['heart','root','canopy','siphon','nursery','hollow','catalyst'],units:['mite','spitter','burster','behemoth','grazer','burrower'],army:['mite','spitter','burster','behemoth'],
@@ -573,6 +585,7 @@ const UNITS={
   worker: {fac:'builders',name:'Worker', glyph:'W',cost:[50,0],   sup:1,time:12,hp:40, arm:'light',armor:0,speed:2.6,r:0.28,from:'hub',worker:true,note:'Gathers, builds. Repairs units near it.'},
   trooper:{fac:'builders',name:'Trooper',glyph:'T',cost:[50,0],   sup:1,time:14,hp:45, arm:'light',armor:0,speed:2.4,r:0.30,from:'barracks',dmg:6,bonus:{},range:4.0,cd:0.8,
     beats:['lancer','spitter'],loses:['rover','tank','burster','behemoth']},
+  medic:  {fac:'builders',name:'Medic',  glyph:'H',cost:[75,25],  sup:1,time:18,hp:55, arm:'light',armor:0,speed:2.5,r:0.30,from:'barracks',medic:true,note:'No weapon. Heals the units near it.',short:'Heals units'},
   lancer: {fac:'builders',name:'Lancer', glyph:'L',cost:[75,25],  sup:2,time:20,hp:85, arm:'medium',armor:0,speed:2.2,r:0.32,from:'barracks',req:'lab',dmg:10,bonus:{heavy:20},range:5.0,cd:1.6,vs:'vehicles, buildings',
     beats:['rover','tank','behemoth'],loses:['trooper','mite','spitter']},
   rover:  {fac:'builders',name:'Rover',  glyph:'R',cost:[100,25], sup:2,time:20,hp:130,arm:'heavy',armor:1,speed:4.0,r:0.38,from:'workshop',dmg:8,bonus:{light:6},range:3.5,cd:0.7,vs:'light units',
@@ -601,6 +614,10 @@ const UNITS={
 // minor = does not count as a building for winning or losing (like walls)
 // Version 3.2: a gun a Builders side can mount on one of its buildings, one each. Cheaper and weaker than a Turret (which is 100 ore, 14 damage, range 7).
 const GUN={cost:[60,0],time:10,dmg:8,bonus:{},range:6,cd:1.0};
+// Version 3.3: heroes and the Medic.
+// HERO: hp and dmg are factors on a hero's own HP and damage; regen = share of full HP mended each second, hit or not; units within auraR tiles deal aura times the damage;
+// the Power is a blast of pow damage to every enemy within powR tiles, ready again after cd seconds. MEDIC: heals one unit within r tiles by hps a second; left alone it walks to a hurt unit within seek tiles.
+const HERO={hp:1.4,dmg:1.25,regen:0.015,auraR:4,aura:1.15,powR:2.5,pow:40,cd:45}, MEDIC={r:2.5,hps:6,seek:6};
 const BUILDINGS={
   hub:     {fac:'builders',name:'Command Hub',abbr:'HUB',cost:[400,0], time:60,hp:1200,w:4,h:3,supply:12,tag:'+12 supply'},
   depot:   {fac:'builders',name:'Depot',      abbr:'DEP',cost:[100,0], time:18,hp:400, w:2,h:2,supply:8,tag:'+8 supply'},
@@ -1417,7 +1434,7 @@ function rangeOf(S,pid,d){ return d.range>=1.5?d.range+(modsOf(S,pid).rng||0):d.
 const SHOT_T={tank:0.2,spitter:0.2,thorn:0.16,burster:0.22,behemoth:0.2};   // seconds a shot is drawn (0.12 where none is given): a shell, a glob, a burst and a slam take longer to see than a bolt
 function fire(S,src,d,t){
   const gk=src.gun?'turret':src.type, T=SHOT_T[gk]||0.12; S.fx.push({k:'s',x1:src.x,y1:src.y,x2:t.x,y2:t.y,t:T,T:T,o:src.owner,b:d.splash||0,u:gk}); if(S.fx.length>300) S.fx.splice(0,100);   // u = who fired: the drawing and the sound differ by shooter. T = how long the shot is shown
-  const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1, km=modsOf(S,src.owner).dmg*(src.rank?1+RANK_DMG*src.rank:1); src.fx=dx/l; src.fy=dy/l;   // a unit with a rank hits harder
+  const dx=t.x-src.x, dy=t.y-src.y, l=Math.hypot(dx,dy)||1, km=modsOf(S,src.owner).dmg*(src.rank?1+RANK_DMG*src.rank:1)*(src.hero?HERO.dmg:1)*(src.aura>S.tick?HERO.aura:1); src.fx=dx/l; src.fy=dy/l;   // a unit with a rank hits harder
   if(d.splash){ const tx=t.x, ty=t.y, k=d.splashK||0.5; forNear(S,tx,ty,d.splash+0.8,v=>{ if(v===t||v.dead||v.bur||v.owner===src.owner) return; if(Math.hypot(v.x-tx,v.y-ty)-v.r<=d.splash) damage(S,v,Math.max(1,dmgVs(d,v)*k)*km,src.owner,src); }); }
   damage(S,t,dmgVs(d,t)*km,src.owner,src);
 }
@@ -1427,7 +1444,7 @@ function damage(S,e,amt,by,src){   // src = the unit or turret that dealt it, if
   else if(e.k==='b'||e.job){ const at=by===WILD?S._atkW:S._atk; if(S.tick-at[e.owner]>160){ at[e.owner]=S.tick; const ev={t:'attack',pid:e.owner,x:e.x,y:e.y}; if(by===WILD) ev.wild=true; S.events.push(ev); } }   // wild:true = an animal did it. Animals and the other player each have their own 8 s between two of these, so a bite is told even while the enemy attacks
   if(e.hp<=0) kill(S,e,by,src);
 }
-function fullHp(S,u){ return UNITS[u.type].hp*modsOf(S,u.owner).hp*(1+RANK_HP*u.rank); }   // a unit's full HP: its kind, its owner's HP skills, its rank. Kept in u.mhp
+function fullHp(S,u){ return UNITS[u.type].hp*modsOf(S,u.owner).hp*(1+RANK_HP*u.rank)*(u.hero?HERO.hp:1); }   // a unit's full HP: its kind, its owner's HP skills, its rank. Kept in u.mhp
 function gainXp(S,u,v){   // unit u struck the blow that killed v. Workers never earn ranks; neither do Bursters, which die with their only hit
   const d=UNITS[u.type]; if(u.dead||d.worker||d.burst||u.owner===WILD||v.owner===WILD) return;   // killing a wild animal or a nest earns nothing, and animals earn no ranks
   u.xp+=v.k==='u'?UNITS[v.type].sup:(counts(v.type)?RANK_BLD:0);
@@ -1509,6 +1526,7 @@ function tickWorker(S,u,d){
       if(p.ore>=c){ p.ore-=c; b.hp+=h; b.nr=0; if(b.hp>=bd.hp-1e-6){ b.hp=bd.hp; b.rep=0; u.job='idle'; u.bjob=0; S.events.push({t:'repaired',pid:u.owner,type:b.type,x:b.x,y:b.y}); } }
       else b.nr=1; }                                   // no ore: wait next to it
     return; }
+  if(u.job==='idle'&&u.post&&u.o.t==='move'){ if(travel(S,u,u.o,spd,0)) u.o={t:'idle',x:u.x,y:u.y}; }
   if(u.job!=='gather') return;
   const n=S.byId.get(u.node);
   if(u.gs===0){
@@ -1529,7 +1547,7 @@ function tickWorker(S,u,d){
     if(approachEnt(S,u,h,spd,0.85)){ const p=S.players[u.owner], a=u.carry*p.inc; if(u.ctype==='flux') p.flux+=a; else p.ore+=a; p.stats.mined+=a; u.carry=0; u.gs=0; }
   }
 }
-function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build'||u.job==='repair'||u.job==='haul') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0); if(s<bs){ bs=s; best=u; } } return best; }
+function pickBuilder(S,pid,x,y){ let best=null,bs=1e9; for(const u of S.units){ if(u.owner!==pid||u.dead||!u.job||u.job==='build'||u.job==='repair'||u.job==='haul') continue; const s=Math.hypot(u.x-x,u.y-y)+(u.carry?3:0)+(u.job==='gather'&&u.gs===1?2:0)+(u.post?1000:0); if(s<bs){ bs=s; best=u; } } return best; }
 function setBuilder(S,w,b){ releaseNode(S,w); w.job='build'; w.bjob=b.id; w.gs=0; b.builder=w.id; }
 function setRepair(S,w,b){ releaseNode(S,w); w.job='repair'; w.bjob=b.id; w.gs=0; }
 function setGather(S,w,n){ releaseNode(S,w); w.job='gather'; w.node=n.id; w.gs=w.carry>0?2:0; w.wt=0; }
@@ -1547,22 +1565,25 @@ function assignWorkers(S,pid){   // once a second: builders for sites without on
     else if(b.rep){ if(b.hp>=BUILDINGS[b.type].hp){ b.rep=0; continue; } let has=false; for(const w of workers) if(w.job==='repair'&&w.bjob===b.id){ has=true; break; }
       if(!has){ const nw=pickBuilder(S,pid,b.x,b.y); if(nw) setRepair(S,nw,b); } } }
   if(!hubs.length) return;
-  if(S._wzAny) for(const w of workers){ if(w.job!=='gather'||w.gs===1) continue; const n=S.byId.get(w.node); if(n&&wildKeeps(S,n)){ releaseNode(S,w); w.job='idle'; w.node=0; w.gs=0; } }   // a Worker never goes by itself to a crystal or vent that a living wild camp guards: one that was on its way there (the camp's animals came home) gets other work
+  if(S._wzAny) for(const w of workers){ if(w.job!=='gather'||w.gs===1||w.post) continue; const n=S.byId.get(w.node); if(n&&wildKeeps(S,n)){ releaseNode(S,w); w.job='idle'; w.node=0; w.gs=0; } }   // a Worker never goes by itself to a crystal or vent that a living wild camp guards: one that was on its way there (the camp's animals came home) gets other work
   const load=new Map(); for(const w of workers) if(w.job==='gather') load.set(w.node,(load.get(w.node)||0)+1);
   const nearHub=e=>{ for(const h of hubs) if(Math.hypot(h.x-e.x,h.y-e.y)<=11) return true; return false; };
   for(const b of S.blds){ if(b.owner!==pid||b.dead||!b.built||b.type!=='refinery') continue; const v=S.byId.get(b.vent); if(!v||v.amt<=0||!nearHub(b)||wildKeeps(S,v)) continue; let n=load.get(v.id)||0;
     while(n<b.want){ let best=null,bd=1e9;
-      for(const w of workers){ if(w.job==='build'||w.job==='repair'||w.job==='haul') continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
+      for(const w of workers){ if(w.job==='build'||w.job==='repair'||w.job==='haul'||w.post) continue; if(w.job==='gather'){ if(w.gs===1) continue; const n0=S.byId.get(w.node); if(n0&&n0.type==='vent') continue; }
         const d=Math.hypot(w.x-v.x,w.y-v.y)-(w.job==='idle'?100:0); if(d<bd){ bd=d; best=w; } }
       if(!best) break; if(best.job==='gather') load.set(best.node,(load.get(best.node)||1)-1); setGather(S,best,v); n++; load.set(v.id,n); }
-    while(n>b.want){ let w=null; for(const x of workers) if(x.job==='gather'&&x.node===v.id&&x.gs!==1){ w=x; break; } if(!w) break; w.job='idle'; w.node=0; n--; load.set(v.id,n); }
+    while(n>b.want){ let w=null; for(const x of workers) if(x.job==='gather'&&x.node===v.id&&x.gs!==1&&!x.post){ w=x; break; } if(!w) break; w.job='idle'; w.node=0; n--; load.set(v.id,n); }
   }
   const patches=[]; for(const r of S.res) if(r.type==='ore'&&!r.dead&&r.amt>0&&nearHub(r)&&!wildKeeps(S,r)) patches.push(r);
-  for(const w of workers){ if(w.job!=='idle') continue; let best=null,bs=1e9;
+  for(const w of workers){ if(w.job!=='idle'||!w.post) continue; let n=S.byId.get(w.post.id);   // a posted Worker goes back to its field, or to the next crystal within 8 tiles of it
+    if(!(n&&nodeOk(S,pid,n))){ n=null; let bd=8; for(const r of S.res){ if(r.dead||r.type!=='ore'||r.amt<=0||(load.get(r.id)||0)>=3) continue; const dd=Math.hypot(r.x-w.post.x,r.y-w.post.y); if(dd<bd){ bd=dd; n=r; } } }
+    if(n){ w.post.id=n.id; setGather(S,w,n); load.set(n.id,(load.get(n.id)||0)+1); } }
+  for(const w of workers){ if(w.job!=='idle'||w.post) continue; let best=null,bs=1e9;
     for(const r of patches){ const l=load.get(r.id)||0; if(l>=3) continue; const s=(l>=2?1000:0)+l*3+Math.hypot(r.x-w.x,r.y-w.y); if(s<bs){ bs=s; best=r; } }
     if(best){ setGather(S,w,best); load.set(best.id,(load.get(best.id)||0)+1); } }
   let hi=null,lo=null; for(const r of patches){ const l=load.get(r.id)||0; if(l>=3&&!hi) hi=r; if(l<2&&(!lo||l<(load.get(lo.id)||0))) lo=r; }
-  if(hi&&lo){ for(const w of workers) if(w.job==='gather'&&w.node===hi.id&&w.gs===0){ setGather(S,w,lo); break; } }
+  if(hi&&lo){ for(const w of workers) if(w.job==='gather'&&w.node===hi.id&&w.gs===0&&!w.post){ setGather(S,w,lo); break; } }
 }
 function workerTarget(S,pid){   // how many workers this player's bases can use
   const hubs=[]; for(const b of S.blds) if(b.owner===pid&&!b.dead&&b.built&&b.type==='hub') hubs.push(b); if(!hubs.length) return 0; let n=0;
@@ -1815,7 +1836,7 @@ function autoRepeat(S,pid){   // "keep training": refill empty queues for the un
 }
 function recalcSupply(S){
   for(const p of S.players){ p.supUsed=0; p.supCap=0; p.nWorkers=0; p.armySup=0; }
-  for(const u of S.units){ if(u.dead||u.owner>1) continue; const d=UNITS[u.type], p=S.players[u.owner]; p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else if(!d.clean&&!d.scout) p.armySup+=d.sup; }   // a cleaner or a scout is neither a worker nor army
+  for(const u of S.units){ if(u.dead||u.owner>1) continue; const d=UNITS[u.type], p=S.players[u.owner]; if(!u.hero) p.supUsed+=d.sup; if(d.worker) p.nWorkers++; else if(!d.clean&&!d.scout) p.armySup+=d.sup; }   // a cleaner or a scout is neither a worker nor army
   for(const b of S.blds){ if(b.dead||b.owner>1) continue; const p=S.players[b.owner]; if(b.built&&!b.air) p.supCap+=(BUILDINGS[b.type].supply||0)+lvlSup(b); if(b.q.length&&b.q[0].s) p.supUsed+=usup(UNITS[b.q[0].u]); }
   for(const p of S.players) p.supCap=Math.min(SUPPLY_MAX,p.supCap+p.m.sup);
 }
@@ -1944,11 +1965,47 @@ function tickWild(S,u,d){   // one animal, every tick
 }
 
 /* ---------- one step of the game: 1/20 s ---------- */
+/* ---------- Medic (version 3.3) ---------- */
+function tickMedic(S,u,d){
+  const o=u.o, spd=d.speed*S.players[u.owner].m.spd; let t=u.tgt?S.byId.get(u.tgt):null;
+  if(t&&(t.dead||t.k!=='u'||t.bur||t.hp>=t.mhp||Math.hypot(t.x-u.x,t.y-u.y)>MEDIC.seek+1)) t=null;
+  if(!t&&((S.tick+u.id)&7)===0){ let bs=1; for(const v of S.units){ if(v===u||v.dead||v.bur||v.owner!==u.owner||v.hp>=v.mhp||Math.hypot(v.x-u.x,v.y-u.y)>MEDIC.seek) continue; const s=v.hp/v.mhp; if(s<bs){ bs=s; t=v; } } }
+  u.tgt=t?t.id:0; const near=t&&Math.hypot(t.x-u.x,t.y-u.y)<=MEDIC.r;
+  if(near){ t.hp=Math.min(t.mhp,t.hp+MEDIC.hps*DT); if((S.tick+u.id)%20===0&&S.fx.length<280) S.fx.push({k:'w',x1:t.x,y1:t.y,x2:t.r,y2:0,t:0.7,o:u.owner,b:0}); }
+  if(o.t==='move'||o.t==='amove'){ if(travel(S,u,o,spd,0)) u.o={t:'idle',x:u.x,y:u.y}; }
+  else if(o.t==='idle'){ if(t&&!near) chase(S,u,t,spd,false); else if(!t&&Math.hypot(u.x-o.x,u.y-o.y)>1.2){ o.gx=o.x; o.gy=o.y; if(travel(S,u,o,spd,0)){ o.x=u.x; o.y=u.y; } } }
+}
+/* ---------- heroes (version 3.3): a unit with u.hero (a number that is the hero's own) ---------- */
+function addHero(S,pid,type,hid,x,y){ const u=addUnit(S,pid,type,x,y); u.hero=hid; u.rank=RANK_XP.length; u.xp=RANK_XP[RANK_XP.length-1]; u.pow=0; u.mhp=fullHp(S,u); u.hp=u.mhp; return u; }
+function heroSecond(S){
+  for(const h of S.units){ if(h.dead||!h.hero) continue; h.hp=Math.min(h.mhp,h.hp+h.mhp*HERO.regen);
+    for(const v of S.units) if(v!==h&&!v.dead&&v.owner===h.owner&&Math.hypot(v.x-h.x,v.y-h.y)<=HERO.auraR) v.aura=S.tick+25; }
+}
+function cmdPower(S,pid,ids){   // the heroes among these units whose Power is ready let it off
+  let n=0, have=0; for(const id of ids){ const u=S.byId.get(id); if(!u||u.dead||u.owner!==pid||!u.hero) continue; have++; if(S.tick<u.pow||u.bur) continue;
+    u.pow=S.tick+Math.round(HERO.cd*TICK_RATE); n++; const dmg=HERO.pow*modsOf(S,pid).dmg;
+    for(const v of S.units.slice()) if(!v.dead&&v.owner!==pid&&Math.hypot(v.x-u.x,v.y-u.y)<=HERO.powR+v.r) damage(S,v,dmg,pid,u);
+    for(const b of S.blds.slice()) if(!b.dead&&b.owner!==pid&&rectDist(b,u.x,u.y)<=HERO.powR) damage(S,b,dmg,pid,u);
+    S.fx.push({k:'x',x1:u.x,y1:u.y,x2:HERO.powR,y2:0,t:0.4,o:pid,b:0}); }
+  return n?{ok:true,n:n}:fail(have?'The Power is not ready':'No hero there');
+}
+/* ---------- orders for Workers (version 3.3): u.post = where the player put a Worker {x,y,id of a crystal or vent}. A posted Worker stays with that field ---------- */
+function cmdWorkers(S,pid,ids,o){   // o = {node:id} for a crystal or vent, or {x,y} for a spot
+  const us=ids.map(id=>S.byId.get(id)).filter(u=>u&&!u.dead&&u.owner===pid&&u.job&&u.job!=='haul'); if(!us.length) return fail('No free worker there');
+  let n=o.node?S.byId.get(o.node):null, x=o.x, y=o.y;
+  if(n){ if(!nodeOk(S,pid,n)) return fail(n.type==='vent'?'Build a Refinery on that vent first':'That crystal is used up'); x=n.x; y=n.y; }
+  else { let bd=5; for(const r of S.res){ if(r.dead||r.type!=='ore'||r.amt<=0) continue; const dd=Math.hypot(r.x-x,r.y-y); if(dd<bd){ bd=dd; n=r; } } }
+  const c=nearCell(S,x,y,pid); if(c<0) return fail('Cannot go there'); const gx=c%S.W+0.5, gy=Math.floor(c/S.W)+0.5;
+  for(const u of us){ releaseNode(S,u); u.job='idle'; u.node=0; u.bjob=0; u.gs=u.carry>0?2:0; u.stk=0; u.post={x:x,y:y,id:n?n.id:0};
+    if(n) setGather(S,u,n); else u.o={t:'move',x:gx,y:gy,gx:gx,gy:gy}; }
+  return {ok:true,n:us.length,mine:!!n};
+}
+function cmdWorkerAuto(S,pid,ids){ let k=0; for(const id of ids){ const u=S.byId.get(id); if(u&&!u.dead&&u.owner===pid&&u.job&&u.post){ u.post=null; if(u.job==='idle') u.o={t:'idle',x:u.x,y:u.y}; k++; } } return {ok:true,n:k}; }
 function tickUnit(S,u){
   const W=S.W;
   if(S.blk[u.owner][Math.floor(u.y)*W+Math.floor(u.x)]&&!UNITS[u.type].fly){   // something was built on top of this unit: walk out (a Drone flies over whatever is below)
     const j=nearCell(S,u.x,u.y,u.owner); if(j>=0){ const dx=j%W+0.5-u.x, dy=Math.floor(j/W)+0.5-u.y, dd=Math.hypot(dx,dy)||1, st=Math.min(dd,5*DT); u.x+=dx/dd*st; u.y+=dy/dd*st; } return; }
-  const d=UNITS[u.type]; if(u.owner===WILD) tickWild(S,u,d); else if(d.worker) tickWorker(S,u,d); else if(d.clean) tickCleaner(S,u,d); else if(d.scout) tickScout(S,u,d); else tickFighter(S,u,d);
+  const d=UNITS[u.type]; if(u.owner===WILD) tickWild(S,u,d); else if(d.worker) tickWorker(S,u,d); else if(d.clean) tickCleaner(S,u,d); else if(d.scout) tickScout(S,u,d); else if(d.medic) tickMedic(S,u,d); else tickFighter(S,u,d);
 }
 function sweep(S){ S._sweep=false; const f=e=>{ if(e.dead){ S.byId.delete(e.id); return false; } return true; }; S.units=S.units.filter(f); S.blds=S.blds.filter(f); S.res=S.res.filter(f); }
 function simTick(S){
@@ -1961,7 +2018,7 @@ function simTick(S){
   const bs=S.blds; for(let i=0;i<bs.length;i++){ const b=bs[i]; if(b.dead||b.owner>1) continue; if(b.built) tickBld(S,b); else growBld(S,b); }   // a nest does nothing by itself: its camp is run by wildSecond
   if(S._rootDirty) rootNet(S);
   if(S.met) tickMeteor(S);
-  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); rotSecond(S); drainSecond(S); cleanSecond(S); S._mvAny=S.blds.some(b=>b.mv&&!b.dead); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
+  if(S.tick%20===0){ bloomSecond(S); mendSecond(S); heroSecond(S); rotSecond(S); drainSecond(S); cleanSecond(S); S._mvAny=S.blds.some(b=>b.mv&&!b.dead); for(const p of S.players){ assignWorkers(S,p.id); autoRepeat(S,p.id); } pruneSquads(S); checkOver(S); }
   if(S.wild&&S.tick%20===5) wildSecond(S);
   if(S.tick%20===10) for(const k in S.ai) aiThink(S,+k);
   fogTick(S);   // fog of war (fog.js): what player 0 sees. It changes nothing else
@@ -2620,7 +2677,7 @@ const Sfx=(function(){
   let ctx=null, out=null, nbuf=null, on=true, touched=false, live=0, err='', asleep=false, talk=[]; const last={}, count={};
   const VOW={a:[730,1090],e:[530,1840],i:[270,2290],o:[570,840],u:[300,870]};   // the two strongest bands of five vowels: what makes a buzz sound like a voice
   // what each kind of unit "says": Builders = [pitch Hz, vowels, chop Hz]; Bloom = the name of an animal sound below
-  const ROBO={worker:[210,'io',62],trooper:[150,'oe',55],lancer:[128,'ai',50],rover:[176,'eoi',70],tank:[84,'ou',38],drone:[320,'ii',90],scrubber:[190,'ue',48]};
+  const ROBO={worker:[210,'io',62],trooper:[150,'oe',55],medic:[240,'eo',60],lancer:[128,'ai',50],rover:[176,'eoi',70],tank:[84,'ou',38],drone:[320,'ii',90],scrubber:[190,'ue',48]};
   const BEAST={mite:'cricket',spitter:'frog',burster:'bee',behemoth:'growl',grazer:'grunt',burrower:'scratch'};
   function boot(){
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
@@ -4110,6 +4167,13 @@ INK.LAND.wreck=function(c,o){ o=o||{}; const r=rng((o.seed||1)*977+3), k=(o.r||0
 INK.LAND.wreck.w=1; INK.LAND.wreck.h=1;
 })();
 
+// Medic: a small tracked carrier with a white cross on its back and a probe forward. No gun.
+INK.U.medic=function(c,o){ const R=INK.S.rr, B=INK.C.bone;
+  for(const y of [-0.3,0.17]) INK.part(c,R(-0.3,y,0.5,0.13,0.05),'metalDark',{h:0.03});
+  INK.ln(c,[[0.1,0],[0.36,o&&o.frame?0.03:-0.03]],0.05,'#000000');
+  INK.part(c,R(-0.26,-0.21,0.46,0.42,0.11),'armorLight',{h:0.09,top:c2=>{ c2.fillStyle=B; c2.fillRect(-0.16,-0.05,0.26,0.1); c2.fillRect(-0.08,-0.13,0.1,0.26); }});
+};
+
 // Bloom in the ink look: one growing thing of black thorn-wood and chitin. Uneven ovals, thorns, tendrils, teeth and claws in bone; every vein, pod, sac and eye in the side's colour.
 // Units: burrower (and burrower_dug, its mound), grazer, mite, spitter, burster, behemoth. Buildings: heart (3 levels), canopy, siphon, nursery, hollow, catalyst, and the small ones: sprout, root_off, thorn, bramble.
 // Roots are not sprites: INK.ROOT (second half of this file) draws the whole network every frame from the root grid.
@@ -4620,6 +4684,7 @@ function manCost(c){ return '<span class="co">◆'+c[0]+'</span>'+(c[1]?' <span 
 function manNames(list){ return list&&list.length?list.map(t=>UNITS[t].name+'s').join(', '):'nothing'; }
 function manSpeed(d){ return (d.speed>=5?'very fast':(d.speed>=3.5?'fast':(d.speed<=2?'slow':'medium speed')))+' ('+d.speed+' tiles a second)'; }
 function manRole(t){ const d=UNITS[t];
+  if(d.medic) return 'No weapon. Heals one unit within '+MEDIC.r+' tiles, '+MEDIC.hps+' HP a second. Left alone it walks to a hurt unit nearby.';
   if(d.worker) return 'Gathers ore ('+ORE_CARRY+' a trip) and flux ('+FLUX_CARRY+' a trip), builds what you place, repairs and carries buildings. Hurt units within '+UNIT_FIX_R+' tiles of it are repaired. You never order a worker: the nearest free one takes each job.';
   if(d.clean) return d.note+' On its own: the nearest rotten tile within '+CLEAN_RANGE+' tiles of one of your buildings, one tile every '+CLEAN_TIME+' s. Rot does not hurt it. Its ∞ keeps one on duty.';
   if(d.fly) return 'Scout. Flies in a straight line over rock, rot and roots. Sees '+SIGHT[t]+' tiles. Units that fight hand to hand cannot reach it. Squad S.';
@@ -4748,14 +4813,40 @@ let lookOld=/[?&]look=old\b/.test(location.search);
 let S=null, paused=true, autoPaused=false, hiddenAt=0, speed=1, acc=0, lastTs=0, DPR=1, VW=1, VH=1, terrain=null, miniTer=null, frameN=0, rootCv=null, rootCtx=null, miniRoot=null, miniRootCtx=null, rootSeen=null, rootVerSeen=-1, rootDn=null, rootDnSig=0, rootDnFor=null, rootDnVer=0;
 const RUN_LEN=10, RAMP={easy:['easy','easy','easy','easy','easy','easy','normal','normal','normal','normal'],normal:['normal','normal','normal','normal','normal','normal','hard','hard','hard','hard'],hard:['hard','hard','hard','hard','hard','hard','hard','hard','hard','hard']};   // a run: 10 battles, the level rises after battle 6, the last one is the boss
 function rampAt(r,k){ const a=RAMP[r.lvl]; return a[Math.min(a.length-1,r.len===a.length?k:Math.round(k*(a.length-1)/Math.max(1,r.len-1)))]; }   // the enemy level of battle k+1 of run r. A run begun before version 1.7 keeps its 7 battles, spread over the same rise
-function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0}; }   // i = battles won so far
+function freshRun(lvl){ return {on:false,i:0,len:RUN_LEN,lvl:lvl||'normal',ups:[],wins:0,heroes:[],dead:[]}; }   // i = battles won so far
 function endRun(lvl){ prefs.run=freshRun(lvl); prefs.pts=0; prefs.tree=Object.assign({},prefs.keep); }   // skills and skill points last one run: they go when it ends, however it ends. What stays are the skills kept for good
-let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},keep:{},pick:[],best:{},music:true,sfx:true,voice:true,meteors:true};   // run = the current string of wins; tree = skills owned in this run (the kept ones among them); keep = skills kept for good, one for every run won to the end; pick = the skills of the last full run, while the one to keep is not picked yet; best = most wins in one run, per difficulty
+let prefs={n:0,won:0,lost:0,enemy:'builders',you:'builders',run:freshRun(),pts:0,tree:{},keep:{},pick:[],heroes:[],heroPick:[],elig:[],hn:1,best:{},music:true,sfx:true,voice:true,meteors:true};   // run = the current string of wins; tree = skills owned in this run (the kept ones among them); keep = skills kept for good, one for every run won to the end; pick = the skills of the last full run, while the one to keep is not picked yet; best = most wins in one run, per difficulty
 try{ const q=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(q&&typeof q==='object') prefs=Object.assign(prefs,q); }catch(e){}
 if(!FACTIONS[prefs.enemy]) prefs.enemy='builders'; if(!FACTIONS[prefs.you]) prefs.you='builders'; if(!RAMP[prefs.diff]) prefs.diff='normal';   // diff = the difficulty picked on the home screen for the next new run
 if(!prefs.run||!Array.isArray(prefs.run.ups)||!RAMP[prefs.run.lvl]||!(prefs.run.i>=0)) prefs.run=freshRun(); if(!prefs.tree) prefs.tree={};
 if(!prefs.keep||typeof prefs.keep!=='object') prefs.keep={}; for(const id in prefs.keep) if(!TREE[id]) delete prefs.keep[id]; prefs.pick=Array.isArray(prefs.pick)?prefs.pick.filter(id=>TREE[id]&&!prefs.keep[id]):[];
 if(!prefs.best||typeof prefs.best!=='object') prefs.best={}; if(!(prefs.run.len>=1)) prefs.run.len=RUN_LEN; if(!prefs.run.on){ prefs.pts=0; prefs.tree=Object.assign({},prefs.keep); }   // no run under way: only the kept skills are owned (also what a player of version 1.6 keeps between runs: nothing)
+for(const k of ['heroes','heroPick','elig']) if(!Array.isArray(prefs[k])) prefs[k]=[]; if(!(prefs.hn>=1)) prefs.hn=1; if(!Array.isArray(prefs.run.heroes)) prefs.run.heroes=[]; if(!Array.isArray(prefs.run.dead)) prefs.run.dead=[];
+/* ---------- heroes: run heroes live in prefs.run.heroes and go when the run ends; prefs.heroes are kept for good. Each is {hid,type,fac} ---------- */
+function spawnHeroes(){   // at the start of a battle of a run: the heroes of the race you play stand by your core
+  const fac=S.players[0].fac, list=prefs.heroes.concat(prefs.run.heroes).filter(h=>h.fac===fac&&UNITS[h.type]&&prefs.run.dead.indexOf(h.hid)<0); S.heroesIn=[];
+  const core=S.blds.find(b=>b.owner===0&&b.type===FACTIONS[fac].core); if(!core) return;
+  list.forEach((h,i)=>{ const c=nearCell(S,core.x+(core.x<S.W/2?4:-4),core.y-2+(i%5),0); if(c<0) return; addHero(S,0,h.type,h.hid,c%S.W+0.5,Math.floor(c/S.W)+0.5); S.heroesIn.push(h.hid); });
+}
+function heroEnd(){   // after a battle won: heroes that fell leave the run; the units that may be promoted are returned
+  const alive={}; for(const u of S.units) if(u.owner===0&&!u.dead&&u.hero) alive[u.hero]=1;
+  for(const id of S.heroesIn||[]) if(!alive[id]&&prefs.run.dead.indexOf(id)<0) prefs.run.dead.push(id);
+  prefs.run.heroes=prefs.run.heroes.filter(h=>prefs.run.dead.indexOf(h.hid)<0);
+  return S.units.filter(u=>u.owner===0&&!u.dead&&!u.hero&&u.rank>=RANK_XP.length&&UNITS[u.type].dmg).map(u=>({hid:prefs.hn++,type:u.type,fac:S.players[0].fac}));
+}
+function heroName(h){ return UNITS[h.type].name+' ('+FACTIONS[h.fac].name+')'; }
+function heroHtml(){
+  if(prefs.heroPick.length) return '<p><b>Keep one hero of this run for good.</b> It joins every run from the start.</p>'+prefs.heroPick.map((h,i)=>'<button class="pk" data-hk="'+i+'"><b>'+heroName(h)+'</b> Keep this hero</button>').join('');
+  if(prefs.elig.length) return '<p><b>These reached the top rank and survived.</b> Promote them to hero for the rest of the run:</p>'+prefs.elig.map((h,i)=>'<button class="pk" data-hp="'+i+'"><b>'+heroName(h)+'</b> Promote to hero</button>').join('');
+  return '';
+}
+function heroTap(t){   // a tap on a Promote or Keep button: true when the tap was one
+  const p=t.closest('button[data-hp]'), k=t.closest('button[data-hk]');
+  if(p){ const h=prefs.elig.splice(+p.dataset.hp,1)[0]; if(h){ prefs.run.heroes.push(h); toast(heroName(h)+' is now a hero'); } }
+  else if(k){ const h=prefs.heroPick[+k.dataset.hk]; if(h){ prefs.heroes.push(h); prefs.heroPick=[]; toast(heroName(h)+' is kept for good'); } }
+  else return false;
+  savePrefs(); const box=t.closest('#heroes'); if(box) box.innerHTML=heroHtml(); return true;
+}
 function curMods(){   // run upgrades plus owned skills, as the modifiers a new battle starts with
   const m={inc:1,dmg:1,hp:1,ts:1,spd:1,ore:0,sup:0,def:1,rng:0,regen:0}, add=d=>{ if(d) for(const k in m) if(d[k]) m[k]+=d[k]; };
   for(const id of prefs.run.ups) add(UPGRADES[id]); for(const id in prefs.tree) if(prefs.tree[id]) add(TREE[id]); return m;
@@ -4928,7 +5019,7 @@ function gather(alpha,x0,x1,y0,y1,now){   // everything the frame shows, as reco
       const hd=(Math.round(q.ha*DIRK)+32)&15, ha=hd/DIRK, pv=tf.pivot; it=dlAdd(fly?1e4+y:y+u.r*0.5,2,u,x,y,INK.unit(u.type,team,fr,hd)); it.tb=INK.top(u.type,team,typeof u.aim==='number'?(Math.round(u.aim*DIRK)+32)&15:dirOf(u.fx,u.fy));
       if(pv){ it.tx=x+pv[0]*Math.cos(ha)-pv[1]*Math.sin(ha); it.ty=y+pv[0]*Math.sin(ha)+pv[1]*Math.cos(ha); } else { it.tx=x; it.ty=y; } }
     else it=dlAdd(fly?1e4+y:y+u.r*0.5,2,u,x,y,INK.unit(u.type,team,fr,dirOf(u.fx,u.fy)));                                                // what flies is drawn over everything on the ground
-    if(u.owner===0&&(fly?(sel.has(u.sq)||u.id===ui.unit):(u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq)||u.id===ui.unit)))) it.st|=ST_SEL;
+    if(u.owner===0&&(fly?(sel.has(u.sq)||u.id===ui.unit):(u.sq!==0&&((all&&u.sq<SCOUT_SQUAD)||sel.has(u.sq)||u.id===ui.unit))||ui.wk.indexOf(u.id)>=0)) it.st|=ST_SEL;
     if(u.owner===1) fogN.eu++; else if(u.owner) fogN.wu++; }
 }
 function passShadow(){ const g=ctx, A=INK.L.shA; g.globalAlpha=A;
@@ -4983,6 +5074,8 @@ function bldOver(b,labels){   // what lies over a building: the frame of the one
 function passOver(alpha,now,labels){ const g=ctx; let n=0;   // rings, bars and rank marks, over everything
   g.beginPath(); for(let i=0;i<DL.length;i++){ const it=DL[i]; if(it.k!==2||!(it.st&ST_SEL)) continue; const r=it.e.r+0.13; g.moveTo(it.x+r,it.py+0.04); g.ellipse(it.x,it.py+0.04,r,r*0.8,0,0,TAU); n++; }
   if(n){ g.lineWidth=0.07; g.strokeStyle='rgba(0,0,0,.8)'; g.stroke(); g.lineWidth=0.03; g.strokeStyle=COL[0].f; g.stroke(); }             // every unit of a picked squad: a ring in your colour, all in one path
+  for(let i=0;i<DL.length;i++){ const it=DL[i]; if(it.k!==2||!it.e.hero) continue; const x=it.x, y=it.py-it.e.r-0.42;   // a gold star over a hero
+    g.beginPath(); for(let k=0;k<10;k++){ const a=k*Math.PI/5-Math.PI/2, rr=k%2?0.09:0.22; g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } g.closePath(); g.lineWidth=0.08; g.strokeStyle='#000000'; g.stroke(); g.fillStyle=RANK_GOLD; g.fill(); }
   for(let i=0;i<DL.length;i++){ const it=DL[i], e=it.e;
     if(it.k===2){ if(e.bur&&tunnels(e)) continue;                                                                                       // a Mite under the ground: a ridge has no bar and no rank mark
       if(e.rank>=3){ g.strokeStyle=RANK_GOLD; g.lineWidth=0.04; g.beginPath(); g.arc(it.x,it.py,e.r+0.085,0,TAU); g.stroke(); }   // top rank: a thin gold ring (the stripes are drawn below)
@@ -5120,15 +5213,27 @@ function foeUnder(w){   // the hostile unit or building the finger is on: within
   return hit?{e:hit,d:bd}:null;
 }
 function pickUnit(u){   // one unit by itself: the next tap on the ground sends only this one
-  ui.unit=u.id; ui.sel.clear(); ui.selAll=false; ui.info=0; ui.mode='move'; ui.force=false; closePanel(); hudRefresh(); sfxVoice([u.sq],'sel');
+  ui.wk=[]; ui.unit=u.id; ui.sel.clear(); ui.selAll=false; ui.info=0; ui.mode='move'; ui.force=false; closePanel(); hudRefresh(); sfxVoice([u.sq],'sel');
   if(ui.unitTips<2){ ui.unitTips++; toast(UNITS[u.type].name+' picked. Tap the ground to send it there. Tap it again to let it go.'); }
 }
+function workerAt(w){ let best=null, bd=10/cam.z; for(const u of S.units){ if(u.dead||u.owner!==0||!u.job) continue; const d=Math.hypot(u.x-w.x,u.y-w.y)-u.r; if(d<bd){ bd=d; best=u; } } return best; }   // your Worker under the finger
+function moreWorker(){ const a=S.byId.get(ui.wk[0]); if(!a) return; let best=null, bd=1e9; for(const u of S.units){ if(u.dead||u.owner!==0||!u.job||u.job==='haul'||ui.wk.indexOf(u.id)>=0) continue; const d=Math.hypot(u.x-a.x,u.y-a.y)+(u.post?100:0); if(d<bd){ bd=d; best=u; } } if(best) ui.wk.push(best.id); else toast('No other worker',1); }
+function heroSel(){ const ids=selIds(); return S.units.filter(u=>u.owner===0&&!u.dead&&u.hero&&(ui.unit?u.id===ui.unit:(ui.selAll?u.sq&&u.sq<SCOUT_SQUAD:ids.indexOf(u.sq)>=0))); }
 function onTap(sx,sy){
   const w=s2w(sx,sy);
   if(ui.place){ movePlace(w.x,w.y); return; }
   if(ui.rally){ const r=cmdRally(S,0,w.x,w.y); if(r.ok){ ping(S.players[0].rally.x,S.players[0].rally.y,'#ffffff'); toast('Rally point set. New units gather here.'); } else toast(r.err,1); ui.rally=false; hudRefresh(); return; }
   let mine=null, md=22/cam.z+0.3; for(const u of S.units){ if(u.dead||u.owner!==0||!u.sq) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<md){ md=d; mine=u; } }   // one of your own units under the finger
   const foe=foeUnder(w); if(foe&&mine&&(foe.e.k==='u'?foe.d<=md:foe.d<md-mine.r)) mine=null;   // the finger is on a hostile unit or building and none of yours is nearer to it: the tap is for that one, not for your unit beside it
+  if(ui.wk.length){   // Workers are picked: a tap on a Worker adds or drops it; a tap on a crystal, a vent or the ground sends them there
+    const wk=workerAt(w);
+    if(wk){ const i=ui.wk.indexOf(wk.id); if(i<0) ui.wk.push(wk.id); else ui.wk.splice(i,1); updateOrders(); return; }
+    if(mine){ pickUnit(mine); return; }
+    let node=null, nd=0.9; for(const r of S.res){ if(r.dead) continue; const dd=Math.hypot(r.x-w.x,r.y-w.y); if(dd<nd){ nd=dd; node=r; } }
+    if(!node){ const tx=Math.floor(w.x), ty=Math.floor(w.y), o=tx>=0&&ty>=0&&tx<S.W&&ty<S.H?S.occ[ty*S.W+tx]:0, b=o?S.byId.get(o):null; if(b&&b.type==='refinery'&&b.owner===0) node=S.byId.get(b.vent); }
+    const r=cmdWorkers(S,0,ui.wk,node?{node:node.id}:{x:w.x,y:w.y});
+    if(r.ok){ ping(w.x,w.y,COL[0].f); toast(r.n+(r.n===1?' worker ':' workers ')+(r.mine?'mining there':'moving there')); ui.wk=[]; } else toast(r.err,1);
+    updateOrders(); return; }
   if(ui.unit){ const u=S.byId.get(ui.unit);   // one unit is picked: a tap on it lets it go, a tap on another of your units picks that one, a tap anywhere else sends it there
     if(!u||u.dead) ui.unit=0;
     else if(mine){ if(mine.id===ui.unit){ ui.unit=0; ui.mode='move'; ui.force=false; hudRefresh(); } else pickUnit(mine); return; }
@@ -5140,7 +5245,9 @@ function onTap(sx,sy){
     const scouts=ids.length===1&&ids[0]===SCOUT_SQUAD, t=!scouts&&(ui.mode==='amove'||(!ui.force&&enemyAt(w)))?'amove':'move', r=cmdSquadOrder(S,0,ids,{t:t,x:w.x,y:w.y});   // scouts carry no weapon: they only ever move
     if(r.ok){ ping(w.x,w.y,t==='move'?COL[0].f:'#ff8a78'); sfxVoice(ids,'ack'); } else toast(r.err,1);
     ui.mode='move'; ui.force=false; updateOrders(); return; }
-  if(mine){ pickUnit(mine); return; }   // nothing selected: a tap on one of your units picks that unit alone. Squads are picked with the buttons on the left
+  if(mine){ pickUnit(mine); return; }
+  { const wk=workerAt(w); if(wk){ ui.wk=[wk.id]; ui.unit=0; ui.info=0; closePanel(); hudRefresh(); toast('Worker picked. Tap a crystal to send it. +1 adds the nearest worker.'); return; } }
+  // nothing selected: a tap on one of your units picks that unit alone. Squads are picked with the buttons on the left
   if(foe){ ui.info=foe.e.id; ui.infoKey=''; closePanel(); hudRefresh(); return; }   // the finger is on a hostile unit or building: the bar at the bottom says what it is
   { let an=null, ad=22/cam.z+0.35; for(const u of S.units){ if(u.dead||u.owner<2||!fogSees(S,u)) continue; const d=Math.hypot(u.x-w.x,u.y-w.y); if(d<ad){ ad=d; an=u; } }   // a wild animal under the finger: the bar at the bottom says what it is
     if(an){ ui.info=an.id; ui.infoKey=''; closePanel(); hudRefresh(); return; } }
@@ -5227,7 +5334,7 @@ function renderSquads(){
 }
 function centerOnSquad(id){ let x=0,y=0,n=0; for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq===id){ x+=u.x; y+=u.y; n++; } if(n){ cam.x=x/n; cam.y=y/n; clampCam(); } }
 $('squads').addEventListener('click',e=>{
-  const el=e.target.closest('.chip'); if(!el||!S) return; const id=el.dataset.id, now=performance.now(); ui.unit=0;   // a squad button lets a unit picked by itself go
+  const el=e.target.closest('.chip'); if(!el||!S) return; const id=el.dataset.id, now=performance.now(); ui.unit=0; ui.wk=[];   // a squad button lets a unit picked by itself go
   if(id==='all'){ ui.selAll=!ui.selAll; ui.sel.clear(); ui.lastChip=0; }
   else { const n=+id; if(!squadCount(n)){ toast('Squad '+n+' is empty. Send units to it, or set Sq '+n+' on a unit in Train.'); return; }
     if(ui.lastChip===n&&now-ui.lastChipT<400){ centerOnSquad(n); ui.sel.clear(); ui.sel.add(n); ui.selAll=false; }
@@ -5237,16 +5344,25 @@ $('squads').addEventListener('click',e=>{
   ui.mode='move'; ui.force=false; closePanel(); cancelPlace(); ui.rally=false; ui.info=0; hudRefresh(); { const ids=selIds(); if(ids.length) sfxVoice(ids,'sel'); }   // the squad that was picked answers
 });
 function otherSquads(){ const s=[...ui.sel][0]; return [1,2,3].filter(n=>n!==s); }
+function setEl(e,t){ if(e.textContent!==t) e.textContent=t; }
 function updateOrders(){
   const ids=selIds(), box=$('orders'), lone=ui.unit?S.byId.get(ui.unit):null; let any=false; if(lone) any=true; else if(ui.selAll){ for(const u of S.units) if(u.owner===0&&!u.dead&&u.sq){ any=true; break; } } else any=ids.length>0;
-  box.classList.toggle('hidden',!any); if(!any){ ui.mode='move'; return; }
+  ui.wk=ui.wk.filter(id=>{ const u=S.byId.get(id); return u&&!u.dead; }); const wm=ui.wk.length>0;   // with Workers picked the bar holds their buttons alone
+  for(const b of box.querySelectorAll('button[data-o]')) b.classList.toggle('hidden',wm);
+  for(const b of box.querySelectorAll('button[data-w]')){ b.classList.toggle('hidden',!wm); if(b.dataset.w==='x') setEl(b,'Done ('+ui.wk.length+')'); }
+  const hs=wm?[]:heroSel(), pb=box.querySelector('button[data-p]'); pb.classList.toggle('hidden',!hs.length);
+  if(hs.length){ const left=Math.max(0,Math.min(...hs.map(u=>(u.pow||0)-S.tick))); setEl(pb,left?'Power '+Math.ceil(left/TICK_RATE)+'s':'Power'); pb.classList.toggle('dim',!!left); }
+  box.classList.toggle('hidden',!any&&!wm); if(wm){ $('xferH').classList.add('hidden'); $('xferA').classList.add('hidden'); return; } if(!any){ ui.mode='move'; return; }
   for(const b of box.querySelectorAll('button[data-o]')){ const o=b.dataset.o; if(o==='amove'||o==='move') b.classList.toggle('on',ui.mode===o); }
   const scouts=lone?!UNITS[lone.type].dmg:(!ui.selAll&&ui.sel.size===1&&ui.sel.has(SCOUT_SQUAD)), one=!lone&&!ui.selAll&&ui.sel.size===1&&!scouts; $('xferH').classList.toggle('hidden',!one); $('xferA').classList.toggle('hidden',!one);
   box.querySelector('button[data-o="amove"]').classList.toggle('hidden',scouts); if(scouts) ui.mode='move';   // scouts: Move, Hold and Retreat only, and they stay in their own squad
   if(one){ const o=otherSquads(); for(const b of box.querySelectorAll('button[data-x]')){ const k=b.dataset.x, lab=(k[0]==='h'?'½ ▸ ':'All ▸ ')+o[+k[1]]; if(b.textContent!==lab) b.textContent=lab; } }
 }
 $('orders').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(!b||!S) return; const ids=selIds(), lone=ui.unit?S.byId.get(ui.unit):null; if(!ids.length&&!lone) return;
+  const b=e.target.closest('button'); if(!b||!S) return;
+  if(b.dataset.w){ const w=b.dataset.w; if(w==='more') moreWorker(); else if(w==='auto'){ cmdWorkerAuto(S,0,ui.wk); toast('Back to automatic work'); ui.wk=[]; } else ui.wk=[]; hudRefresh(); return; }
+  if(b.dataset.p!==undefined){ const r=cmdPower(S,0,heroSel().map(u=>u.id)); if(r.ok) Sfx.play('shot_tank',1,0); else toast(r.err,1); hudRefresh(); return; }
+  const ids=selIds(), lone=ui.unit?S.byId.get(ui.unit):null; if(!ids.length&&!lone) return;
   const o=b.dataset.o, x=b.dataset.x;
   if(o==='move'){ ui.mode='move'; ui.force=true; toast('Move: tap the map. Units walk there without fighting, even past enemies.'); }     // tapping Move forces a plain move for the next order
   else if(o==='amove'){ ui.mode=ui.mode==='amove'?'move':'amove'; ui.force=false; if(ui.mode==='amove') toast('Attack: tap the map. Units fight what they meet on the way.'); }
@@ -5255,11 +5371,12 @@ $('orders').addEventListener('click',e=>{
   hudRefresh();
 });
 function closePanel(){ ui.panel=''; $('panel').classList.add('hidden'); }
-function togglePanel(k){ cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; const el=$('panel'); el.classList.remove('hidden'); el.classList.toggle('pb',k==='build'); el.classList.toggle('pt',k==='train'); renderPanel(true); } hudRefresh(); }
+function togglePanel(k){ ui.wk=[]; cancelPlace(); ui.rally=false; ui.info=0; if(ui.panel===k) closePanel(); else { ui.panel=k; const el=$('panel'); el.classList.remove('hidden'); el.classList.toggle('pb',k==='build'); el.classList.toggle('pt',k==='train'); renderPanel(true); } hudRefresh(); }
 function unitLines(t){   // the stat lines of the Train list, straight from the unit table
   const d=UNITS[t], spd=d.speed>=5?'Very fast':(d.speed>=3.5?'Fast':(d.speed<=2?'Slow':'Medium speed')), f=v=>v>=10?String(Math.round(v)):String(Math.round(v*10)/10);
   if(d.scout) return ['HP '+d.hp+' · no weapon',spd+' · sees '+SIGHT[t]+' tiles',d.note];
   if(d.worker||d.clean) return ['HP '+d.hp+' · no weapon',spd,d.note];
+  if(d.medic) return ['HP '+d.hp+' · no weapon',spd+' · heals '+MEDIC.hps+' HP a second',d.note];
   let a='HP '+d.hp+' · DPS '+f(d.dmg/d.cd); for(const k in d.bonus) a+=' ('+f((d.dmg+d.bonus[k])/d.cd)+' vs '+d.vs+')';
   return [a,(d.range<1.5?'Melee':'Range '+rangeOf(S,0,d))+' · '+spd+(d.splash?' · Area damage':''),matchNote(t)];   // the range counts the Long barrels skill
 }
@@ -5475,7 +5592,7 @@ function cap1(t){ return t[0].toUpperCase()+t.slice(1); }
 function begin(){
   buildTerrain(); WRECKS.length=0; let core=null; for(const b of S.blds) if(b.owner===0&&!b.dead&&(!core||counts(b.type))){ core=b; if(b.type===FACTIONS[S.players[0].fac].core) break; }
   cam.z=26; if(core){ cam.x=core.x+(core.x<S.W/2?3:-3); cam.y=core.y; }   // start on your own core, wherever it is, with a little more of the map's middle in view
-  ui.sel.clear(); ui.selAll=false; ui.unit=0; ui.unitTips=0; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.mpings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
+  ui.sel.clear(); ui.selAll=false; ui.wk=[]; ui.unit=0; ui.unitTips=0; ui.mode='move'; ui.place=null; ui.rally=false; ui.panel=''; ui.info=0; ui.infoKey=''; ui.pings.length=0; ui.mpings.length=0; ui.alert=null; ui.txt={}; ui.savedTick=S.tick; ui.ended=false; ui.armRemove=0; ui.confirmNew=''; ui.confirmRestart=false;
   for(const id of ['title','pause','end','panel','place','info','alert','manual','coach','cap']) $(id).classList.add('hidden'); $('hud').classList.remove('hidden'); ui.tutKey='';
   setTxt('ttlA',(S.practice?battleName():battleName()+' · '+S.diff).toUpperCase()); setTxt('ttlB',vsLine()); $('tTrain').textContent=FACTIONS[S.players[0].fac].trainTab; Music.newTrack((((S.seed||7)*31+(S.battle||1))>>>0)||1); Music.start();      // the title strip: which battle this is. Every battle gets its own piece of music
   sfxSeen=new WeakSet(); for(const f of S.fx) sfxSeen.add(f);   // what is already in the air when the battle is opened makes no sound
@@ -5489,7 +5606,8 @@ function nextBattle(){   // the next battle of the run: its level comes from the
   const r=prefs.run, k=Math.min(r.i,r.len-1), diff=rampAt(r,k), boss=k===r.len-1; r.on=true; prefs.n++; savePrefs(); clearSave();
   const classic=CLASSIC_MAP, seed=classic?7:1+Math.floor(Math.random()*4294967295);   // a new battle gets a new random map; the seed is kept in the battle, so a save brings the same map back
   S=newState({seed:seed,map:classic?'':'random',diff:diff,fac0:prefs.you,fac1:prefs.enemy,battle:prefs.n,mods0:curMods(),meteors:prefs.meteors!==false,fog:prefs.fog!==false,tier:OPEN_LEVELS?TIER_MAX:0}); S.run={i:k+1,n:r.len,boss:boss};
-  if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }                               // the boss gathers a quarter more and starts richer
+  if(boss){ S.players[1].inc*=1.25; S.players[1].ore+=200; }
+  prefs.elig=[]; spawnHeroes(); savePrefs();                               // the boss gathers a quarter more and starts richer
   begin(); save();
   toast(battleName()+' against '+FACTIONS[prefs.enemy].name+'. '+(prefs.you==='bloom'?'Tap Build, then Root: grow your root to more crystals. Then a Nursery next to a root.':'Tap Build to place a Depot.'));
 }
@@ -5520,7 +5638,7 @@ function showTitle(){
   $('bMet').textContent='Meteors: '+(prefs.meteors!==false?'on':'off'); sfxButtons();
   const kn=keptNames();
   $('runLine').textContent=r.on?('Run ('+cap1(r.lvl)+'): '+r.i+' of '+r.len+' won'+(r.ups.length?' · upgrades from before version 1.9: '+r.ups.map(id=>UPGRADES[id].name).join(', '):'')):'No run in progress. A run is '+RUN_LEN+' battles; the last is the boss. Every run starts with '+(kn.length?'the skills you have kept: '+kn.join(', ')+'.':'no skills.'); $('bSkills').textContent=ptsText();
-  updShow(); const kb=$('keepBox'); kb.classList.toggle('hidden',!prefs.pick.length); kb.innerHTML=prefs.pick.length?keepHtml():'';   // a run was won to the end and the skill to keep is not picked yet: the pick waits here
+  updShow(); const kb=$('keepBox'); const hh=heroHtml(); kb.classList.toggle('hidden',!prefs.pick.length&&!hh); kb.innerHTML=(prefs.pick.length?keepHtml():'')+(hh?'<div id="heroes">'+hh+'</div>':'');   // a run was won to the end and the skill to keep is not picked yet: the pick waits here
   $('rec').textContent=prefs.n?('Battles started '+prefs.n+' · won '+prefs.won+' · lost '+prefs.lost+bestText()):'Build a base, raise an army and destroy every enemy building. New here? Start with the Practice battle.';
   $('bPractice').classList.toggle('pri',!prefs.n&&!T); $('manual').classList.add('hidden');
 }
@@ -5552,7 +5670,8 @@ function showEnd(){
     $('endStats').innerHTML=statRow('Units trained',p.stats.made)+statRow('Units lost',p.stats.lost)+statRow('Enemy units destroyed',p.stats.kills)+statRow('Enemy buildings destroyed',p.stats.razed);
     ui.place=null; ui.rally=false; for(const id of ['panel','place','placeMsg','info','alert','orders','pause']) $(id).classList.add('hidden'); $('end').classList.remove('hidden'); return; }
   if(win) prefs.won++; else prefs.lost++;
-  let h=''; const r=prefs.run, inRun=!!S.run&&r.on;
+  let h=''; const r=prefs.run, inRun=!!S.run&&r.on; prefs.elig=[];
+  if(win&&inRun){ const up=heroEnd(); if(S.run.i>=r.len) prefs.heroPick=r.heroes.concat(up); else prefs.elig=up; }
   if(win&&inRun){ r.i=Math.max(r.i,S.run.i); r.wins=r.i; if(!(prefs.best[r.lvl]>=r.i)) prefs.best[r.lvl]=r.i;
     if(r.i>=r.len){ const can=Object.keys(TREE).filter(id=>prefs.tree[id]&&!prefs.keep[id]); endRun(r.lvl); prefs.pick=can;   // the whole run is won: one of its skills may be kept for good. The list waits in prefs.pick until the pick is made, also over a restart of the page
       h='<h2>Run complete: '+r.len+' wins, boss beaten.</h2>'+keepHtml(); }
@@ -5560,6 +5679,7 @@ function showEnd(){
       h='<h2>'+r.i+' of '+r.len+' won. +'+WIN_PTS+' skill points.</h2><div class="row"><button id="eSkills" class="pri'+(canBuySkill()?' can':'')+'">'+ptsText()+'</button></div>'+
         '<div id="doors"><h2>Next: battle '+(r.i+1)+' of '+r.len+' · '+cap1(rampAt(r,r.i))+(r.i===r.len-1?' · boss':'')+'. Pick your enemy:</h2><div class="row"><button class="pri" data-door="builders">Builders</button><button class="pri" data-door="bloom">Bloom</button></div></div>'; } }
   else if(!win&&inRun){ h='<p>Run over after '+r.i+' win'+(r.i===1?'':'s')+'. Its skills and skill points are gone: the next run starts '+keptText()+'.</p>'; endRun(r.lvl); }
+  if(inRun) h='<div id="heroes">'+heroHtml()+'</div>'+h;
   $('picks').innerHTML=h; $('eNew').textContent='Back to the title'; $('eNew').classList.toggle('pri',!(win&&inRun&&prefs.run.on)); savePrefs();
   $('endTitle').textContent=win?'Victory':'Defeat'; $('endTitle').className=win?'win':'lose';
   $('endSub').textContent=battleName()+': '+(win?'every enemy building is destroyed.':'your base is gone.');
@@ -5572,6 +5692,7 @@ $('diffRow').addEventListener('click',e=>{   // picks the difficulty of the next
 });
 $('bStart').onclick=()=>{
   if(prefs.pick.length){ const w=$('newWarn'); w.textContent='First pick the skill you keep from the run you won.'; w.classList.remove('hidden'); return; }
+  if(prefs.heroPick.length){ const w=$('newWarn'); w.textContent='First pick the hero you keep from the run you won.'; w.classList.remove('hidden'); return; }
   const sv=hasSave(), rn=prefs.run.on&&prefs.run.i>0;
   if((sv||rn)&&ui.confirmNew!==true){ ui.confirmNew=true; const w=$('newWarn'); const gone=prefs.pts>0||Object.keys(prefs.tree).some(id=>!prefs.keep[id])||prefs.run.ups.length>0; w.textContent='This ends '+(rn?'your run of '+prefs.run.i+' win'+(prefs.run.i===1?'':'s'):'the saved battle')+(gone?': its skills and skill points are lost':'')+'. Tap Start again to start a new run.'; w.classList.remove('hidden'); $('bStart').textContent='Tap again: start new run'; return; }   // never throw a battle or a run away on one tap
   startRun(prefs.diff);
@@ -5602,7 +5723,8 @@ $('youRow').addEventListener('click',e=>{ const b=e.target.closest('button'); if
 $('picks').addEventListener('click',e=>{
   const dr=e.target.closest('button[data-door]'); if(dr){ prefs.enemy=dr.dataset.door; savePrefs(); nextBattle(); return; }
   if(e.target.closest('#eSkills')){ openSkills(); return; }
-  const kp=e.target.closest('button[data-keep]'); if(kp){ const id=kp.dataset.keep; if(keepPick(id)) $('picks').innerHTML='<h2>Run complete.</h2><p class="pts">Kept for good: <b>'+TREE[id].name+'</b> ('+TREE[id].text+'). It is yours at the start of every run.</p>'; return; }
+  if(heroTap(e.target)) return;
+  const kp=e.target.closest('button[data-keep]'); if(kp){ const id=kp.dataset.keep; if(keepPick(id)) $('picks').innerHTML='<h2>Run complete.</h2><p class="pts">Kept for good: <b>'+TREE[id].name+'</b> ('+TREE[id].text+'). It is yours at the start of every run.</p><div id="heroes">'+heroHtml()+'</div>'; return; }
 });
 $('bRun').onclick=()=>nextBattle();
 $('bFog').onclick=()=>{ prefs.fog=prefs.fog===false; savePrefs(); $('bFog').textContent='Fog: '+(prefs.fog?'on':'off'); };   // fog of war for the next battle; a saved battle keeps its own
@@ -5653,7 +5775,7 @@ $('pRestart').onclick=()=>{   // in a run: Restart run, back to battle 1 with no
 };
 $('pQuit').onclick=()=>{ save(); showTitle(); };
 $('eNew').onclick=showTitle;
-$('keepBox').addEventListener('click',e=>{ const kp=e.target.closest('button[data-keep]'); if(kp&&keepPick(kp.dataset.keep)) showTitle(); });   // the skill to keep, picked on the home screen
+$('keepBox').addEventListener('click',e=>{ if(heroTap(e.target)){ showTitle(); return; } const kp=e.target.closest('button[data-keep]'); if(kp&&keepPick(kp.dataset.keep)) showTitle(); });   // the skill to keep, picked on the home screen
 
 /* ---------- a newer file on the server. The page asks for the first bytes of its own address, past every cache, and reads the build number in them.
    A copy on the Home Screen can go on showing an old file for a long time; this way the game itself says when there is a newer one. ---------- */
